@@ -109,6 +109,12 @@ function Loot:Add(entry)
 end
 
 function Loot:OnEvent(_, text, author, _, _, _, _, _, _, _, _, _, guid)
+    -- geheime Werte (Instanzen, Spieltest 27.11.2026): Text geheim -> auslassen, Name/GUID geheim -> ohne
+    if Chat and Chat.IsSecret then
+        if Chat.IsSecret(text) then return end
+        if Chat.IsSecret(author) then author = nil end
+        if Chat.IsSecret(guid) then guid = nil end
+    end
     local entry = self.Parse(text, author, guid)
     if entry then self:Add(entry) end
 end
@@ -129,13 +135,17 @@ function Loot:Render()
             local name = code and (code .. e.who .. "|r") or e.who
             local link = e.link
             local stamp = type(date) == "function" and ("|cff8a8a8a" .. date("%H:%M", e.time) .. "|r  ") or ""
-            local line = stamp .. link .. (e.count > 1 and (" x" .. e.count) or "") .. "  –  |Hplayer:" .. e.who .. ":0|h" .. name .. "|h"
+            -- Wert (Auktionshaus, sonst Haendler; 28.11.2026)
+            local A = ONE.Auction
+            local worth = A and A.WorthText and A.WorthText(link, e.count)
+            local value = worth and ("  |cffbbbbbb" .. worth .. "|r") or ""
+            local line = stamp .. link .. (e.count > 1 and (" x" .. e.count) or "") .. value .. "  –  |Hplayer:" .. e.who .. ":0|h" .. name .. "|h"
             if self.modern then
                 local id = tonumber(tostring(link):match("item:(%d+)"))
                 local icon = id and C_Item and type(C_Item.GetItemIconByID) == "function" and select(2, pcall(C_Item.GetItemIconByID, id))
                 local tex = (type(icon) == "number" or type(icon) == "string") and ("|T" .. icon .. ":20:20|t  ") or ""
                 local when = type(date) == "function" and date("%H:%M", e.time) or ""
-                line = tex .. link .. (e.count > 1 and (" x" .. e.count) or "") .. "\n|cff8a8a8a      |Hplayer:" .. e.who .. ":0|h" .. name .. "|h|cff8a8a8a  ·  " .. when .. "|r"
+                line = tex .. link .. (e.count > 1 and (" x" .. e.count) or "") .. value .. "\n|cff8a8a8a      |Hplayer:" .. e.who .. ":0|h" .. name .. "|h|cff8a8a8a  ·  " .. when .. "|r"
             end
             local r, g, b = 1, 1, 1
             log:AddMessage(line, r, g, b)

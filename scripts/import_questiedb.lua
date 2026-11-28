@@ -307,7 +307,56 @@ for nr in pairs(nodes) do nids[#nids + 1] = nr end
 table.sort(nids)
 for _, nr in ipairs(nids) do f:write("[" .. nr .. "]=" .. L(nodes[nr]) .. ",\n") end
 f:write("}\n")
+-- Laufwege wandernder Questgeber/Abgeber (Spieltest 28.11.2026: Gann Stonespire im suedlichen Brachland laeuft die
+-- Strasse 46,75–46,85 auf und ab, der Kasten zeigte nur den Startpunkt): D.w[npc] = {karte, x, y, x, y, …} (Promille),
+-- nur wenn der Weg mehr als PATROL_MIN Promille vom Startpunkt wegfuehrt; ausgeduennt auf >= PATROL_STEP Abstand.
+local PATROL_MIN, PATROL_STEP, PATROL_MAX = 8, 4, 48
+local people = {}
+for _, e in pairs(q) do
+    for _, nr in ipairs(type(e[6]) == "table" and e[6] or {}) do if nr > 0 then people[nr] = true end end
+    for _, nr in ipairs(type(e[7]) == "table" and e[7] or {}) do if nr > 0 then people[nr] = true end end
+end
+local patrols, pids = {}, {}
+for nr in pairs(people) do
+    local u, home = npcs[nr], nodes[nr]
+    if type(u) == "table" and type(u[8]) == "table" and home then
+        local m0, hx, hy = home[2], home[3], home[4]
+        local pts, far = {}, 0
+        for area, paths in pairs(u[8]) do
+            if AREA[area] == m0 and type(paths) == "table" then
+                for _, path in ipairs(paths) do
+                    for _, c in ipairs(type(path) == "table" and path or {}) do
+                        if type(c) == "table" and c[1] and c[2] then
+                            local x, y = math.floor(c[1] * 10 + .5), math.floor(c[2] * 10 + .5)
+                            local last = pts[#pts]
+                            if not last or math.abs(x - last[1]) + math.abs(y - last[2]) >= PATROL_STEP then
+                                pts[#pts + 1] = {x, y}
+                                far = math.max(far, math.sqrt((x - hx) ^ 2 + (y - hy) ^ 2))
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        if far > PATROL_MIN and #pts >= 2 then
+            local out, step = {m0}, math.max(1, #pts / PATROL_MAX)
+            local i = 1
+            while i <= #pts do
+                local p = pts[math.floor(i)]
+                out[#out + 1], out[#out + 2] = p[1], p[2]
+                i = i + step
+            end
+            patrols[nr] = out
+            pids[#pids + 1] = nr
+        end
+    end
+end
+table.sort(pids)
+f:write("D.w = {\n")
+for _, nr in ipairs(pids) do f:write("[" .. nr .. "]=" .. L(patrols[nr]) .. ",\n") end
+f:write("}\n")
 f:close()
+print(("Laufwege wandernder Quest-NPCs: %d"):format(#pids))
 
 for _, loc in ipairs({"deDE", "enUS"}) do
     local out = assert(io.open(dest .. "/Names_" .. loc .. ".lua", "w"))

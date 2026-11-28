@@ -26,4 +26,16 @@ for _, f in ipairs({"/ONE_Nav/QuestGivers.lua", "/ONE_Nav/Merchants.lua", "/ONE_
     local s = assert(io.open(root .. f)):read("*a")
     assert(s:find("pcall(issecretvalue, r[i])", 1, true), f .. ": geheime Werte nicht abgefangen")
 end
+-- geteilte Quest von einem Spieler: kein Questgeber (Export 28.11.2026: Spielernamen in der Sammlung)
+plainName = "Mitspieler"
+UnitIsPlayer = function() return true end
+G:OnEvent("QUEST_DETAIL")
+assert(not G:Store()["nMitspieler"], "Spieler wird nicht als Questgeber gemerkt")
+UnitIsPlayer = function() return false end
+G:OnEvent("QUEST_DETAIL")
+assert(G:Store()["nMitspieler"], "NPC weiter gemerkt")
+UnitIsPlayer = nil
+-- Startpaket: Eintraege nach Namen kommen nie hinein
+local bp = assert(io.open(root .. "/../scripts/build_pack.lua")):read("*a")
+assert(bp:find('key:sub(1, 1) == "n"', 1, true))
 print("OK test_geheime_guid_181")

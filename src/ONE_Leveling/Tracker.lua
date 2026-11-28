@@ -746,7 +746,9 @@ function Tr.StepTip(plan, i)
     elseif step.kind == "grind" then
         lines[#lines + 1] = T("Die nächsten lohnenden Quests brauchen Stufe %d.", step.lvl or 0)
     elseif step.kind == "vendor" then
-        lines[#lines + 1] = T("Taschen fast voll – der Händler liegt am Weg. Verkaufen machst du selbst (oder der Plunder-Verkauf von Guild Trip).")
+        lines[#lines + 1] = (step.free or 1) <= 0
+            and T("Taschen voll – erst verkaufen, dann nimmst du die Beute der nächsten Gegner mit. Verkaufen machst du selbst (oder der Plunder-Verkauf von Guild Trip).")
+            or T("Taschen fast voll – der Händler liegt am Weg. Verkaufen machst du selbst (oder der Plunder-Verkauf von Guild Trip).")
     end
     if step.onWay then
         lines[#lines + 1] = T("Liegt am Weg – jetzt mitnehmen spart später den Rückweg.")
@@ -921,9 +923,15 @@ end
 function Tr.NowWhere(step)
     if not (step.mapID and step.x) then return nil end
     local zone = G.ZoneName(step.mapID)
+    local function C(x, y) return ("(%d, %d)"):format(math.floor(x * 100 + .5), math.floor(y * 100 + .5)) end
+    -- wandernder Questgeber (Spieltest 28.11.2026, Gann Stonespire): beide Enden seines Laufwegs statt nur Startpunkt
+    local qdb = ONE.ns and ONE.ns.nav and ONE.ns.nav.QuestDB
+    local walker = qdb and qdb.PatrolAt and qdb.PatrolAt(step.mapID, step.x, step.y)
+    local m, x1, y1, x2, y2
+    if walker then m, x1, y1, x2, y2 = qdb.PatrolEnds(walker) end
+    if m == step.mapID then return zone .. "  ·  " .. T("unterwegs zwischen %s und %s", C(x1, y1), C(x2, y2)) end
     local near = Tr.NearName(step.mapID, step.x, step.y)
-    local coord = ("(%d, %d)"):format(math.floor(step.x * 100 + .5), math.floor(step.y * 100 + .5))
-    return zone .. (near and ("  ·  " .. T("nahe %s", near)) or "") .. "  " .. coord
+    return zone .. (near and ("  ·  " .. T("nahe %s", near)) or "") .. "  " .. C(step.x, step.y)
 end
 
 -- Kopfzeile: "BRACHLAND · 12 Quests · ca. 1 h 40 min · bis Stufe 17" + "nächste Stufe: 6 Abgaben · ~40 min"
@@ -1506,8 +1514,15 @@ function Tr:Initialize()
     -- Fortschritt (Ziele) ohne Neuplanung auffrischen; nach dem Kampf ggf. WoW-Liste umhaengen
     local ev = CreateFrame("Frame")
     for _, e in ipairs({"QUEST_LOG_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD"}) do pcall(ev.RegisterEvent, ev, e) end
+    -- WoW meldet QUEST_LOG_UPDATE oft mehrmals hintereinander (jeder Questgegner): einmal je Schwung neu aufbauen
+    -- (Leistung, 28.11.2026)
+    local pending = false
+    local function Run() pending = false if G.plan then Tr:Update(G.plan) end end
     ev:SetScript("OnEvent", function(_, event)
         if (event == "PLAYER_REGEN_ENABLED" and Tr.wantReplace) or event == "PLAYER_ENTERING_WORLD" then Tr.wantReplace = nil Tr:ApplyReplace() end
-        if G.plan then Tr:Update(G.plan) end
+        if event ~= "QUEST_LOG_UPDATE" or not (C_Timer and C_Timer.After) then return Run() end
+        if pending then return end
+        pending = true
+        C_Timer.After(.2, Run)
     end)
 end

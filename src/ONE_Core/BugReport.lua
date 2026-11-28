@@ -247,3 +247,100 @@ end
 
 -- Schon beim Laden mithoeren, damit Fehler anderer Guild-Trip-Teile beim Start nicht fehlen.
 BugReport:HookErrors()
+
+-- /trip leistung (28.11.2026, Klagen „WoW ruckelt mit Guild Trip“): wie viel Rechenzeit Guild Trip braucht.
+-- Zeigt die letzte Neuplanung der Quest-Fuehrung (laengstes Stueck in einem Bild) und – wenn das Spiel es
+-- misst – je Guild-Trip-Teil die Rechenzeit pro Bild (Schnitt und Spitze).
+-- ===== Stoppuhr fuer einzelne Stellen (Leistung 28.11.2026) =====
+-- Das Spiel nennt nur die Spitze je Addon-Teil. Damit klar wird, WELCHE Stelle sie verursacht, misst
+-- ONE.Watch ausgewaehlte Funktionen (nicht die, die in Haeppchen rechnen) und merkt sich je Stelle die Spitze.
+ONE.perf = ONE.perf or {}
+local function Now()
+    local f = rawget(_G, "debugprofilestop")
+    if f then return f() end
+    return os.clock() * 1000
+end
+ONE.PerfNow = Now
+function ONE.PerfNote(label, ms)
+    local e = ONE.perf[label]
+    if not e then e = {worst = 0, count = 0} ONE.perf[label] = e end
+    e.count = e.count + 1
+    if ms > e.worst then e.worst = ms end
+end
+local function Pass(label, t, ...)
+    ONE.PerfNote(label, Now() - t)
+    return ...
+end
+function ONE.Watch(tbl, key, label)
+    if type(tbl) ~= "table" or type(tbl[key]) ~= "function" then return end
+    local fn = tbl[key]
+    if ONE.perfWrapped and ONE.perfWrapped[fn] then return end
+    local wrapped = function(...) return Pass(label, Now(), fn(...)) end
+    ONE.perfWrapped = ONE.perfWrapped or setmetatable({}, {__mode = "k"})
+    ONE.perfWrapped[wrapped] = true
+    tbl[key] = wrapped
+end
+-- die teuersten gemessenen Stellen (ab 5 ms), absteigend
+function ONE.PerfTop(max)
+    local list = {}
+    for label, e in pairs(ONE.perf) do
+        if e.worst >= 5 then list[#list + 1] = {label = label, worst = e.worst, count = e.count} end
+    end
+    table.sort(list, function(a, b) return a.worst > b.worst end)
+    for k = #list, (max or 6) + 1, -1 do list[k] = nil end
+    return list
+end
+
+function ONE.PerfLines()
+    local out = {}
+    local lev = ONE.ns and ONE.ns.leveling
+    local G = lev and lev.Guide
+    local a = G and G.lastAsync
+    if a then
+        out[#out + 1] = T("Quest-Führung, letzte Neuplanung: %.0f ms verteilt auf %d Bilder, längstes Stück %.0f ms (%s)",
+            a.total or 0, a.frames or 0, a.worst or 0, T(a.where or "?"))
+    else
+        out[#out + 1] = T("Quest-Führung: noch keine Neuplanung seit dem Laden")
+    end
+    local P = rawget(_G, "C_AddOnProfiler")
+    local E = rawget(_G, "Enum") and Enum.AddOnProfilerMetric
+    local on = P and P.GetAddOnMetric and E and (not P.IsEnabled or Try(P.IsEnabled))
+    local top = ONE.PerfTop(6)
+    if #top > 0 then
+        local parts = {}
+        for _, e in ipairs(top) do parts[#parts + 1] = ("%s %.0f ms"):format(T(e.label), e.worst) end
+        out[#out + 1] = T("Teuerste Stellen seit dem Laden: %s", table.concat(parts, ", "))
+    end
+    -- Speicher je Teil (28.11.2026): einmal auf Abruf messen (UpdateAddOnMemoryUsage ist nur hier erlaubt teuer)
+    local memFn = rawget(_G, "GetAddOnMemoryUsage") or (rawget(_G, "C_AddOns") and C_AddOns.GetAddOnMemoryUsage)
+    Try(rawget(_G, "UpdateAddOnMemoryUsage"))
+    local totalKB = 0
+    local function Mem(name)
+        local kb = memFn and Try(memFn, name)
+        if type(kb) == "number" then totalKB = totalKB + kb return kb end
+        return nil
+    end
+    local names = {"ONE_Core", "ONE_Guild", "ONE_Nav", "ONE_Dungeons", "ONE_Crafting", "ONE_Classes", "ONE_Chat",
+        "ONE_QuestDB", "ONE_Routes", "ONE_Leveling"}
+    if not on then out[#out + 1] = T("Rechenzeit je Teil: misst das Spiel hier nicht") end
+    for _, name in ipairs(names) do
+        local kb = Mem(name)
+        local mem = kb and T(", Speicher %.1f MB", kb / 1024) or ""
+        local avg = on and Try(P.GetAddOnMetric, name, E.RecentAverageTime)
+        local peak = on and Try(P.GetAddOnMetric, name, E.PeakTime)
+        if type(avg) == "number" and type(peak) == "number" then
+            out[#out + 1] = T("%s: Schnitt %.2f ms, Spitze %.0f ms", (name:gsub("^ONE_", "")), avg, peak) .. mem
+        elseif kb then
+            out[#out + 1] = (name:gsub("^ONE_", "")) .. mem
+        end
+    end
+    if totalKB > 0 then out[#out + 1] = T("Speicher gesamt: %.1f MB", totalKB / 1024) end
+    return out
+end
+if ONE.RegisterSlash then
+    ONE:RegisterSlash("leistung", function()
+        ONE:Print(T("Leistung:"))
+        for _, line in ipairs(ONE.PerfLines()) do ONE:Print("  " .. line) end
+    end, T("Wie viel Rechenzeit Guild Trip braucht (gegen Ruckeln)"))
+end
+

@@ -119,6 +119,62 @@ function QDB:Index()
     return self.index
 end
 
+-- ===== Wandernde Questgeber (Spieltest 28.11.2026: Gann Stonespire laeuft im suedlichen Brachland die Strasse auf und
+-- ab, Pfeil und Kasten zeigten nur den Startpunkt) – Laufweg aus D.w[npc] = {karte, x, y, x, y, …} (Promille)
+-- Laufweg: karte, {{x, y}, …} (0..1) oder nil
+function QDB.Patrol(nr)
+    local d = QDB.Data()
+    local w = d and d.w and d.w[nr]
+    if not (w and w[1]) then return nil end
+    local pts = {}
+    for i = 2, #w - 1, 2 do pts[#pts + 1] = {w[i] / 1000, w[i + 1] / 1000} end
+    return w[1], pts
+end
+-- Wer startet genau an diesem Kartenpunkt und wandert? (Pfeil/Entfernung bekommen nur Karte + x/y)
+local function PKey(mapID, x, y) return mapID .. ":" .. math.floor(x * 1000 + .5) .. ":" .. math.floor(y * 1000 + .5) end
+function QDB.PatrolAt(mapID, x, y)
+    local d = QDB.Data()
+    if not (d and d.w and type(mapID) == "number" and type(x) == "number" and type(y) == "number") then return nil end
+    if not QDB.patrolIndex then
+        local idx = {}
+        for nr, w in pairs(d.w) do
+            local n = d.n[nr]
+            for i = 2, n and #n or 0, 3 do
+                if n[i] == w[1] then idx[PKey(n[i], n[i + 1] / 1000, n[i + 2] / 1000)] = nr end
+            end
+        end
+        QDB.patrolIndex = idx
+    end
+    return QDB.patrolIndex[PKey(mapID, x, y)]
+end
+-- Laufweg in Weltkoordinaten {{kontinent, x, y}, …} – wie ein Zielgebiet fuer den Pfeil (naechster Punkt)
+function QDB.PatrolWorld(nr)
+    local m, pts = QDB.Patrol(nr)
+    local tr = nav.Travel
+    if not (m and tr and tr.World) then return nil end
+    local out = {}
+    for _, p in ipairs(pts) do
+        local c, wx, wy = tr.World(m, p[1], p[2])
+        if c then out[#out + 1] = {c, wx, wy} end
+    end
+    return #out > 0 and out or nil
+end
+-- Die beiden Enden des Laufwegs (am weitesten auseinander): karte, x1, y1, x2, y2 (0..1)
+function QDB.PatrolEnds(nr)
+    local m, pts = QDB.Patrol(nr)
+    if not m then return nil end
+    local a, b, bd = pts[1], pts[1], -1
+    for i = 1, #pts do
+        for j = i + 1, #pts do
+            local d = (pts[i][1] - pts[j][1]) ^ 2 + (pts[i][2] - pts[j][2]) ^ 2
+            if d > bd then a, b, bd = pts[i], pts[j], d end
+        end
+    end
+    -- Norden zuerst (kleineres y), dann Westen
+    if b[2] < a[2] or (b[2] == a[2] and b[1] < a[1]) then a, b = b, a end
+    return m, a[1], a[2], b[1], b[2]
+end
+
 -- Erster Punkt eines Ortes auf einer Karte (bzw. der erste ueberhaupt)
 function QDB.Point(nr, mapID)
     local d = QDB.Data()

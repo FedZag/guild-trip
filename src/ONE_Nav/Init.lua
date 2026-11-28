@@ -89,6 +89,18 @@ end
 ONE:RegisterModule("nav", {
     title = "Navigation",
     Initialize = function()
+        -- Wegsuche im Spiel in Haeppchen ueber mehrere Bilder (Leistung 28.11.2026)
+        if nav.Routes then nav.Routes.async = true end
+        -- Stoppuhr fuer /trip leistung (welche Stelle macht die Spitze?)
+        if ONE.Watch then
+            ONE.Watch(nav.Arrow, "OnUpdate", "Navi: Pfeil")
+            ONE.Watch(nav.Routes, "FindStep", "Navi: Wegsuche")
+            ONE.Watch(nav.QuestPins, "RefreshMap", "Navi: Kartensymbole")
+            ONE.Watch(nav.QuestPins, "RefreshMinimap", "Navi: Minimap-Symbole")
+            ONE.Watch(nav.RouteDots, "RefreshMap", "Navi: Wegpunkte Karte")
+            ONE.Watch(nav.RouteDots, "RefreshMinimap", "Navi: Wegpunkte Minimap")
+            ONE.Watch(nav.QuestGivers, "OnEvent", "Navi: Questgeber")
+        end
         nav.Flights:Initialize()
         nav.Page:Register()
         if not ONE.FeatureOn or ONE:FeatureOn("nav.quests") then nav.Quests:Register() end
@@ -118,6 +130,13 @@ ONE:RegisterModule("nav", {
         local pc, px, py = nav.Travel.PlayerWorld()
         local tc, tx, ty = nav.Travel.World(mapID, x, y)
         if not (pc and tc and pc == tc) then return nil end
+        -- wandernder Questgeber: Entfernung zum naechsten Punkt seines Laufwegs (wie der Pfeil)
+        local nr = nav.QuestDB and nav.QuestDB.PatrolAt and nav.QuestDB.PatrolAt(mapID, x, y)
+        local area = nr and nav.QuestDB.PatrolWorld(nr)
+        if area and nav.Arrow and nav.Arrow.AreaNearest then
+            local _, d = nav.Arrow.AreaNearest(area, pc, px, py)
+            if d then return d end
+        end
         return nav.Travel.Distance(px, py, tx, ty)
     end,
     -- Entfernung in Yards zwischen zwei Kartenpunkten; nil, "continent" bei

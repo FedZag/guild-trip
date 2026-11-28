@@ -133,6 +133,18 @@ function Trainers:MyProfessions()
 end
 
 -- 3) Lehrer im Spiel erfassen (beim Oeffnen des Lehrerfensters)
+-- Wortstaemme, damit auch Titel passen ("Schneiderexpertin", "Kräuterkundige", "Ledermacherexperte", "Angellehrer")
+Trainers.PROFS = {{"bergbau", "Bergbau"}, {"kräuterkund", "Kräuterkunde"}, {"koch", "Kochkunst"},
+    {"alchemie", "Alchemie"}, {"alchimie", "Alchemie"}, {"schmied", "Schmiedekunst"}, {"schneider", "Schneiderei"},
+    {"leder", "Lederverarbeitung"}, {"kürschner", "Kürschnerei"}, {"verzauber", "Verzauberkunst"},
+    {"ingenieur", "Ingenieurskunst"}, {"angel", "Angeln"}, {"erste hilfe", "Erste Hilfe"}}
+-- "Fachmännischer Bergbau" -> "Bergbau"; unbekannt -> nil
+function Trainers.ProfName(text)
+    if type(text) ~= "string" then return nil end
+    local low = text:lower()
+    for _, p in ipairs(Trainers.PROFS) do if low:find(p[1], 1, true) then return p[2] end end
+    return nil
+end
 function Trainers:Kind(title, services)
     title = (title or ""):lower()
     if title:find("waffen") then return "weapon" end
@@ -239,6 +251,12 @@ function Trainers:CaptureNow()
         area = Call(GetZoneText), count = n, seen = crafting.Recipes.Now(), by = crafting.Recipes.Me(), teaches = teaches,
         faction = Call(UnitFactionGroup, "player"), recipes = recipes,
         weapons = kind == "weapon" and Trainers.WeaponsFrom(services) or nil}
+    -- Waffenarten sammeln statt ueberschreiben: jeder Charakter sieht nur, was er noch nicht kann
+    local before = self:Store()[npc]
+    if kind == "weapon" and type(before) == "table" and type(before.weapons) == "table" then
+        entry.weapons = entry.weapons or {}
+        for k, v in pairs(before.weapons) do if v then entry.weapons[k] = true end end
+    end
     self:Store()[npc] = entry
     return entry
 end
@@ -325,13 +343,14 @@ function Trainers.OtherGroup(e)
     return "misc"
 end
 -- Waffenarten eines Waffenmeisters: im Spiel gesehen, sonst Classic-Stand (ONE_Classes/Weapons.lua)
+-- (beides zusammen: die erfasste Liste kennt nur, was der Erfasser noch nicht konnte)
 function Trainers.WeaponsOf(e)
-    if type(e.weapons) == "table" then return e.weapons end
     local W = ONE.Weapons
     local seed = W and W.seedTeaches and W.seedTeaches[e.npc]
-    if not seed then return nil end
+    if type(e.weapons) ~= "table" and not seed then return nil end
     local out = {}
-    for _, k in ipairs(seed) do out[k] = true end
+    for _, k in ipairs(seed or {}) do out[k] = true end
+    for k, v in pairs(type(e.weapons) == "table" and e.weapons or {}) do if v then out[k] = true end end
     return out
 end
 -- Auswahl der Unterkategorie je Art: {value, text}; value "*" = alle
@@ -458,7 +477,12 @@ function Trainers:All()
             byName[s.npc] = copy
         end
     end
-    for _, e in pairs(byName) do out[#out + 1] = e end
+    for _, e in pairs(byName) do
+        -- erfasst wurde oft der Ausbildungs-Name ("Fachmännischer Bergbau") statt des Berufs (Fehler 28.11.2026:
+        -- Filter "Bergbau" fand den Lehrer nicht) – fuer die Anzeige auf den Beruf zurueckfuehren
+        if e.kind == "profession" then e.what = Trainers.ProfName(e.what) or e.what end
+        out[#out + 1] = e
+    end
     local order = {profession = 1, class = 2, weapon = 3, other = 4}
     table.sort(out, function(a, b)
         if a.kind ~= b.kind then return (order[a.kind] or 9) < (order[b.kind] or 9) end

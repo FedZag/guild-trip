@@ -180,20 +180,29 @@ function Gear.WeaponToLearn(link, classFile)
 end
 
 -- Ergebnis fuer einen Gegenstand: {verdict = "better"|"worse"|"same"|"new"|"cannot", diff, specName}
-function Gear:Judge(link, p, def, build)
-    if type(link) ~= "string" then return nil end
-    local itemID = tonumber(link:match("item:(%d+)"))
+-- ===== Waffen als Paar (Wunsch 28.11.2026: Laterne + Zauberstab gegen Zweihandstab) =====
+-- Welche Hand: zwei = Zweihaender, one = Einhand (Haupt- oder, mit Beidhaendigkeit, Nebenhand), main = nur
+-- Haupthand, offw = Nebenhand-Waffe, off = Schild/Nebenhand-Gegenstand
+Gear.HAND = {INVTYPE_2HWEAPON = "two", INVTYPE_WEAPON = "one", INVTYPE_WEAPONMAINHAND = "main",
+    INVTYPE_WEAPONOFFHAND = "offw", INVTYPE_SHIELD = "off", INVTYPE_HOLDABLE = "off"}
+function Gear.Info(link)
+    local itemID = type(link) == "string" and tonumber(link:match("item:(%d+)")) or link
     local fn = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
     local _, _, _, equipLoc, _, classID, subclassID = Call(fn, itemID or link)
-    local slots = equipLoc and Gear.SLOTS[equipLoc]
-    if not slots then return nil end
-    -- Ruestung, die die Klasse nicht tragen kann (Schmuck/Umhang zaehlen nicht)
+    return equipLoc, classID, subclassID
+end
+function Gear.DualWield() return Call(rawget(_G, "CanDualWield")) and true or false end
+function Gear.ItemName(link)
+    return type(link) == "string" and link:match("%[(.-)%]") or nil
+end
+-- Kann die Klasse das ueberhaupt tragen/fuehren? -> nil (ja) oder {verdict = "cannot", ...}
+function Gear.Cannot(link, p)
+    local equipLoc, classID, subclassID = Gear.Info(link)
     local maxArmor = Gear.MAX_ARMOR[p.classFile or ""]
     if classID == 4 and maxArmor and subclassID and subclassID >= 1 and subclassID <= 4 and subclassID > maxArmor
         and equipLoc ~= "INVTYPE_CLOAK" then
         return {verdict = "cannot", armor = Gear.ARMOR_NAMES[subclassID]}
     end
-    -- Waffe, die die Klasse nie lernen kann (Chat-Ideen 24.11.2026: Gegenstands-Links mit Waffenkunde)
     local wkey = classID == 2 and Gear.WEAPON_KEYS[subclassID]
     local W = classes.Weapons
     if wkey and W and W.byClass[p.classFile or ""] then
@@ -201,34 +210,150 @@ function Gear:Judge(link, p, def, build)
         for _, k in ipairs(W.byClass[p.classFile]) do if k == wkey then can = true break end end
         if not can then return {verdict = "cannot", weapon = W.byKey[wkey] and W.byKey[wkey].name or wkey} end
     end
+    return nil
+end
+-- Gegenstaende in den Taschen (Links)
+function Gear.BagLinks()
+    local out = {}
+    local C = rawget(_G, "C_Container")
+    local num = (C and C.GetContainerNumSlots) or rawget(_G, "GetContainerNumSlots")
+    local get = (C and C.GetContainerItemLink) or rawget(_G, "GetContainerItemLink")
+    if not (num and get) then return out end
+    for bag = 0, 4 do
+        for slot = 1, Call(num, bag) or 0 do
+            local l = Call(get, bag, slot)
+            if type(l) == "string" then out[#out + 1] = l end
+        end
+    end
+    return out
+end
+-- Bestes Gegenstueck aus den Taschen: want = "main" (Waffe fuer die Haupthand) oder "off" (Nebenhand)
+function Gear.BestPartner(want, p, w)
+    local dual = Gear.DualWield()
+    local myLevel = Call(UnitLevel, "player") or 60
+    local best, bestScore, bestStats
+    for _, l in ipairs(Gear.BagLinks()) do
+        local hand = Gear.HAND[Gear.Info(l) or ""]
+        local fits = (want == "main" and (hand == "one" or hand == "main"))
+            or (want == "off" and (hand == "off" or (dual and (hand == "offw" or hand == "one"))))
+        if fits and not Gear.Cannot(l, p) then
+            local minLevel = select(5, Call((C_Item and C_Item.GetItemInfo) or rawget(_G, "GetItemInfo"), l))
+            if not (tonumber(minLevel) and minLevel > myLevel) then
+                local st = Gear.Stats(l)
+                if want == "off" then st = Gear.OffStats(st) end
+                local sc = Gear.Score(st, w)
+                if not bestScore or sc > bestScore then best, bestScore, bestStats = l, sc, st end
+            end
+        end
+    end
+    return best, bestScore, bestStats
+end
+-- Nebenhand-Waffe macht in Classic nur halben Schaden (Beidhaendig, 28.11.2026): Waffenschaden halbieren
+Gear.OFFHAND_DPS = .5
+function Gear.OffStats(stats)
+    if not (stats and stats.dps) then return stats end
+    local out = {}
+    for k, v in pairs(stats) do out[k] = v end
+    out.dps = stats.dps * Gear.OFFHAND_DPS
+    return out
+end
+local function AddStats(a, b)
+    local out = {}
+    for k, v in pairs(a or {}) do out[k] = v end
+    for k, v in pairs(b or {}) do out[k] = (out[k] or 0) + v end
+    return out
+end
+-- wichtigster Wert der Ausrichtung (fuer "lohnt sich ab etwa +6 Intelligenz")
+function Gear.TopStat(build, w)
+    for _, name in ipairs(build and build.stats or {}) do
+        local key = Gear.STAT_OF[name]
+        if key and (w[key] or 0) > 0 then return key end
+    end
+    local bk, bw
+    for k, v in pairs(w) do if k ~= "armor" and (not bw or v > bw) then bk, bw = k, v end end
+    return bk
+end
+
+function Gear:Judge(link, p, def, build)
+    if type(link) ~= "string" then return nil end
+    local equipLoc = Gear.Info(link)
+    local slots = equipLoc and Gear.SLOTS[equipLoc]
+    if not slots then return nil end
+    -- Ruestung/Waffe, die die Klasse nicht tragen kann (Chat-Ideen 24.11.2026: auch Waffenkunde)
+    local cannot = Gear.Cannot(link, p)
+    if cannot then return cannot end
     local role = def.roles and def.roles[p.spec] or "caster"
     local w = Gear.Weights(build, role)
     local newStats = Gear.Stats(link)
     local newScore = Gear.Score(newStats, w)
+    local spec = def.specs and def.specs[p.spec] or ""
+    local function Verdict(new, old)
+        local diff = new - (old or 0)
+        local tolerance = math.max(.5, math.abs(old or 0) * .05)
+        return diff > tolerance and "better" or diff < -tolerance and "worse" or "same", diff
+    end
+    -- Waffen als Paar: Zweihaender gegen Waffe + Nebenhand, Einhand/Nebenhand gegen getragenen Zweihaender
+    local hand = Gear.HAND[equipLoc]
+    if hand then
+        local mainLink = Call(GetInventoryItemLink, "player", 16)
+        local offLink = Call(GetInventoryItemLink, "player", 17)
+        if mainLink == link or offLink == link then return nil end
+        if hand == "two" and offLink then
+            local mainStats = mainLink and Gear.WornStats(16, mainLink) or {}
+            local oldStats = AddStats(mainStats, Gear.OffStats((Gear.WornStats(17, offLink))))
+            local oldScore = Gear.Score(oldStats, w)
+            local verdict, diff = Verdict(newScore, oldScore)
+            return {verdict = verdict, diff = diff, old = oldScore, spec = spec, vsPair = true,
+                reasons = Gear.Reasons(newStats, oldStats, w), rank = Gear.Ranks(build)}
+        end
+        if hand ~= "two" and mainLink and Gear.Info(mainLink) == "INVTYPE_2HWEAPON" then
+            local twoStats = Gear.WornStats(16, mainLink)
+            local twoScore = Gear.Score(twoStats, w)
+            local want = (hand == "off" or hand == "offw") and "main" or "off"
+            local partner, _, partnerStats = Gear.BestPartner(want, p, w)
+            local pairStats = AddStats(want == "main" and Gear.OffStats(newStats) or newStats, partnerStats)
+            local pairScore = Gear.Score(pairStats, w)
+            local verdict, diff = Verdict(pairScore, twoScore)
+            local r = {verdict = verdict, diff = diff, old = twoScore, spec = spec, twoHand = true, want = want,
+                partner = partner, partnerName = partner and (Gear.ItemName(partner) or "?"),
+                reasons = Gear.Reasons(pairStats, twoStats, w), rank = Gear.Ranks(build)}
+            -- ohne Gegenstueck: was muesste es mindestens bringen?
+            if not partner and verdict ~= "better" then
+                local key = Gear.TopStat(build, w)
+                if key and (w[key] or 0) > 0 then
+                    r.need = {key = key, amount = math.max(1, math.ceil((twoScore - newScore) / w[key]))}
+                end
+            end
+            return r
+        end
+    end
+    -- Einhandwaffe ohne Beidhaendigkeit gehoert nur in die Haupthand (nicht gegen Schild/Laterne vergleichen)
+    if equipLoc == "INVTYPE_WEAPON" and not Gear.DualWield() then slots = {16} end
     -- Vergleich mit dem schlechteren der passenden Plaetze (Ringe, Schmuck, Einhand)
     local oldScore, oldBase, oldStats, worn
+    local chosen
     for _, slot in ipairs(slots) do
         local wornLink = Call(GetInventoryItemLink, "player", slot)
         if wornLink then
             worn = true
             if wornLink == link then return nil end -- das angelegte Teil selbst
-            -- mit Verzauberung (die geht beim Tausch verloren) und ohne
+            -- mit Verzauberung (die geht beim Tausch verloren) und ohne; Nebenhand-Waffe: halber Schaden
             local all, enchant = Gear.WornStats(slot, wornLink)
+            if slot == 17 then all = Gear.OffStats(all) end
             local sc = Gear.Score(all, w)
-            if not oldScore or sc < oldScore then oldScore, oldBase, oldStats = sc, sc - Gear.Score(enchant, w), all end
+            if not oldScore or sc < oldScore then oldScore, oldBase, oldStats, chosen = sc, sc - Gear.Score(enchant, w), all, slot end
         else
-            oldScore, oldBase, oldStats = 0, 0, {}
+            oldScore, oldBase, oldStats, chosen = 0, 0, {}, slot
         end
     end
-    local spec = def.specs and def.specs[p.spec] or ""
-    if not worn then return {verdict = newScore > 0 and "new" or "same", diff = newScore, spec = spec} end
-    local function Verdict(old)
-        local diff = newScore - (old or 0)
-        local tolerance = math.max(.5, math.abs(old or 0) * .05)
-        return diff > tolerance and "better" or diff < -tolerance and "worse" or "same", diff
+    -- landet das neue Teil in der Nebenhand, zaehlt sein Waffenschaden auch nur halb
+    if chosen == 17 and newStats.dps then
+        newStats = Gear.OffStats(newStats)
+        newScore = Gear.Score(newStats, w)
     end
-    local verdict, diff = Verdict(oldScore)
-    local baseVerdict = Verdict(oldBase)
+    if not worn then return {verdict = newScore > 0 and "new" or "same", diff = newScore, spec = spec} end
+    local verdict, diff = Verdict(newScore, oldScore)
+    local baseVerdict = Verdict(newScore, oldBase)
     local hasEnchant = oldBase and oldScore and math.abs(oldScore - oldBase) > .01
     return {verdict = verdict, diff = diff, old = oldScore, spec = spec, hasEnchant = hasEnchant,
         reasons = Gear.Reasons(newStats, oldStats or {}, w), rank = Gear.Ranks(build),
@@ -305,6 +430,29 @@ function Gear:Line(r)
     -- eine Zeile: Urteil + entscheidender Grund (die Einzelwerte zeigt WoW schon selbst)
     local why = Gear.MainReason(r)
     why = why and (" – " .. why) or spec
+    -- Waffen als Paar
+    if r.twoHand then
+        local w2 = Gear.MainReason(r)
+        w2 = w2 and (" – " .. w2) or ""
+        if r.partner then
+            if r.verdict == "better" then return "|cff40ff40" .. T("Guild Trip: mit %s zusammen besser als dein Zweihänder", r.partnerName) .. w2 .. "|r" end
+            if r.verdict == "worse" then return "|cffff5050" .. T("Guild Trip: auch mit %s schlechter als dein Zweihänder", r.partnerName) .. w2 .. "|r" end
+            return "|cffbbbbbb" .. T("Guild Trip: mit %s etwa gleich gut wie dein Zweihänder", r.partnerName) .. w2 .. "|r"
+        end
+        if r.verdict == "better" then return "|cff40ff40" .. T("Guild Trip: allein schon besser als dein Zweihänder") .. w2 .. "|r" end
+        if r.need then
+            local need = "+" .. r.need.amount .. " " .. T(Gear.NAMES[r.need.key] or r.need.key)
+            return "|cffffd100" .. (r.want == "main"
+                and T("Guild Trip: allein schlechter als dein Zweihänder – lohnt sich erst mit einer Einhandwaffe ab etwa %s", need)
+                or T("Guild Trip: allein schlechter als dein Zweihänder – lohnt sich erst mit einer Nebenhand ab etwa %s", need)) .. "|r"
+        end
+        return "|cffbbbbbb" .. T("Guild Trip: allein etwa gleich gut wie dein Zweihänder") .. "|r"
+    end
+    if r.vsPair then
+        if r.verdict == "better" then return "|cff40ff40" .. T("Guild Trip: besser als deine Waffe und Nebenhand zusammen") .. why .. "|r" end
+        if r.verdict == "worse" then return "|cffff5050" .. T("Guild Trip: schlechter als deine Waffe und Nebenhand zusammen") .. why .. "|r" end
+        return "|cffbbbbbb" .. T("Guild Trip: etwa gleich gut wie deine Waffe und Nebenhand zusammen") .. why .. "|r"
+    end
     if r.verdict == "better" then
         return "|cff40ff40" .. T("Guild Trip: besser für dich") .. why .. "|r"
             .. (r.hasEnchant and ("|cff9d9d9d " .. T("(deine Verzauberung geht verloren)") .. "|r") or "")

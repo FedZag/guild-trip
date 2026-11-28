@@ -18,6 +18,31 @@ for _, f in ipairs({"Planner", "FlightMasters", "Inns", "Hubs"}) do
     assert(loadfile(file))("ONE_Leveling", lev)
 end
 local P = lev.Planner
+-- SIM_SLICE=1 (28.11.2026): laengstes Stueck Rechnung zwischen zwei Slice()-Punkten (im Spiel ein Bild am Stueck)
+if os.getenv("SIM_SLICE") then
+    local last, worst, where, prevAt = nil, 0, "?", nil
+    local function Mark(tag)
+        local now = os.clock()
+        if last and now - last > worst then worst, where = now - last, (tag or "") .. " " .. (prevAt or "?") .. " -> " .. (function() local i = debug.getinfo(4, "Sl") return i and (i.short_src:gsub("^.*/", "") .. ":" .. i.currentline) or "?" end)() end
+        last = now
+        local i = debug.getinfo(4, "Sl")
+        prevAt = i and (i.short_src:gsub("^.*/", "") .. ":" .. i.currentline) or "?"
+    end
+    P.Slice = function() Mark() end
+    lev.Hubs.Slice = P.Slice
+    for _, pair in ipairs({{P, "Plan"}, {lev.Hubs, "Decide"}}) do
+        local t, k = pair[1], pair[2]
+        local orig = t[k]
+        t[k] = function(...)
+            last = os.clock()
+            local r = {orig(...)}
+            Mark(k .. " (Ende)")
+            last = nil
+            return unpack(r, 1, table.maxn(r))
+        end
+    end
+    SIM_SLICE_REPORT = function() print(("SLICE: laengstes Stueck %.0f ms bei %s"):format(worst * 1000, where)) end
+end
 -- SIM_HUB=1: Stuetzpunkt-Fuehrung (Hubs.lua, Neuanfang 26.11.2026) wie im Spiel – live nach echter Stufe, mit harten
 -- Pruefungen (Gebiet verlassen mit offener Arbeit, Quest zu hoch erledigt, Hin und Her, Besuch ohne Quest)
 local HUB = os.getenv("SIM_HUB") and lev.Hubs or nil
@@ -1231,6 +1256,7 @@ for _, sc in ipairs(SCEN) do
         total.flip = (total.flip or 0) + (s.flip or 0)
     end
 end
+if SIM_SLICE_REPORT then SIM_SLICE_REPORT() end
 print(("SUMME Rückwege %d, Hin-und-Her %d, Umsortiert %d, Kippt unterwegs %d  (%.0f s)"):format(total.returns, total.pingpong, total.reorder, total.flip or 0, os.clock() - t0))
 if HUB and os.getenv("SIM_HUB_HART") and (total.hard or 0) > 0 then
     print("HARTE PRUEFUNG NICHT BESTANDEN: " .. total.hard)

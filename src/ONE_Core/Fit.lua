@@ -29,7 +29,7 @@ local function Shrink(fs)
     if not (fs.GetFont and fs.SetFont) then return end
     if fs.__fitBase then
         local b = fs.__fitBase
-        pcall(fs.SetFont, fs, b[1], b[2], b[3])
+        pcall(fs.__fitRawSetFont or fs.SetFont, fs, b[1], b[2], b[3])
         fs.__fitBase = nil
     end
     if not Truncated(fs) then return end
@@ -39,7 +39,7 @@ local function Shrink(fs)
     local s = size
     while Truncated(fs) and s > math.max(Fit.MIN_SIZE, size - Fit.MAX_SHRINK) do
         s = s - 1
-        pcall(fs.SetFont, fs, path, s, flags)
+        pcall(fs.__fitRawSetFont or fs.SetFont, fs, path, s, flags)
     end
 end
 Fit.Shrink = Shrink
@@ -111,13 +111,37 @@ end
 local function HookText(fs)
     if fs.__fitWrapped then return end
     fs.__fitWrapped = true
+    -- Neue Schrift von aussen (z. B. Zeile im Quest-Kasten wird von "Questname" zu "Ziel"): die gemerkte Grundschrift
+    -- gilt nicht mehr. Vorher stellte das naechste SetText die alte, grosse Schrift wieder her (Spieltest 28.11.2026:
+    -- "Naks Schaedel: 0/1" so gross wie ein Questname, Ziel-Zeilen in drei Groessen).
+    local rawFont, rawObject = fs.SetFont, fs.SetFontObject
+    if type(rawFont) == "function" then
+        fs.__fitRawSetFont = rawFont
+        fs.SetFont = function(self, ...)
+            self.__fitBase = nil
+            return rawFont(self, ...)
+        end
+    end
+    if type(rawObject) == "function" then
+        fs.SetFontObject = function(self, obj, ...)
+            self.__fitBase = nil
+            local r = rawObject(self, obj, ...)
+            -- explizit gesetzte (engere) Schrift ueberdeckt sonst die des Schrift-Objekts
+            local o = type(obj) == "string" and _G[obj] or obj
+            if type(o) == "table" and o.GetFont and rawFont then
+                local ok, path, size, flags = pcall(o.GetFont, o)
+                if ok and path and type(size) == "number" then pcall(rawFont, self, path, size, flags) end
+            end
+            return r
+        end
+    end
     for _, name in ipairs({"SetText", "SetFormattedText"}) do
         local orig = fs[name]
         if type(orig) == "function" then
             fs[name] = function(self, ...)
                 if self.__fitBase then
                     local b = self.__fitBase
-                    pcall(self.SetFont, self, b[1], b[2], b[3])
+                    pcall(self.__fitRawSetFont or self.SetFont, self, b[1], b[2], b[3])
                     self.__fitBase = nil
                 end
                 local r = orig(self, ...)

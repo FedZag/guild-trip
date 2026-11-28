@@ -62,12 +62,36 @@ function Recipes:Capture()
             local itemID = type(out) == "table" and tonumber(out.itemID) or 0
             recipes[id] = itemID
             if type(info.name) == "string" and info.name ~= "" then names[id] = info.name end
+            if itemID > 0 then self:CaptureReagents(id, itemID, out) end
             count = count + 1
         end
     end
     self:Mine()[prof] = {skill = tonumber(base.skillLevel) or 0, max = tonumber(base.maxSkillLevel) or 0,
         stamp = Now(), recipes = recipes}
     return prof, count
+end
+
+-- Zutaten je hergestelltem Gegenstand merken (fuer "Lohnt sich das Herstellen?", 28.11.2026).
+-- make[itemID] = {recipe = id, n = Stueckzahl je Herstellung, r = {{itemID, Anzahl}, ...}}
+-- Neuer Client: C_TradeSkillUI.GetRecipeSchematic; sonst alte GetTradeSkillReagentInfo-Schnittstelle (nicht da: nichts).
+function Recipes:CaptureReagents(recipeID, itemID, out)
+    local s = self:Store()
+    s.make = type(s.make) == "table" and s.make or {}
+    local T = C_TradeSkillUI
+    local sch = T and Call(T.GetRecipeSchematic, recipeID, false)
+    if type(sch) ~= "table" or type(sch.reagentSlotSchematics) ~= "table" then return false end
+    local list = {}
+    for _, slot in ipairs(sch.reagentSlotSchematics) do
+        local r = type(slot) == "table" and type(slot.reagents) == "table" and slot.reagents[1]
+        local id = type(r) == "table" and tonumber(r.itemID)
+        local n = tonumber(slot.quantityRequired)
+        -- nur Pflicht-Zutaten (wahlweise Zusaetze zaehlen nicht)
+        if id and n and n > 0 and (slot.required == nil or slot.required == true) then list[#list + 1] = {id, n} end
+    end
+    if #list == 0 then return false end
+    local n = tonumber(sch.quantityMin) or (type(out) == "table" and tonumber(out.quantity)) or 1
+    s.make[itemID] = {recipe = recipeID, n = math.max(1, n), r = list}
+    return true
 end
 
 -- Rezeptname: aus dem eigenen Berufsfenster gemerkt, sonst Zauber-Name (recipeID = Zauber-ID).

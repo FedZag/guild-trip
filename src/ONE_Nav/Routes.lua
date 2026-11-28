@@ -25,6 +25,29 @@ nav.Routes = Routes
 
 local sqrt, floor, huge = math.sqrt, math.floor, math.huge
 
+-- ===== Rechnen in Haeppchen (Leistung 28.11.2026) =====
+-- Im Spiel laeuft eine Wegsuche in einer Coroutine: Slice() gibt nach Routes.SLICE_MS ms an das naechste Bild ab.
+-- Ausserhalb (Tests, direkte Aufrufe) tut Slice() nichts – Find bleibt dann wie immer am Stueck.
+local coroutine = rawget(_G, "coroutine")
+local function Clock()
+    local f = rawget(_G, "debugprofilestop")
+    if f then return f() end
+    return os.clock() * 1000
+end
+Routes.SLICE_MS = 3
+local slicing, sliceStart, sliceCount = false, 0, 0
+local function Slice()
+    if not slicing then return end
+    sliceCount = sliceCount + 1
+    if sliceCount < 4 then return end
+    sliceCount = 0
+    if Clock() - sliceStart > Routes.SLICE_MS then
+        coroutine.yield()
+        sliceStart = Clock()
+    end
+end
+Routes.Slice = Slice
+
 -- Städte: Mauern, Rampen und Felswände, die das Netz zwischen seinen Wegen nicht kennt. Hier wird nie
 -- querfeldein abgekürzt (Spielbild 20.11.2026, Tal der Geister: Abkürzung führte über die Felskante).
 -- Weltrechtecke der Stadtkarten (SPF Data/Zones.lua, Eisenschmiede aus bake_routes.lua), je Kontinent.
@@ -72,6 +95,7 @@ function Routes:Net(continent)
     local net = {x = {}, y = {}, adj = {}, ea = {}, eb = {}, ep = {}, grid = {}}
     local i = 0
     for a, b in raw.nodes:gmatch("(%-?%d+) (%-?%d+)") do
+        Slice()
         i = i + 1
         local x, y = tonumber(a), tonumber(b)
         net.x[i], net.y[i], net.adj[i] = x, y, {}
@@ -97,6 +121,7 @@ function Routes:Net(continent)
         local text = raw.edges
         net.text = text
         for a, b, c, p1, p2 in text:gmatch("(%d+) (%d+) (%d+):()[^\n]*()") do
+            Slice()
             Add(tonumber(a), tonumber(b), tonumber(c), "")
             if p2 > p1 then ep[e] = p1 * 65536 + (p2 - p1) end
         end
@@ -161,25 +186,38 @@ local function Pop(h)
     return top[1], top[2]
 end
 
+-- Linie einer Kante a->b (mit beiden Knoten), einmal aus dem Text gelesen und gemerkt (Leistung 28.11.2026:
+-- jede Suche las die Zwischenpunkte neu aus dem Text, offline bis 85 ms je Suche, im Spiel Spitzen ~100 ms).
+-- Die Punkte werden nie veraendert, nur weitergereicht.
+function Routes.Poly(net, k)
+    local cache = net.poly
+    if not cache then cache = {} net.poly = cache end
+    local pts = cache[k]
+    if pts then return pts end
+    local a, b = net.ea[k], net.eb[k]
+    local x, y = net.x[a], net.y[a]
+    pts = {{x = x, y = y}}
+    local p = net.ep[k]
+    if type(p) == "number" then p = net.text:sub(floor(p / 65536), floor(p / 65536) + p % 65536 - 1) end
+    if p then
+        for dx, dy in p:gmatch("(%-?%d+) (%-?%d+)") do
+            Slice()
+            x, y = x + tonumber(dx), y + tonumber(dy)
+            pts[#pts + 1] = {x = x, y = y}
+        end
+    end
+    pts[#pts + 1] = {x = net.x[b], y = net.y[b]}
+    cache[k] = pts
+    return pts
+end
 -- Punkte einer Kante in Laufrichtung (ohne Anfangsknoten, mit Endknoten)
 function Routes.EdgePoints(net, e, out)
     local forward = e > 0
-    local k = forward and e or -e
-    local a, b = net.ea[k], net.eb[k]
-    local pts = {}
-    local x, y = net.x[a], net.y[a]
-    local p = net.ep[k]
-    if type(p) == "number" then p = net.text:sub(floor(p / 65536), floor(p / 65536) + p % 65536 - 1) end
-    for dx, dy in (p or ""):gmatch("(%-?%d+) (%-?%d+)") do
-        x, y = x + tonumber(dx), y + tonumber(dy)
-        pts[#pts + 1] = {x, y}
-    end
+    local pts = Routes.Poly(net, forward and e or -e)
     if forward then
-        for _, p in ipairs(pts) do out[#out + 1] = {x = p[1], y = p[2]} end
-        out[#out + 1] = {x = net.x[b], y = net.y[b]}
+        for j = 2, #pts do out[#out + 1] = pts[j] end
     else
-        for k = #pts, 1, -1 do out[#out + 1] = {x = pts[k][1], y = pts[k][2]} end
-        out[#out + 1] = {x = net.x[a], y = net.y[a]}
+        for j = #pts - 1, 1, -1 do out[#out + 1] = pts[j] end
     end
 end
 
@@ -189,11 +227,6 @@ end
 -- schickte 200 yd nach Westen zu einem Geber und parallel zurück – 874 statt 303 yd). Darum: nächste Stelle auf
 -- einer Kante suchen und von dort in beide Richtungen ins Netz.
 local ECELL = 200
-function Routes.Poly(net, k)
-    local pts = {{x = net.x[net.ea[k]], y = net.y[net.ea[k]]}}
-    Routes.EdgePoints(net, k, pts)
-    return pts
-end
 -- Zellen-Index der Kanten (einmal je Kontinent, beim ersten Bedarf). Liest die Zwischenpunkte direkt aus dem
 -- Text, ohne Tabellen je Punkt (Lua 5.1: 0,32 s → deutlich weniger).
 -- limit = höchstens so viele Kanten in diesem Aufruf (Spiel: in Häppchen im Hintergrund, kein Ruckeln);
@@ -244,14 +277,19 @@ function Routes.EdgeIndex(net, limit)
     net.ecellDone, net.eseen = true, nil
     return idx
 end
--- Im Spiel: Index nach dem Entpacken in Häppchen bauen (je ~1000 Kanten pro Bild)
+-- Im Spiel: Index nach dem Entpacken in Häppchen bauen (je Bild ~3 ms)
 function Routes.IndexLater(net)
     if net.ecellDone or net.ebuilding then return end
     local timer = rawget(_G, "C_Timer")
     if not (timer and timer.After) then return end
     net.ebuilding = true
+    -- je Bild hoechstens ~3 ms (manche Kanten haben sehr lange Linien)
     local function Step()
-        if not Routes.EdgeIndex(net, 1000) then timer.After(0, Step) else net.ebuilding = nil end
+        local t = Clock()
+        repeat
+            if Routes.EdgeIndex(net, 25) then net.ebuilding = nil return end
+        until Clock() - t > 3
+        timer.After(0, Step)
     end
     timer.After(0, Step)
 end
@@ -275,6 +313,7 @@ function Routes.Snap(net, x, y, radius, max)
             local cell = idx[gx * 100000 + gy]
             if cell then
                 for _, k in ipairs(cell) do
+                    Slice()
                     if not seen[k] then
                         seen[k] = true
                         local pts = Routes.Poly(net, k)
@@ -327,6 +366,7 @@ function Routes.CutLoops(points, within)
     if n < 4 then return points end
     local out, i = {points[1]}, 1
     while i < n do
+        Slice()
         local p, jump, jx, jy = points[i], nil, nil, nil
         for j = n, i + 3, -1 do
             local a, b = points[j - 1], points[j]
@@ -454,6 +494,7 @@ function Routes:Find(continent, fx, fy, tx, ty)
         end
     end
     while true do
+        Slice()
         local n, c = Pop(heap)
         if not n or c >= best then break end
         if c <= (dist[n] or huge) then
@@ -572,6 +613,52 @@ function Routes:Next(route, px, py, skipRest)
     return target, rest, i == #pts
 end
 
+-- Wegsuche ueber mehrere Bilder (nur im Spiel: Routes.async). Liefert route, why, fertig.
+-- Ein Auftrag je holder; neues Ziel (> 30 yd weg) oder anderer Kontinent beginnt neu. Der Auftrag rechnet
+-- jedes Bild selbst weiter (C_Timer), nicht nur wenn der Pfeil fragt (Spieltest 28.11.2026: das erste
+-- Entpacken des Wegenetzes dauerte so 16 s, so lange zeigte der Pfeil nur Luftlinie).
+local function Run(job)
+    if job.finished then return end
+    job.frames = job.frames + 1
+    slicing, sliceStart, sliceCount = true, Clock(), 0
+    local ok, r, why = coroutine.resume(job.co)
+    slicing = false
+    if not ok then job.finished, job.why = true, "error" return end
+    if coroutine.status(job.co) == "dead" then job.finished, job.route, job.why = true, r, why end
+end
+function Routes:FindStep(holder, kind, continent, px, py, tx, ty)
+    if not (self.async and coroutine) then
+        local r, why = self:Find(continent, px, py, tx, ty)
+        return r, why, true
+    end
+    local job = holder.findJob
+    if job and (job.kind ~= kind or job.continent ~= continent or (job.tx - tx) ^ 2 + (job.ty - ty) ^ 2 > 30 * 30) then
+        job.dropped = true
+        job = nil
+    end
+    if not job then
+        job = {kind = kind, continent = continent, tx = tx, ty = ty, frames = 0,
+            co = coroutine.create(function() return self:Find(continent, px, py, tx, ty) end)}
+        holder.findJob = job
+        Run(job)
+        local timer = rawget(_G, "C_Timer")
+        if timer and timer.After and not job.finished then
+            local function Tick()
+                if job.dropped or job.finished then return end
+                Run(job)
+                if not job.finished then timer.After(0, Tick) end
+            end
+            timer.After(0, Tick)
+        end
+    elseif not job.finished and not (rawget(_G, "C_Timer")) then
+        Run(job) -- ohne Zeitgeber (Tests): bei jeder Frage ein Stueck
+    end
+    if not job.finished then return nil, "busy", false end
+    holder.findJob = nil
+    self.lastFrames = job.frames
+    return job.route, job.why, true
+end
+
 -- Für den Pfeil: passende Route halten (neu bei neuem Ziel, Abweichen oder bewegtem Ziel), nächsten Punkt liefern.
 -- holder = Tabelle, in der die Route gemerkt wird (Arrow); now = Uhrzeit (s).
 function Routes:Steer(holder, continent, px, py, tx, ty, now)
@@ -579,7 +666,7 @@ function Routes:Steer(holder, continent, px, py, tx, ty, now)
     -- Nah genug: direkt hin. Auch eine alte Route verwerfen – sonst fuehrt sie im Zielgebiet noch
     -- ueber den naechsten Weg und zurueck (Nutzer 19.11.2026: "729 m", obwohl 90 m entfernt).
     if (tx - px) ^ 2 + (ty - py) ^ 2 <= self.direct * self.direct then
-        holder.route = nil
+        holder.route, holder.findJob = nil, nil
         return
     end
     local r = holder.route
@@ -588,14 +675,17 @@ function Routes:Steer(holder, continent, px, py, tx, ty, now)
         local p, rest, last = self:Next(r, px, py)
         -- immer wieder vom Spielerpfeil aus neu rechnen (Nutzer 23.11.2026, als Geist querfeldein: "erst zum gelben
         -- Punkt und dann weiter") – ist der neue Weg spuerbar kuerzer als der Rest des alten, gilt der neue
-        if p and rest and now and now - (holder.routeChecked or now) >= self.recheck then
-            holder.routeChecked = now
-            local fresh = self:Find(continent, px, py, tx, ty)
-            if fresh and fresh.length < rest - math.max(15, rest * .05) then
-                holder.route = fresh
-                local p2, rest2, last2 = self:Next(fresh, px, py)
-                if p2 then return p2, rest2, last2, fresh end
-                holder.route = r
+        local checking = holder.findJob and holder.findJob.kind == "check"
+        if p and rest and now and (checking or now - (holder.routeChecked or now) >= self.recheck) then
+            local fresh, _, done = self:FindStep(holder, "check", continent, px, py, tx, ty)
+            if done then
+                holder.routeChecked = now
+                if fresh and fresh.length < rest - math.max(15, rest * .05) then
+                    holder.route = fresh
+                    local p2, rest2, last2 = self:Next(fresh, px, py)
+                    if p2 then return p2, rest2, last2, fresh end
+                    holder.route = r
+                end
             end
         elseif now and not holder.routeChecked then
             holder.routeChecked = now
@@ -603,12 +693,16 @@ function Routes:Steer(holder, continent, px, py, tx, ty, now)
         if p then return p, rest, last, r end
     end
     -- neu planen (höchstens alle 3 s, damit Abweichen nicht dauernd rechnet)
-    if holder.routeTried and now and now - holder.routeTried < 3 and not moved then
+    local busy = holder.findJob and holder.findJob.kind == "new"
+    if not busy and holder.routeTried and now and now - holder.routeTried < 3 and not moved then
         holder.route = nil
         return
     end
+    -- solange die Suche noch laeuft: Luftlinie (der Pfeil zeigt direkt aufs Ziel)
+    local fresh, _, done = self:FindStep(holder, "new", continent, px, py, tx, ty)
+    if not done then holder.route = nil return end
     holder.routeTried = now
-    holder.route = self:Find(continent, px, py, tx, ty)
+    holder.route = fresh
     r = holder.route
     if not r then return end
     local p, rest, last = self:Next(r, px, py)

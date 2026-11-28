@@ -374,12 +374,37 @@ function Chat.BNToastText(event, token, name, text)
     return fmt
 end
 
+function Chat.IsSecret(v)
+    local test = rawget(_G, "issecretvalue")
+    if v == nil or type(test) ~= "function" then return false end
+    local ok, s = pcall(test, v)
+    return not ok or s == true
+end
+-- Geheime Werte aus den Ereignis-Daten entfernen; true = der Text selbst ist geheim
+function Chat.StripSecrets(args)
+    local test = rawget(_G, "issecretvalue")
+    if type(test) ~= "function" then return false end
+    for i = 1, 17 do
+        local ok, s = true, false
+        if args[i] ~= nil then ok, s = pcall(test, args[i]) end
+        if not ok or s then
+            if i == 1 then return true end
+            args[i] = nil
+        end
+    end
+    return false
+end
+
 -- Ereignis -> Eintrag; liefert den Eintrag (oder nil, wenn verworfen)
 function Chat:OnEvent(event, ...)
     local kind = self.kindByEvent[event]
     if not kind then return nil end
     local args = self:Filter(event, ...)
     if not args then return nil end
+    -- Geheime Werte (Spieltest 27.11.2026: Bossrufe in Instanzen, Absender geheim -> Lua-Fehler Chat.lua:421).
+    -- Geheimer Absender -> ohne Namen; geheimer Text laesst sich nicht anzeigen -> Nachricht auslassen
+    -- (Bossrufe stehen ohnehin als Sprechblase/Bildschirmmeldung im Spiel).
+    if Chat.StripSecrets(args) then return nil end
     local text, author = args[1], args[2]
     local channelName, lineID, guid = args[4], args[11], args[12]
     if kind == "channel" then kind = Chat.ChannelKind(args[9] or channelName) end
@@ -608,7 +633,7 @@ end
 -- Nicht: normale Chat-Nachrichten (die zeigt der Guild-Trip-Chat schon selbst), Blizzard, Guild Trip selbst.
 -- Name des Addons, das die Zeile geschrieben hat (oder nil), aus dem Text von debugstack()
 function Chat.AddonFromStack(stack)
-    if type(stack) ~= "string" then return nil end
+    if type(stack) ~= "string" or Chat.IsSecret(stack) then return nil end
     -- vom WoW-Chat selbst verarbeitete Ereignisse (Gilde, Fluestern, System …): nicht doppelt zeigen
     for _, h in ipairs({"MessageEventHandler", "SystemEventHandler", "ConfigEventHandler"}) do
         if stack:find(h, 1, true) then return nil end
@@ -643,8 +668,11 @@ function Chat.OnBlizzardLine(_, text)
     local H = chat.Hider
     if not (H and H.Enabled and Call(H.Enabled, H)) then return end
     if type(debugstack) ~= "function" then return end
+    -- geheime Zeilen (Bossrufe in Instanzen, Spieltest 27.11.2026): dann ist auch der Aufrufstapel geheim -> nichts tun
+    if Chat.IsSecret(text) then return end
     local ok, stack = pcall(debugstack, 2, 20, 0)
-    local addon = ok and Chat.AddonFromStack(stack)
+    if not ok or Chat.IsSecret(stack) then return end
+    local addon = Chat.AddonFromStack(stack)
     if addon then Call(Chat.AddAddonLine, Chat, addon, text) end
 end
 function Chat.HookAddonLines()

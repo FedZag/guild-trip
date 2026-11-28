@@ -9,6 +9,8 @@ local ONE = _G.ProjectONE
 local function T(text, ...) if ONE.T then return ONE.T(text, ...) end if select("#", ...) > 0 then return text:format(...) end return text end
 local W = {}
 lev.Way = W
+-- in der Quest-Fuehrung im Hintergrund: an das naechste Bild abgeben (G.Slice, Leistung 28.11.2026)
+local function Slice() local P = lev.Planner local f = P and P.Slice if f then f() end end
 
 local unpack = unpack or table.unpack
 local function Try(fn, ...)
@@ -273,14 +275,30 @@ function W.Crafters(spell, ctx)
     -- Rezeptliste einmal je Planung lesen
     if ctx and not ctx.catalog then ctx.catalog = Try(crafting.Recipes.Catalog, crafting.Recipes) or {} end
     local catalog = ctx and ctx.catalog or Try(crafting.Recipes.Catalog, crafting.Recipes) or {}
-    local online = {}
-    if type(GetNumGuildMembers) == "function" and type(GetGuildRosterInfo) == "function" then
-        for i = 1, (Try(GetNumGuildMembers) or 0) do
-            local name, _, _, _, _, _, _, _, isOnline = Try(GetGuildRosterInfo, i)
-            if name and isOnline then online[name] = true online[name:match("^[^%-]+") or name] = true end
+    -- Gildenliste einmal je Planung lesen (vorher je Rezept-Quelle die ganze Liste; Leistung 28.11.2026)
+    local online = ctx and ctx.online
+    if not online then
+        online = {}
+        if type(GetNumGuildMembers) == "function" and type(GetGuildRosterInfo) == "function" then
+            for i = 1, (Try(GetNumGuildMembers) or 0) do
+                if i % 50 == 0 then Slice() end
+                local name, _, _, _, _, _, _, _, isOnline = Try(GetGuildRosterInfo, i)
+                if name and isOnline then online[name] = true online[name:match("^[^%-]+") or name] = true end
+            end
+        end
+        if ctx then ctx.online = online end
+    end
+    -- Rezepte je Zauber einmal einsortieren statt jedes Mal die ganze Liste zu durchlaufen
+    if ctx and not ctx.bySpell then
+        ctx.bySpell = {}
+        for n, e in ipairs(catalog) do
+            if n % 100 == 0 then Slice() end
+            local l = ctx.bySpell[e.recipeID]
+            if not l then l = {} ctx.bySpell[e.recipeID] = l end
+            l[#l + 1] = e
         end
     end
-    for _, e in ipairs(catalog) do
+    for _, e in ipairs(ctx and ctx.bySpell[spell] or catalog) do
         if e.recipeID == spell then
             for _, c in ipairs(e.crafters) do
                 if c.me then out.me = true
@@ -326,6 +344,7 @@ function W:Sources(id, ctx)
     local P = Planner()
     local Q = QuestDB()
     for _, s in ipairs(d and d.src and d.src[id] or {}) do
+        Slice()
         local k = s[1]
         if k == "q" then
             local e = Q and Q.q and Q.q[s[2]]
@@ -358,6 +377,12 @@ function W:Sources(id, ctx)
                 mine = mine, guild = who.guild, learn = learn, sure = status ~= "none"}
         end
     end
+    -- im Auktionshaus gerade zu haben (frischer Preis, 28.11.2026) – als letzte Quelle (Quests/Beute zuerst, kosten nichts)
+    local A = ONE.Auction
+    if A and A.Price then
+        local unit, age = A.Price(id)
+        if unit and age <= (A.MAX_AGE or 0) then list[#list + 1] = {kind = "a", price = unit, age = age, sure = true} end
+    end
     return list
 end
 
@@ -374,6 +399,7 @@ function W:Plan(ctx)
     -- Kandidaten nach Platz
     local bySlot = {}
     for id in pairs(d.items) do
+        Slice()
         local it = W.Item(id)
         if it and W.Usable(it, ctx.classFile, L + W.HORIZON) and W.SkillOK(it, ctx.skills) and W.RaceOK(it, ctx.raceFile) then
             local slot = W.SlotOf(it)
@@ -390,11 +416,38 @@ function W:Plan(ctx)
         end
     end
     local out = {}
+    -- Waffen als Paar (28.11.2026): Zweihaender belegt auch die Nebenhand; ein Zweihaender ersetzt Waffe UND Nebenhand
+    local mainLink = Try(GetInventoryItemLink, "player", 16)
+    local infoFn = (C_Item and C_Item.GetItemInfoInstant) or rawget(_G, "GetItemInfoInstant")
+    local wearsTwo = mainLink and select(4, Try(infoFn, mainLink)) == "INVTYPE_2HWEAPON"
+    local offScore = 0
+    if not wearsTwo then
+        for _, sl in ipairs(W.SLOTS) do
+            if sl.key == "offhand" then offScore = (self:Worn(sl, ctx)) or 0 end
+        end
+    end
     for _, slot in ipairs(W.SLOTS) do
+        Slice()
         local cands = bySlot[slot.key] or {}
+        -- Zweihaender kosten die getragene Nebenhand: nur der Gewinn zaehlt
+        if slot.key == "weapon" and offScore > 0 then
+            for _, it in ipairs(cands) do if it.inv == 17 then it.score = it.score - offScore end end
+        end
+        -- Nebenhand-Waffe: halber Waffenschaden (Beidhaendig)
+        if slot.key == "offhand" then
+            for _, it in ipairs(cands) do
+                local dps = it.stats and it.stats.dps
+                if dps then it.score = it.score - dps * (ctx.weights.dps or 0) * .5 end
+            end
+        end
         table.sort(cands, function(a, b) return a.score > b.score end)
         local row = {slot = slot}
         local wornScore, wornLink, wornAny = self:Worn(slot, ctx)
+        if slot.key == "offhand" and wearsTwo then
+            -- Nebenhand ist durch den Zweihaender belegt: kein Umweg fuer eine Nebenhand allein
+            row.coveredBy2H, row.wornLink = true, mainLink
+            cands = {}
+        end
         row.wornScore, row.wornLink = wornScore, wornLink
         -- erreichbare Quelle (verlaesslich) fuer Stufe <= lvl
         local srcCache = {}
@@ -404,6 +457,7 @@ function W:Plan(ctx)
             -- je Gegenstand UND Stufe merken (vorher nur je Gegenstand: hoehere Stufe bekam die alte Antwort)
             local key = it.id .. ":" .. maxReq
             if srcCache[key] == nil then
+                Slice()
                 listCache[it.id] = listCache[it.id] or self:Sources(it.id, ctx)
                 local ss = listCache[it.id]
                 local sure = {}
@@ -427,6 +481,7 @@ function W:Plan(ctx)
         -- bald: erst ab einer hoeheren Stufe erreichbar – wegen der Mindeststufe ODER weil die Quest noch zu hoch ist
         -- (Kette ab 10, Quest Stufe 20; Nutzer 22.11.2026: leere Plaetze zeigen, was kommt); at = erste passende Stufe
         for _, it in ipairs(cands) do
+            Slice()
             if it.score > base * W.BETTER and (W.ReqLevel(it) > L or not Reach(it, L)) then
                 for lvl = L + 1, L + W.HORIZON do
                     local r = Reach(it, lvl)
@@ -439,6 +494,7 @@ function W:Plan(ctx)
         if row.now then
             local best
             for _, it in ipairs(cands) do
+                Slice()
                 local req = W.ReqLevel(it)
                 if req > L and it.score > row.now.item.score * W.BETTER and (not best or req < best) then
                     if Reach(it, req) then best = req end
@@ -486,6 +542,8 @@ function W.SourceText(s, short)
                 .. (g.online and (" |cff40ff40" .. T("(online)") .. "|r") or (" |cff9d9d9d" .. T("(offline)") .. "|r"))
         end
         return T("%s %d – niemand in deiner Gilde", s.prof, s.skill)
+    elseif s.kind == "a" then
+        return T("Auktionshaus ca. %s", Money(s.price or 0))
     end
     return ""
 end
@@ -607,6 +665,8 @@ function W:Get(s, itemID)
         else
             text = T("%s: Niemand in deiner Gilde kann es herstellen (%s %d).", item, s.prof, s.skill or 0)
         end
+    elseif s.kind == "a" then
+        text = T("%s: gerade im Auktionshaus, ca. %s.", item, Money(s.price or 0))
     end
     if text then ONE:Notify(text, {silent = true}) end
     return text

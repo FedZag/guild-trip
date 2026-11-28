@@ -132,6 +132,7 @@ function G.FreeBagSlots()
 end
 -- Haendler im aktuellen Gebiet: {{mapID, x, y, name, id}}
 G.VENDOR_BAGS = 8   -- erst ab so wenigen freien Plaetzen ueberhaupt Haendler suchen
+G.VENDOR_PAUSE = 600 -- nach einem Haendlerbesuch so viele Sekunden kein Haendler-Schritt (nichts mehr zu verkaufen)
 function G.VendorSpots(mapID, faction)
     local nv = Nav()
     local M = nv and nv.Merchants
@@ -452,6 +453,7 @@ function G:Context()
         inns = G.InnList(),
         bags = bags,
         vendors = needVendor and G.VendorSpots(mapID, faction) or nil,
+        vendorDone = self.merchantAt and (Try(GetTime) or 0) - self.merchantAt < G.VENDOR_PAUSE or nil,
         followLoops = self.plan and G.FollowLoops(self.plan) or nil,
     }
 end
@@ -839,7 +841,7 @@ function G:GearRows(level)
     local now = Try(GetTime) or 0
     local c = self.gearCache
     if c and c.level == level and now - c.at < G.GEAR_EVERY then return c.rows end
-    local ok, rows = pcall(W.Plan, W)
+    local ok, rows = G.Protect(W.Plan, W)
     self.gearCache = {level = level, at = now, rows = ok and rows or nil}
     return self.gearCache.rows
 end
@@ -877,20 +879,85 @@ function G.FollowLoops(plan)
 end
 -- Stoppuhr je Neuplanung (ms), gemerkt in den Einstellungen (db.timing): wo die Zeit im Spiel bleibt
 local function Clock() local f = rawget(_G, "debugprofilestop") return f and f() or 0 end
+
+-- ===== Neuplanung in Haeppchen (Spieltest 28.11.2026: „das Bild friert kurz ein, wenn eine Quest abgegeben oder
+-- angenommen wird“ – im Spiel gemessen 200–310 ms je Neuplanung am Stueck) =====
+-- G:ReplanAsync rechnet dieselbe Neuplanung in einer Coroutine: Planer und Stuetzpunkt-Rechnung rufen in ihren
+-- Schleifen Slice(); ist das Zeitbudget des Bildes verbraucht, geht es im naechsten Bild weiter. Der alte Plan
+-- bleibt bis zum Ende sichtbar. Ohne Coroutinen/Timer (Tests) rechnet G:Replan wie bisher am Stueck.
+local coroutine = rawget(_G, "coroutine")
+G.SLICE_MS = 6
+G.async, G.sliceAt = false, 0
+function G.Slice()
+    if G.async and Clock() - G.sliceAt > G.SLICE_MS then coroutine.yield() end
+end
+-- Abschnitt der Neuplanung (fuer /trip leistung: wo das laengste Stueck lag); im Hintergrund an jeder
+-- Abschnittsgrenze ein neues Bild beginnen, damit sich die Abschnitte nicht in einem Bild stapeln
+function G.Phase(name)
+    G.phase = name
+    -- (nur wenn in diesem Bild schon gerechnet wurde – mehr als 1 ms)
+    if G.async and coroutine.running() and Clock() - G.sliceAt > 1 then coroutine.yield() end
+end
+local function Pack(...) return {n = select("#", ...), ...} end
+-- wie pcall, laesst aber Slice() hindurch (pcall kann in Lua 5.1 keine Coroutine anhalten)
+function G.Protect(fn, ...)
+    if not (G.async and coroutine and coroutine.running()) then return pcall(fn, ...) end
+    local co = coroutine.create(fn)
+    local r = Pack(coroutine.resume(co, ...))
+    while coroutine.status(co) ~= "dead" do
+        coroutine.yield()
+        r = Pack(coroutine.resume(co))
+    end
+    return unpack(r, 1, r.n)
+end
+function G:ReplanAsync(follow)
+    local cr = coroutine
+    if not (cr and cr.create and type(CreateFrame) == "function") then return self:Replan(follow) end
+    if self.co then self.again = true return end
+    P.Slice, (lev.Hubs or {}).Slice = G.Slice, G.Slice
+    local co = cr.create(function() return G:Replan(follow) end)
+    self.co = co
+    local f = self.sliceFrame or CreateFrame("Frame")
+    self.sliceFrame = f
+    local stat = {frames = 0, worst = 0, start = Clock()}
+    local function Step()
+        G.async, G.sliceAt = true, Clock()
+        local ok, err = cr.resume(co)
+        G.async = false
+        stat.frames = stat.frames + 1
+        local d = Clock() - G.sliceAt
+        if d > stat.worst then stat.worst, stat.where = d, G.phase end
+        if cr.status(co) == "dead" then
+            stat.total = Clock() - stat.start
+            G.lastAsync = stat
+            f:SetScript("OnUpdate", nil)
+            G.co = nil
+            if not ok and ONE.Debug then ONE:Debug("Quest-Führung: " .. tostring(err)) end
+            if G.again then G.again = nil G:Later(.5) end
+        end
+    end
+    f:SetScript("OnUpdate", Step)
+    Step()
+end
 function G:Replan(follow)
     local t0, tm = Clock(), {}
+    -- jede Neuplanung hat eine Nummer: lief waehrend einer Neuplanung in Haeppchen schon eine neuere, gilt die neuere
+    G.gen = (G.gen or 0) + 1
+    local gen = G.gen
+    G.phase = "Lage"
     if not self:Available() or (ONE.IsEnabled and not ONE:IsEnabled("leveling")) then
         self.plan = nil
     else
         self.planAt = G.PlayerWorldPos()
         local ctx = self:Context()
         tm.context = Clock() - t0
+        G.Phase("Stützpunkt")
         -- Stuetzpunkt-Fuehrung (Neuanfang 26.11.2026, Hubs.lua): live nach der echten Stufe, keine feste Route mehr
         local hubRes
         local H = lev.Hubs
         local later = self:LaterTable()
         if H then
-            local ok, r = pcall(H.Decide, ctx, self:HubState(), later)
+            local ok, r = G.Protect(H.Decide, ctx, self:HubState(), later)
             if ok then hubRes = r elseif ONE.Debug then ONE:Debug("Stützpunkt: " .. tostring(r)) end
         end
         local route = hubRes ~= nil
@@ -918,9 +985,11 @@ function G:Replan(follow)
             ctx.followLoops = G.FollowLoops(self.plan) or G.FollowLoops(saved)
         else ctx.followLoops = nil end
         self.fresh = false
+        G.Phase("Planer")
         local t1 = Clock()
-        local ok, plan = pcall(P.Plan, P, ctx)
+        local ok, plan = G.Protect(P.Plan, P, ctx)
         tm.plan = Clock() - t1
+        if gen ~= G.gen then return self.plan end
         self.plan = ok and plan or nil
         if self.plan then G.TimedFirst(self.plan, G.QuestTimers()) end
         if self.plan and route then
@@ -964,6 +1033,7 @@ function G:Replan(follow)
             if tr and (tr.now or 0) > 0 then self.plan.trainHint = {n = tr.now, spots = tr.spots} end
             -- Taschen (fast) voll: plan.vendorHint rechnet der Planer (Haendler am Weg zum naechsten Schritt)
             -- bessere Ausruestung aus Quests ausserhalb der Route: nur Hinweis
+            G.Phase("Ausrüstung")
             local gh = G.GearHints(self:GearRows(ctx.me.level or 1), ctx.follow, self.plan.gearIn, ctx.done)
             if #gh > 0 then self.plan.gearHint = gh end
         end
@@ -978,11 +1048,13 @@ function G:Replan(follow)
         end
         if not ok and ONE.Debug then ONE:Debug("Quest-Führung: " .. tostring(plan)) end
     end
+    G.Phase("Kasten")
     local t2 = Clock()
     for _, fn in ipairs(self.listeners) do pcall(fn, self.plan) end
     tm.show = Clock() - t2
+    G.Phase("Navi")
     local t3 = Clock()
-    pcall(self.AutoNavi, self, self.plan)
+    G.Protect(self.AutoNavi, self, self.plan)
     tm.navi = Clock() - t3
     tm.total = Clock() - t0
     local db = self:DB()
@@ -1013,7 +1085,7 @@ function G:Later(delay, fresh)
         self.pending = false
         -- im Kampf nicht rechnen: nach dem Kampf (PLAYER_REGEN_ENABLED) nachholen
         if Try(InCombatLockdown) then self.deferred = true return end
-        self:Replan(true)
+        self:ReplanAsync(true)
     end
     if C_Timer and C_Timer.After then C_Timer.After(delay or 1, Go) else Go() end
 end
@@ -1470,7 +1542,8 @@ function G:Initialize()
     local f = CreateFrame("Frame")
     local events = {"PLAYER_ENTERING_WORLD", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "PLAYER_LEVEL_UP",
         "QUEST_LOG_UPDATE", "GROUP_ROSTER_UPDATE", "ZONE_CHANGED_NEW_AREA", "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED",
-        "LEARNED_SPELL_IN_TAB", "TRAINER_CLOSED", "TAXIMAP_CLOSED", "HEARTHSTONE_BOUND", "PLAYER_CONTROL_GAINED", "PLAYER_XP_UPDATE"}
+        "LEARNED_SPELL_IN_TAB", "TRAINER_CLOSED", "TAXIMAP_CLOSED", "HEARTHSTONE_BOUND", "PLAYER_CONTROL_GAINED", "PLAYER_XP_UPDATE",
+        "MERCHANT_CLOSED"}
     for _, e in ipairs(events) do pcall(f.RegisterEvent, f, e) end
     pcall(f.RegisterEvent, f, "PLAYER_REGEN_ENABLED")
     f:SetScript("OnEvent", function(_, event, a)
@@ -1616,6 +1689,9 @@ function G:Wants(event, arg)
         local low = free and free <= G.VENDOR_BAGS or false
         if small == self.lastBag and low == self.lastLow and not (low and free ~= self.lastFree) then return false end
         self.lastBag, self.lastLow, self.lastFree = small, low, free
+    elseif event == "MERCHANT_CLOSED" then
+        -- beim Haendler gewesen: Haendler-Schritt/-Hinweis eine Weile nicht mehr (es gab offenbar nichts mehr zu verkaufen)
+        self.merchantAt = Try(GetTime)
     elseif event == "GET_ITEM_INFO_RECEIVED" then
         -- nur Belohnungen der Fuehrung (fuer "Upgrade") sind interessant
         local R = rawget(_G, "GuildTripLeveling")

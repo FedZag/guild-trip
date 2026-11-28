@@ -1,0 +1,104 @@
+-- Offline-Test: Hinweise im Belohnungsfenster (Wunsch 28.11.2026)
+local root = arg[1] or "src"
+local ONE = {db = {}}
+_G.ProjectONE = ONE
+local c = {}
+assert(loadfile(root .. "/ONE_Classes/Data.lua"))("ONE_Classes", c)
+assert(loadfile(root .. "/ONE_Classes/DataClasses.lua"))("ONE_Classes", c)
+assert(loadfile(root .. "/ONE_Classes/Gear.lua"))("ONE_Classes", c)
+assert(loadfile(root .. "/ONE_Classes/Trainer.lua"))("ONE_Classes", c)
+assert(loadfile(root .. "/ONE_Classes/QuestReward.lua"))("ONE_Classes", c)
+local QR = c.QuestReward
+local items = {
+    ["item:1"] = {ITEM_MOD_INTELLECT_SHORT = 3},                         -- angelegt
+    ["item:2"] = {ITEM_MOD_STAMINA_SHORT = 4},                           -- schlechter fuer Schatten
+    ["item:3"] = {ITEM_MOD_INTELLECT_SHORT = 4, ITEM_MOD_SPIRIT_SHORT = 3}, -- besser
+    ["item:4"] = {ITEM_MOD_STRENGTH_SHORT = 5},                          -- Platte
+}
+local info = {[1] = {"INVTYPE_WRIST", 4, 1}, [2] = {"INVTYPE_WRIST", 4, 1}, [3] = {"INVTYPE_WRIST", 4, 1}, [4] = {"INVTYPE_WRIST", 4, 4}}
+local price = {[2] = 50, [3] = 30, [4] = 1500}
+GetItemStats = function(link) return items[link:match("item:%d+")] end
+GetItemInfoInstant = function(id) id = tonumber(tostring(id):match("%d+")) local i = info[id] return id, "", "", i[1], 0, i[2], i[3] end
+GetItemInfo = function(link) local id = tonumber(link:match("%d+")) return "Teil" .. id, link, 2, 10, 1, "", "", 1, "", "", price[id] or 0 end
+GetCoinTextureString = nil
+local worn = {[9] = "item:1"}
+GetInventoryItemLink = function(_, slot) return worn[slot] end
+local def = c.Data.classes.PRIEST
+local p = {classFile = "PRIEST", spec = 3}
+local build = c.Data:Build(def, 3, "solo")
+local choices = {{link = "item:2", name = "Ausdauerteil"}, {link = "item:3", name = "Geistteil"}, {link = "item:4", name = "Platte", count = 2}}
+local ev = QR.Evaluate(choices, p, def, build)
+assert(ev.best == 2, "das bessere Teil wird empfohlen")
+assert(ev.gold == 3 and ev.list[3].sell == 3000, "Platte x2 bringt am meisten Gold")
+assert(QR.Tag(ev.list[2], true, false):find("Nimm das", 1, true))
+assert(QR.Tag(ev.list[1], false, false):find("Schlechter", 1, true) and QR.Tag(ev.list[1]):find("50c", 1, true))
+assert(QR.Tag(ev.list[3], false, true):find("Nicht nutzbar", 1, true))
+local s = QR.Summary(ev)
+assert(s:find("Nimm Geistteil – besser für dich", 1, true) and s:find(": +3 Willenskraft (dein wichtigster Wert)", 1, true), s)
+assert(s:find("Am meisten Gold: Platte (30s 0c)", 1, true), s)
+-- nichts besser: Gold-Empfehlung
+worn = {[9] = "item:3"}
+ev = QR.Evaluate({{link = "item:2", name = "A"}, {link = "item:4", name = "B"}}, p, def, build)
+assert(not ev.best and ev.gold == 2)
+assert(QR.Summary(ev):find("Nichts davon ist besser für dich – B bringt beim Händler am meisten", 1, true))
+-- Anzeige: Fenster-Attrappe, Name kommt nach Restore an seinen Platz zurueck, Quest wird nie gewaehlt
+local function FS()
+    local o = {pts = {}, text = "", shown = true}
+    function o:SetText(t) self.text = t end
+    function o:GetText() return self.text end
+    function o:ClearAllPoints() self.pts = {} end
+    function o:SetPoint(...) self.pts[#self.pts + 1] = {...} end
+    function o:GetNumPoints() return #self.pts end
+    function o:GetPoint(k) return unpack(self.pts[k]) end
+    function o:SetMaxLines(n) self.lines = n end
+    function o:GetMaxLines() return self.lines or 2 end
+    function o:GetStringHeight() local _, n = self.text:gsub("\n", "") return 12 * (n + 1) end
+    function o:SetJustifyH() end
+    function o:SetShown(v) self.shown = v end
+    function o:Show() self.shown = true end
+    function o:Hide() self.shown = false end
+    function o:SetSize() end
+    function o:SetTexture() end
+    function o:GetParent() return self.parent end
+    return o
+end
+local buttons = {}
+for i = 1, 3 do
+    local b = FS()
+    b.Name = FS()
+    b.Name:SetPoint("LEFT", "NameFrame", "LEFT", 15, 0)
+    b.Icon = FS()
+    function b:CreateFontString() return FS() end
+    function b:CreateTexture() return FS() end
+    buttons[i] = b
+end
+local rf = FS()
+rf.h = 100
+function rf:GetHeight() return self.h end
+function rf:SetHeight(h) self.h = h end
+rf.ItemChooseText = FS()
+rf.ItemChooseText:SetText("Wählt eine Belohnung:")
+QuestInfoRewardsFrame = rf
+QuestInfoFrame = {rewardsFrame = rf}
+QuestInfo_GetRewardButton = function(_, i) return buttons[i] end
+worn = {[9] = "item:1"}
+GetNumQuestChoices = function() return 3 end
+GetQuestItemInfo = function(_, i) return choices[i].name, nil, choices[i].count end
+GetQuestItemLink = function(_, i) return choices[i].link end
+local chose = false
+GetQuestReward = function() chose = true end
+c.Player = {Read = function() return p end}
+QR.touched = {}
+QR:Apply()
+assert(buttons[2].oneTag.text:find("Nimm das", 1, true) and buttons[2].Name.lines == 1)
+assert(buttons[3].oneCoin.shown, "Muenze an der Gold-Belohnung")
+assert(rf.ItemChooseText.text:find("Nimm Geistteil", 1, true) and rf.h == 124, rf.h)
+QR:Restore()
+assert(rf.ItemChooseText.text == "Wählt eine Belohnung:" and rf.h == 100)
+assert(buttons[2].Name.pts[1][2] == "NameFrame" and buttons[2].Name.lines == 2 and not buttons[2].oneTag.shown)
+assert(not chose, "waehlt nie selbst")
+-- abgeschaltet: nichts
+ONE.FeatureOn = function() return false end
+QR:Apply()
+assert(rf.ItemChooseText.text == "Wählt eine Belohnung:")
+print("OK test_questreward_185")

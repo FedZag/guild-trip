@@ -10,6 +10,21 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["0.9.0-alpha"] = {
+        "Kein Einfrieren mehr beim Annehmen und Abgeben von Quests: die Quest-Führung rechnet in kleinen Stücken über mehrere Bilder",
+        "Navi: die Wegsuche rechnet ebenfalls in kleinen Stücken und ist deutlich schneller",
+        "Belohnungsfenster: unter jeder Belohnung, ob sie besser für dich ist und was sie wert ist; darüber eine Empfehlung mit Grund – wählen musst du selbst",
+        "Ausrüstung: Waffen werden als Paar verglichen – Nebenhand oder Einhandwaffe gegen deinen Zweihänder mit dem besten Gegenstück aus der Tasche, Zweihänder gegen Waffe und Nebenhand; Nebenhand-Waffen zählen mit halbem Schaden",
+        "Auktionshaus: Preise holen per Knopf oder automatisch beim Öffnen (wenn älter als eine Stunde), Zeile im Tooltip, beim Händler ein Hinweis, was im Auktionshaus mehr bringt – verkauft nichts",
+        "Auktionshaus-Preise werden mit der Gilde geteilt – die neuesten gewinnen",
+        "Auktionshaus-Werte auch im Beutefenster, im Belohnungsfenster und auf der Ausrüstungsseite (als Quelle)",
+        "Taschen voll: der Chat nennt die drei Sachen mit dem geringsten Wert – löscht nichts",
+        "Berufe: „Lohnt sich das Herstellen?“ – Tooltip und /trip herstellen rechnen Zutaten gegen das Ergebnis",
+        "Quest-Führung: bei vollen Taschen ist der Händler der nächste Schritt; wandernde Questgeber mit Laufweg im Navi",
+        "Waffenkunde: Waffenmeister zeigen wieder alle Waffen, die sie lehren (z. B. Dolche bei Sayoc)",
+        "/trip leistung zeigt Rechenzeit und Speicher je Teil von Guild Trip",
+        "Fehler behoben: Lua-Fehler bei Bossrufen und Beute in Instanzen (geheime Werte von Forever); Schriftgrößen im Quest-Kasten",
+    },
     ["0.8.9-alpha"] = {
         "Quest-Führung neu: Stützpunkt für Stützpunkt, live nach deiner echten Stufe statt einer festen Route; Quests bis 2 Stufen über deiner eigenen",
         "Chat: Dungeon-Namen und Abkürzungen (z. B. RFC, Todesminen) sind farbig – Tooltip mit Stufe und deinen Quests, Klick öffnet die Dungeon-Seite",

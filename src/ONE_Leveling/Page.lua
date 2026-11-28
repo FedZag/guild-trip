@@ -266,6 +266,11 @@ function Page:BuildGear(parent, W, H)
             local who = row.now and Way.AskTarget(row.now.sources[1])
             frame.askRow, frame.askWho = row, who
             if who then frame.ask:Show() cells.src:SetWidth(SRCW - 78) else frame.ask:Hide() cells.src:SetWidth(SRCW) end
+            if row.coveredBy2H then
+                cells.item:SetText("|cff808080" .. T("belegt durch deinen Zweihänder") .. "|r")
+                cells.plus:SetText("") cells.src:SetText("") cells.holds:SetText("")
+                return
+            end
             if not row.now and row.next then
                 local n = row.next
                 cells.item:SetText("|cff9d9d9d" .. Name(n.item.id) .. "|r")

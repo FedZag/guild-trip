@@ -160,7 +160,8 @@ assert(alert and alert[1] == "crafting" and alert[2]:find("Kräuterkunde", 1, tr
 -- Lehrer stehen seit 23.11.2026 nur in Navi › Lehrer: Grundliste da, unbestaetigt; Berufe hat einen Knopf dorthin
 local makaru
 for _, e in ipairs(T:All()) do if e.npc == "Makaru" then makaru = e end end
-assert(makaru and not makaru.confirmed and makaru.what == "Bergbau")
+-- (seit Startpaket 28.11. ist Makaru im Spiel erfasst – dann bestaetigt mit Titel; sonst Grundliste, unbestaetigt)
+assert(makaru and ((makaru.confirmed and makaru.what:find("Bergbau")) or (not makaru.confirmed and makaru.what == "Bergbau")))
 local toNavi
 for _, r in ipairs(made) do if r.kind == "Button" and r.text == "Lehrer in der Navi" then toNavi = r end end
 assert(toNavi, "Knopf zu Navi › Lehrer")

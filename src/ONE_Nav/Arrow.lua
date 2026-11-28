@@ -346,8 +346,15 @@ function Arrow:StartPoint(label, mapID, x, y, opts)
     if type(mapID) ~= "number" or type(x) ~= "number" or type(y) ~= "number" then return false end
     self:Create()
     self:RememberForReturn(opts)
+    -- wandernder Questgeber an diesem Punkt: sein ganzer Laufweg ist das Ziel (Pfeil zum naechsten Wegpunkt)
+    local area, patrol = opts and opts.area, nil
+    local walker = nav.QuestDB and nav.QuestDB.PatrolAt and nav.QuestDB.PatrolAt(mapID, x, y)
+    if walker then
+        area = area or nav.QuestDB.PatrolWorld(walker)
+        patrol = area and true or nil
+    end
     self.probe = {name = label or T("Ziel"), mapID = mapID, x = x, y = y, service = opts and opts.service, corpse = opts and opts.corpse,
-        area = opts and opts.area, arrive = opts and opts.arrive, prefix = opts and opts.prefix}
+        area = area, patrol = patrol, arrive = opts and opts.arrive, prefix = opts and opts.prefix}
     self.arrivedAt, self.leftAfterArrival = nil, nil
     self:SetDelegated(self:Delegate(mapID, x, y, self.probe.name))
     self.target = self.probe.name
@@ -587,8 +594,13 @@ function Arrow:Refresh()
         self.title:SetText(TitleOf(self.probe, peer.name))
         self.distance:SetText(Travel.FormatDistance(spotDist))
         if self.arrow and self.arrow.SetVertexColor then self.arrow:SetVertexColor(Arrow.NearColor(spotDist)) end
-        self.hint:SetText(T("Im Zielgebiet"))
-        self.tip:SetText(T("Ziele sind hier in der Nähe · Richtung zum nächsten"))
+        if self.probe and self.probe.patrol then
+            self.hint:SetText(T("Auf seinem Laufweg"))
+            self.tip:SetText(T("Läuft hier hin und her · halte Ausschau"))
+        else
+            self.hint:SetText(T("Im Zielgebiet"))
+            self.tip:SetText(T("Ziele sind hier in der Nähe · Richtung zum nächsten"))
+        end
         return
     end
     -- echter Laufweg (Wegenetz), wenn der gemerkte Weg zu diesem Ziel fuehrt

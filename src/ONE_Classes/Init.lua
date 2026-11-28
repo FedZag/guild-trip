@@ -23,6 +23,8 @@ if ONE.RegisterFeature then
         tooltip = "Chatzeile und „!“ an der Minimap, wenn ein Talentpunkt frei ist."})
     ONE:RegisterFeature("classes.gear", {module = "classes", section = "Ratgeber", order = 11, label = "Ausrüstung bewerten (Tooltip)",
         tooltip = "Zeile im Gegenstands-Tooltip: besser oder schlechter für deinen Spielstil als das, was du trägst."})
+    ONE:RegisterFeature("classes.questReward", {module = "classes", section = "Ratgeber", order = 14, label = "Hinweise bei Quest-Belohnungen",
+        tooltip = "Beim Abgeben einer Quest mit Auswahl: unter jeder Belohnung, ob sie besser für dich ist und was sie beim Händler bringt, darüber ein Satz, welche du nehmen solltest. Wählen musst du selbst."})
     ONE:RegisterFeature("classes.loot", {module = "classes", section = "Ratgeber", order = 12, label = "Beute merken (Fundorte)",
         tooltip = "Merkt sich beim Plündern, welcher Gegner welche Ausrüstung fallen lässt, und zeigt den Fundort im Tooltip."})
     ONE:RegisterFeature("classes.trainer", {module = "classes", section = "Ratgeber", order = 13, label = "Ratgeber beim Klassenlehrer",
@@ -34,6 +36,18 @@ end
 ONE:RegisterModule("classes", {
     title = "Klasse",
     Initialize = function()
+        -- Stoppuhr fuer /trip leistung (welche Stelle macht die Spitze?)
+        if ONE.Watch then
+            ONE.Watch(classes.Ranks, "OnSpellsChanged", "Klasse: Leisten-Ränge")
+            ONE.Watch(classes.Ranks, "OnCombatEnded", "Klasse: Leisten nach Kampf")
+            ONE.Watch(classes.Buffs, "Update", "Klasse: Buff-Erinnerung")
+            ONE.Watch(classes.Nearby, "Update", "Klasse: In der Nähe")
+            ONE.Watch(classes.Talents, "Check", "Klasse: Talente")
+            ONE.Watch(classes.Page, "Refresh", "Klasse: Seite")
+            ONE.Watch(classes.Trainer, "Refresh", "Klasse: Lehrer")
+            ONE.Watch(classes.Gear, "OnTooltip", "Klasse: Tooltip")
+            ONE.Watch(classes.Bars, "AutoAdd", "Klasse: Leisten füllen")
+        end
         classes.Page:Register()
         classes.Share:Initialize()
         classes.Buffs:Initialize()
@@ -43,6 +57,7 @@ ONE:RegisterModule("classes", {
         classes.Trainer:Initialize()
         if classes.Gear then classes.Gear:Initialize() end
         if classes.Loot then classes.Loot:Initialize() end
+        if classes.QuestReward then classes.QuestReward:Initialize() end
         local function RefreshIfVisible()
             local ui = ONE.UI
             if ui and ui.frame and ui.frame:IsShown() and ui.activeTab == "classes" then classes.Page:Refresh() end

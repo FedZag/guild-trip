@@ -147,7 +147,11 @@ function G:OnEvent(event)
     if ONE.FeatureOn and not ONE:FeatureOn("nav.givers") then return end
     local quests = self:Offered(event)
     if #quests == 0 then return end
+    -- Quest von einem Spieler geteilt (Fenster zeigt den Spieler als "npc"): kein Questgeber (Export 28.11.2026:
+    -- Spielernamen landeten in der Sammlung)
+    if Try(UnitIsPlayer, "npc") ~= false and rawget(_G, "UnitIsPlayer") then return end
     local guid, name = Try(UnitGUID, "npc"), Try(UnitName, "npc")
+    if type(guid) == "string" and guid:find("^Player") then return end
     local key = self.KeyFromGUID(guid, name)
     local mapID, x, y = nav.Travel.PlayerMapPosition()
     if not (key and mapID) then return end

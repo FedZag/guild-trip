@@ -44,8 +44,15 @@ trainers[2].weapons = {bow = true, gun = true}
 by = {}
 for _, r in ipairs(Wp:Rows("WARRIOR")) do by[r.key] = r end
 assert(by.bow.trainer.npc == "Ansekhwa" and by.bow.sure, "bestaetigt schlaegt Classic-Angabe trotz groesserer Entfernung")
-assert(by.mace2.trainer == nil, "erfasst ohne Zweihandstreitkolben -> Ansekhwa faellt weg, sonst lehrt sie hier niemand")
+-- erfasste Liste ist nur ein Teil (bietet nur an, was der Erfasser noch nicht kann): Classic-Angabe bleibt (Fehler 28.11.2026)
+assert(by.mace2.trainer.npc == "Ansekhwa" and not by.mace2.sure, "Zweihandstreitkolben weiter laut Classic bei Ansekhwa")
 trainers[2].weapons = nil
+-- Magier-Fall aus dem Spiel: Sayoc erfasst nur mit {axe1, fist} -> Dolche trotzdem bei Sayoc
+trainers[1].weapons = {axe1 = true, fist = true}
+by = {}
+for _, r in ipairs(Wp:Rows("MAGE")) do by[r.key] = r end
+assert(by.dagger.trainer and by.dagger.trainer.npc == "Sayoc", "Dolche: Sayoc, nicht 'kein Lehrer bekannt'")
+trainers[1].weapons = nil
 
 -- 4) Magier: Zauberstab braucht keinen Lehrer; Navi startet beim Klick
 by = {}

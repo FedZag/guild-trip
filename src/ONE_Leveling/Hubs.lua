@@ -18,6 +18,9 @@
 local _, lev = ...
 local H = {}
 lev.Hubs = H
+-- Neuplanung in Haeppchen (Spieltest 28.11.2026: Bild fror bei jeder Quest 200–300 ms ein): H.Slice
+-- setzt die Quest-Fuehrung beim Rechnen im Hintergrund; sonst tut es nichts.
+local function Slice() local f = H.Slice if f then f() end end
 
 H.AHEAD = 2          -- Quests erledigen bis so viele Stufen ueber der eigenen (Nutzer 26.11.: erst "1 reicht", nach
                      -- der Messung (+1 macht die vielen Gebietswechsel) am selben Tag: "stell auf 2 stufen um"; gelb im Spiel)
@@ -215,7 +218,7 @@ function H.Order2(stops, start)
         if b then return D(a, s.w) + D(s.w, b) - D(a, b) end
         return D(a, s.w)
     end
-    for _, s in ipairs(topo) do
+    for _, s in ipairs(topo) do Slice()
         local at = Pos()
         local lo, hi = Range(s, at)
         local bi, bc = hi, nil
@@ -234,11 +237,11 @@ function H.Order2(stops, start)
         if b then c = c + D(path[i + len - 1].w, b) - D(a, b) end
         return c, inner
     end
-    for _ = 1, 25 do
+    for _ = 1, 25 do Slice()
         local improved = false
         for len = 1, 3 do
             local i = 1
-            while i + len - 1 <= #path do
+            while i + len - 1 <= #path do Slice()
                 local seg = {}
                 for k = i, i + len - 1 do seg[#seg + 1] = path[k] end
                 local gain, inner = RemCost(i, len)
@@ -328,7 +331,7 @@ function H.Decide(ctx, state, later)
     -- Quests sammeln: im Log (alles, was die DB kennt) + annehmbar (Mindeststufe erreicht, nicht grau)
     local Q2 = {}
     local logCount = 0
-    for id, e in pairs(Q.q) do
+    for id, e in pairs(Q.q) do Slice()
         local log = inLog(id)
         if log then logCount = logCount + 1 end
         if log and not done(id) then
@@ -340,7 +343,7 @@ function H.Decide(ctx, state, later)
             Q2[#Q2 + 1] = {id = id, e = e, log = false, pre = PreDone(e)}
         end
     end
-    for _, q in ipairs(Q2) do
+    for _, q in ipairs(Q2) do Slice()
         q.home = Home(Q, q.id, q.e, world, inOrder)
         -- offene Dungeon-Quest im Log (Regel: keine Dungeons): zaehlt nie als Arbeit – der Planer plant sie nicht, sonst
         -- hielte sie das Gebiet fest und die Fuehrung waere leer (Spieltest 26.11.2026: Hoehle des Wehklagens, Ziele
@@ -409,7 +412,7 @@ function H.Decide(ctx, state, later)
     --  * nicht im Log: Heimatgebiet z, Mindeststufe erreicht, Vorquests erledigt, Queststufe passt
     local function Work(z, lv, ahead)
         local list = {}
-        for _, q in ipairs(Q2) do
+        for _, q in ipairs(Q2) do Slice()
             local e = q.e
             if (later[q.id] or 0) >= 2 or q.class or q.dungeon then
                 -- zweimal "Spaeter": raus; Klassenquests sind Abstecher (s. u.) und zaehlen nicht fuers Gebiet;
@@ -459,7 +462,7 @@ function H.Decide(ctx, state, later)
     end
     -- im angefangenen Gebiet bleiben, solange dort etwas passt (auch nur eine Quest)
     if cur and inOrder[cur] and #Work(cur, L, H.AHEAD) > 0 then zone, ahead = cur, H.AHEAD end
-    for a = H.AHEAD, H.AHEAD_MAX do
+    for a = H.AHEAD, H.AHEAD_MAX do Slice()
         if zone then break end
         if a > H.AHEAD and cur and inOrder[cur] and #Work(cur, L, a) > 0 then zone, ahead = cur, a break end
         -- sonst das erste Gebiet der Folge mit mindestens H.ZONE_MIN passenden Quests (schon verlassen: H.REVISIT_MIN)
@@ -510,7 +513,7 @@ function H.Decide(ctx, state, later)
         -- letzter Ausweg (Stufenluecke, z. B. Allianz um 50): das Gebiet der Folge mit den meisten passenden Quests
         -- bis H.AHEAD_MAX (gleich viele: das fruehere) – nicht irgendeins fuer eine einzelne Quest
         local bestN = 0
-        for _, z in ipairs(order) do
+        for _, z in ipairs(order) do Slice()
             local n = #Work(z, L, H.AHEAD_MAX)
             if n > bestN then zone, ahead, bestN = z, H.AHEAD_MAX, n end
         end
@@ -537,7 +540,7 @@ function H.Decide(ctx, state, later)
     -- ===== 2) Stuetzpunkt =====
     -- Geber aller Quests mit Heimat in diesem Gebiet (auch erledigte nicht noetig: nur fuer die Anzeige/Schluessel)
     local givers = {}
-    for _, q in ipairs(Q2) do
+    for _, q in ipairs(Q2) do Slice()
         if q.home == zone and not q.log and not q.class then
             local g = GiverPt(q)
             if g then givers[#givers + 1] = {q = q, w = g} end
@@ -546,7 +549,7 @@ function H.Decide(ctx, state, later)
     -- Ketten-Gruppen (H.HUB_R): Stuetzpunkt-Schluessel = kleinste Quest-ID der Gruppe ist nicht stabil – deshalb
     -- Schluessel = gerundete Mitte des Gebers mit der kleinsten Entfernung zur Gruppen-Mitte
     local groups, gi = {}, {}
-    for i, g in ipairs(givers) do
+    for i, g in ipairs(givers) do Slice()
         if not gi[i] then
             local grp = {members = {}}
             local stack = {i}
@@ -563,7 +566,7 @@ function H.Decide(ctx, state, later)
     end
     local workSet = {}
     for _, q in ipairs(work) do workSet[q.id] = true end
-    for _, grp in ipairs(groups) do
+    for _, grp in ipairs(groups) do Slice()
         local sx, sy, n = 0, 0, 0
         for _, m in ipairs(grp.members) do sx, sy, n = sx + m.w[2], sy + m.w[3], n + 1 end
         grp.c = {grp.members[1].w[1], sx / n, sy / n, grp.members[1].w[4]}
@@ -686,10 +689,10 @@ function H.Decide(ctx, state, later)
         end
         table.sort(atHub, function(a, b) if a.e[1] ~= b.e[1] then return a.e[1] < b.e[1] end return a.id < b.id end)
     end
-    for _, q in ipairs(base) do Plan(q, true) end
+    for _, q in ipairs(base) do Slice() Plan(q, true) end
     local room = H.LOG_MAX - logCount
     local blocked = 0
-    for _, q in ipairs(atHub) do
+    for _, q in ipairs(atHub) do Slice()
         local now = workSet[q.id] == true
         -- machbar: immer (solange Platz); hoeher: nur mit viel Platz und hoechstens H.ACCEPT_AHEAD drueber
         local okHigh = H.LOG_MAX - room < H.LOG_SOFT and q.e[1] <= lvUse + H.ACCEPT_AHEAD

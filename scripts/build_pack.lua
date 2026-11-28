@@ -38,6 +38,7 @@ pack.merchants, pack.givers = pack.merchants or {}, pack.givers or {}
 local entrances = dungeons.EntrancePack or {}
 
 local function Round(v) return math.floor(v * 1000 + .5) / 1000 end
+for key in pairs(pack.givers) do if type(key) == "string" and key:sub(1, 1) == "n" then pack.givers[key] = nil end end
 local added = {merchants = 0, givers = 0, entrances = 0, trainers = 0, classSpells = 0, loot = 0}
 for i = 1, #arg do
     local db = Load(arg[i])
@@ -51,7 +52,10 @@ for i = 1, #arg do
         end
     end
     for key, g in pairs(db.nav and db.nav.givers or {}) do
-        if g.mapID and g.x and g.y and type(g.quests) == "table" then
+        -- nur Questgeber mit NPC-Nummer: Eintraege nach Namen ("n…") koennen Spieler sein, die eine Quest geteilt
+        -- haben (Export 28.11.2026: Spielernamen im Startpaket) – die kommen nie ins Paket
+        if type(key) == "string" and key:sub(1, 1) == "n" then
+        elseif g.mapID and g.x and g.y and type(g.quests) == "table" then
             local old = pack.givers[key]
             if not old then added.givers = added.givers + 1 end
             local quests = old and old.quests or {}

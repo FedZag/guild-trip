@@ -88,9 +88,12 @@ function Weapons:Trainers()
     return out
 end
 
--- Lehrt dieser Waffenmeister die Waffe? true sicher (im Spiel gesehen), nil laut Classic, false nein
+-- Lehrt dieser Waffenmeister die Waffe? true sicher (im Spiel gesehen), nil laut Classic, false nein.
+-- Die im Spiel erfasste Liste ist nur ein Teil: ein Waffenmeister bietet nur an, was der erfassende
+-- Charakter noch NICHT kann (Fehler 28.11.2026: Dolche bei Sayoc fehlten -> "kein Lehrer bekannt").
+-- Darum ergaenzt sie die Grundliste, statt sie zu ersetzen.
 function Weapons.Teaches(trainer, key)
-    if type(trainer.weapons) == "table" then return trainer.weapons[key] == true end
+    if type(trainer.weapons) == "table" and trainer.weapons[key] == true then return true end
     for _, k in ipairs(Weapons.seedTeaches[trainer.npc] or {}) do if k == key then return nil end end
     return false
 end

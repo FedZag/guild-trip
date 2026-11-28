@@ -55,11 +55,36 @@ function V.SellPrice(link)
     local price = select(11, Try(fn, link))
     return type(price) == "number" and price or nil
 end
+-- Zeigt WoW den Verkaufspreis schon selbst? (Forever zeigt ihn auch OHNE Haendler – Spielbild 28.11.2026:
+-- "Verkaufspreis" stand doppelt.) Geldfeld, Tooltip-Daten (Zeilentyp SellPrice) oder Textzeile.
+function V.NativePrice(tooltip, data)
+    if (tonumber(rawget(tooltip, "shownMoneyFrames")) or 0) > 0 then return true end
+    local E = rawget(_G, "Enum")
+    local sellType = E and E.TooltipDataLineType and E.TooltipDataLineType.SellPrice
+    if type(data) == "table" and type(data.lines) == "table" then
+        for _, line in ipairs(data.lines) do
+            if type(line) == "table" and ((sellType and line.type == sellType) or line.price ~= nil) then return true end
+        end
+    end
+    local label = rawget(_G, "SELL_PRICE")
+    label = type(label) == "string" and label ~= "" and label or "Verkaufspreis"
+    local name = tooltip.GetName and tooltip:GetName()
+    local n = tooltip.NumLines and tooltip:NumLines() or 0
+    if name then
+        for i = 1, n do
+            local fs = rawget(_G, name .. "TextLeft" .. i)
+            local text = fs and fs.GetText and fs:GetText()
+            if type(text) == "string" and text:sub(1, #label) == label then return true end
+        end
+    end
+    return false
+end
+
 function V:OnTooltip(tooltip, data)
     if ONE.FeatureOn and not ONE:FeatureOn("core.sellPrice") then return false end
     if not (tooltip and tooltip.GetItem and tooltip.AddDoubleLine) then return false end
     -- WoW zeigt den Preis selbst (z. B. am offenen Haendler): nicht doppelt
-    if (tonumber(rawget(tooltip, "shownMoneyFrames")) or 0) > 0 then return false end
+    if V.NativePrice(tooltip, data) then return false end
     local _, link = tooltip:GetItem()
     if not link then return false end
     local price = V.SellPrice(link)
@@ -72,7 +97,10 @@ function V:OnTooltip(tooltip, data)
     return true
 end
 function V:HookTooltips()
-    local function Hook(tt, data) pcall(V.OnTooltip, V, tt, data) end
+    local function Hook(tt, data)
+        pcall(V.OnTooltip, V, tt, data)
+        if ONE.Auction then pcall(ONE.Auction.OnTooltip, ONE.Auction, tt, data) end
+    end
     local TDP, E = rawget(_G, "TooltipDataProcessor"), rawget(_G, "Enum")
     if TDP and TDP.AddTooltipPostCall and E and E.TooltipDataType and E.TooltipDataType.Item then
         TDP.AddTooltipPostCall(E.TooltipDataType.Item, function(tt, data)
@@ -205,6 +233,7 @@ function V:OnMerchant()
     if Try(IsShiftKeyDown) then return end
     self:Repair()   -- erst reparieren (Geld), dann verkaufen
     self:SellJunk()
+    if ONE.Auction then pcall(ONE.Auction.OnMerchant, ONE.Auction) end   -- nur ein Hinweis
 end
 
 -- /trip schrott: zeigt, warum (nicht) verkauft wird
@@ -231,6 +260,7 @@ function V:Initialize()
         ONE:RegisterSlash("schrott", function() V:Check() end, T("Prüfen, ob Schrott verkauft werden kann"))
     end
     pcall(V.HookTooltips, V)
+    if ONE.Auction then pcall(ONE.Auction.Initialize, ONE.Auction) end
     local f = CreateFrame("Frame")
     pcall(f.RegisterEvent, f, "MERCHANT_SHOW")
     pcall(f.RegisterEvent, f, "MERCHANT_CLOSED")

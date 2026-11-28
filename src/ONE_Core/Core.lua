@@ -4,7 +4,7 @@ local function T(text, ...) if ONE.T then return ONE.T(text, ...) end if select(
 
 -- Andere AddOns haben eigene Namespace-Tabellen. Die Bruecke ist nur das Core-API.
 _G.ProjectONE = ONE
-ONE.version = "0.8.9-alpha"
+ONE.version = "0.9.0-alpha"
 ONE.modules = {}
 ONE.moduleOrder = {}
 ONE.slashCommands = {}
@@ -128,7 +128,9 @@ function ONE:StartModule(id)
     if self.db and self.db.modules and self.db.modules[id] == false then def.skipped = true return end
     def.initialized = true
     if type(def.Initialize) == "function" then
+        local t0 = self.PerfNow and self.PerfNow()
         local ok, err = pcall(def.Initialize, def, self)
+        if t0 and self.PerfNote then self.PerfNote("Start " .. id, self.PerfNow() - t0) end
         if not ok then
             def.error = tostring(err)
             self:Print(T("Modul '%s' konnte nicht gestartet werden: %s", id, def.error))

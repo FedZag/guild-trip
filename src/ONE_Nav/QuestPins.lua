@@ -212,7 +212,7 @@ end
 
 function P:RefreshMinimap()
     local mm = _G.Minimap
-    local function HideAll() for _, pin in ipairs(self.miniPool) do pin:Hide() end end
+    local function HideAll() self.miniSig = nil for _, pin in ipairs(self.miniPool) do pin:Hide() end end
     if not mm or not self:Settings().minimap or not ONE:IsEnabled("nav") or not (self.points and self.points[1]) then return HideAll() end
     local Travel = nav.Travel
     local pc, px, py = Travel.PlayerWorld()
@@ -220,6 +220,13 @@ function P:RefreshMinimap()
     local rotate = type(GetCVar) == "function" and GetCVar("rotateMinimap") == "1"
     local facing = rotate and Travel.Facing() or nil
     local size, diameter = mm:GetWidth(), self:Diameter()
+    -- Leistung (28.11.2026): stehst du still (gleicher Ort, gleiche Blickrichtung, gleiche Orte), bleibt alles,
+    -- wie es ist – sonst wurden 5-mal je Sekunde alle Symbole neu gesetzt
+    local lev = ONE.ns and ONE.ns.leveling
+    local sig = ("%s:%.1f:%.1f:%.2f:%.0f:%.0f:%s:%s"):format(tostring(pc), px or 0, py or 0, facing or -1, size or 0, diameter or 0,
+        tostring(ONE.FeatureOn and ONE:FeatureOn("nav.giversMinimapAll")), tostring(lev and lev.Guide and lev.Guide.plan))
+    if self.miniSig == sig and self.miniPoints == self.points then return end
+    self.miniSig, self.miniPoints = sig, self.points
     local n = 0
     local givers = {}
     local function Place(i, point, sx, sy, pinSize)
@@ -273,6 +280,7 @@ end
 
 -- Questorte neu lesen (nach Quest-Aenderungen), Minimap laeuft im Takt nach
 function P:Refresh()
+    self.miniSig = nil
     self.points = self:Points()
     self:RefreshMap()
     self:RefreshMinimap()

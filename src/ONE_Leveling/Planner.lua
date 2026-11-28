@@ -13,6 +13,9 @@
 local _, lev = ...
 local P = {}
 lev.Planner = P
+-- Neuplanung in Haeppchen (Spieltest 28.11.2026: Bild fror bei jeder Quest 200–300 ms ein): P.Slice
+-- setzt die Quest-Fuehrung beim Rechnen im Hintergrund; sonst tut es nichts.
+local function Slice() local f = P.Slice if f then f() end end
 
 P.TEMPO = {need = 1.3, balanced = 1.0, all = 0}  -- Faktor auf "nur Monster hauen"
 P.TEMPO_ORDER = {"need", "balanced", "all"}
@@ -87,6 +90,7 @@ P.GRIND_HUB_MAX = 10     -- hoechstens so viele Minuten Monster hauen, damit am 
 -- P.BAG_LOW Taschenplaetze frei sind (oder nach der Schleife nur noch P.BAG_SOON; je P.LOOT_PER_SLOT Gegner etwa
 -- ein Platz)
 P.VENDOR_NEAR = 1
+P.VENDOR_STEP = 3        -- Taschen ganz voll: Haendler als Schritt JETZT bis zu so viel Umweg (Minuten), sonst Hinweis
 P.VENDOR_MIN = .5
 P.BAG_LOW = 4
 P.DUNGEON_NEAR = 1       -- Hinweis Dungeon-(Vor-)Quest nur bei hoechstens so viel Umweg (Minuten)
@@ -678,7 +682,7 @@ function P:Plan(ctx)
 
     -- 1) Kandidaten: passt zu mir, Stufe im Planungsfenster
     local cand = {}
-    for id, e in pairs(Q.q) do
+    for id, e in pairs(Q.q) do Slice()
         local log = inLog(id)
         -- Dungeon-Quests: Questsufe liegt oft hoeher (Ziel im Dungeon) – die Mindeststufe zaehlt
         local lvlOK = (e[1] or 0) <= L + P.HORIZON + 1 or (dz[e[14] or 0] ~= nil)
@@ -736,11 +740,11 @@ function P:Plan(ctx)
         info[id] = o
         return o
     end
-    for id in pairs(cand) do Rate(id) end
+    for id in pairs(cand) do Slice() Rate(id) end
     -- Buendeln: Quests mit Zielen nahe beieinander teilen sich den Weg
     local list = {}
     for _, o in pairs(info) do if o.target then list[#list + 1] = o end end
-    for _, o in ipairs(list) do
+    for _, o in ipairs(list) do Slice()
         local near = 0
         for _, b in ipairs(list) do
             if b ~= o and b.target.w[1] == o.target.w[1] then
@@ -767,7 +771,7 @@ function P:Plan(ctx)
     -- Klassenquest gerade und ist die Belohnung sinnvoll fuers weitere Questen?"): Zauber/Faehigkeit (R.sp aus
     -- cmangos RewSpell) = immer und bevorzugt; Gegenstand, der eine Verbesserung ist = wie Mehrwert; sonst nach EP
     -- wie jede andere Quest (vorher: jede Klassenquest bevorzugt, z. B. "Meldung bei Anastasia" fuer eine Robe).
-    for id, o in pairs(info) do
+    for id, o in pairs(info) do Slice()
         if o.class then
             local spell, value, cid, n = nil, false, id, 0
             while cid and cid > 0 and n < P.CHAIN_LOOK do
@@ -796,7 +800,7 @@ function P:Plan(ctx)
         end
     end
     local follow0 = ctx.route and ctx.follow or nil
-    for id, o in pairs(info) do
+    for id, o in pairs(info) do Slice()
         local e = o.e
         local isGroup = o.kind % 2 == 1 or math.floor(o.kind / 16) % 2 == 1
         local raidOrPvp = math.floor(o.kind / 4) % 2 == 1 or math.floor(o.kind / 8) % 2 == 1
@@ -908,7 +912,7 @@ function P:Plan(ctx)
     local ids = {}
     for id in pairs(chosen) do ids[#ids + 1] = id end
     table.sort(ids)
-    for _, id in ipairs(ids) do
+    for _, id in ipairs(ids) do Slice()
         if not Resolve(id) then
             chosen[id] = nil
             info[id].skip = "Vorquest fehlt noch."
@@ -939,7 +943,7 @@ function P:Plan(ctx)
         return o and o.rec and ctx.recFirst and ctx.recFirst(o.rec.key) and true or false
     end
     -- Folgequest zaehlt mit: ein Teil ihrer EP gehoert zur Vorquest (sonst bliebe eine gute Reihe am Anfang liegen)
-    for _, o in pairs(info) do
+    for _, o in pairs(info) do Slice()
         local nx = o.e[12]
         local n = nx and nx > 0 and info[nx]
         if n and not done(nx) then o.chainXP = P.CHAIN_SHARE * n.xp end
@@ -975,7 +979,7 @@ function P:Plan(ctx)
         local ids = {}
         for id, o in pairs(info) do if chosen[id] or o.pool then ids[#ids + 1] = id end end
         table.sort(ids)
-        for _, id in ipairs(ids) do AddJob(id) end
+        for _, id in ipairs(ids) do Slice() AddJob(id) end
     end
     -- feste Route: Dungeon-Laeufe der Route (Nutzer 23.11.2026 "Dungeon-Quests einbauen") – ein Halt am Eingang, solange
     -- Quests dieses Dungeons im Log offen sind; danach (Quests fertig) plant er die Abgaben wie sonst
@@ -989,7 +993,7 @@ function P:Plan(ctx)
     end
     -- Bedingungen: angenommen (im Plan oder im Log) vor Erledigen/Abgeben, Vorquest abgegeben vor Annehmen
     local accepted, finished, turned = {}, {}, {}
-    for id, o in pairs(info) do
+    for id, o in pairs(info) do Slice()
         if o.log then accepted[id] = true end
         if o.log and o.complete then finished[id] = true end
     end
@@ -1264,7 +1268,7 @@ function P:Plan(ctx)
         local s2 = {}
         for k, nd in ipairs(seq) do s2[k] = nd end
         local dt, xp = 0, 0
-        for _, s in ipairs(nodes) do
+        for _, s in ipairs(nodes) do Slice()
             local d, k = BestSpot(origin, s2, s.w, lo)
             table.insert(s2, k, {s = s, w = s.w})
             dt = dt + d
@@ -1320,7 +1324,7 @@ function P:Plan(ctx)
     -- Rang zwischen den Nachbarn fuer neu eingereihte Halte (mehrere Neue in derselben Luecke gleichmaessig verteilt)
     local function Rank(s2, f2, fl, flNew)
         local i = 1
-        while i <= #s2 do
+        while i <= #s2 do Slice()
             if s2[i].k then i = i + 1
             else
                 local a = i
@@ -1431,7 +1435,7 @@ function P:Plan(ctx)
     if follow then
         local fl = flNew or ctx.followLoops or {}
         local base
-        while #order < P.MAX_STEPS do
+        while #order < P.MAX_STEPS do Slice()
             -- feste Route (ctx.route, Neubau 21.11.2026): fehlt fuer den naechsten Schritt der Route die Stufe, erst
             -- "Monster hauen bis Stufe X" (wie ein geschriebener Leitfaden) – nicht in der Route vorspringen
             -- strikt der Reihe nach (Spieltest-Nachstellung 21.11.2026: sonst sprang er an einen spaeteren, schon
@@ -1605,7 +1609,7 @@ function P:Plan(ctx)
         local log = 0
         for id in pairs(accepted) do if not turned[id] then log = log + 1 end end
         local time = 0
-        while time < P.LOOP_MAX do
+        while time < P.LOOP_MAX do Slice()
             local best, bScore, bSeq, bDt
             for _, j in ipairs(cands) do
                 if not inc[j] then
@@ -1629,7 +1633,7 @@ function P:Plan(ctx)
         end
         -- herausnehmen, was die Schleife bremst (die schlechteste zuerst, dann neu rechnen)
         local function Cost(q) return PathCost(origin, q) end
-        while true do
+        while true do Slice()
             local base = Cost(seq)
             local worst, wr, wseq
             for j in pairs(inc) do
@@ -1986,14 +1990,14 @@ function P:Plan(ctx)
     local leftZones, lastZone = {}, (me.mapID and not P.CITY[me.mapID]) and me.mapID or nil
     -- nur so weit planen, wie die Quests reichen (Planungsfenster bis Stufe L + P.HORIZON) – sonst plant er mit
     -- Lueckenfuellern weiter, und der feste Fahrplan haelt sie fest (Nachstellung 21.11.2026: Stufe 4 nach Mulgore)
-    while not ctx.route and #order < P.MAX_STEPS and minutes - recMinutes < P.MAX_MINUTES and PlanLevel() < L + P.HORIZON do
+    while not ctx.route and #order < P.MAX_STEPS and minutes - recMinutes < P.MAX_MINUTES and PlanLevel() < L + P.HORIZON do Slice()
         local best, bScore
         local curZone = zone
         for pass = 1, ctx.flow and 3 or 1 do
         relaxed = pass >= 2
         wide = pass == 3
         if pass >= 2 and best then break end
-        for _, seed in ipairs(Seeds()) do
+        for _, seed in ipairs(Seeds()) do Slice()
             local cc = Cands(seed)
             local L1 = Build(seed, cc)
             -- feste Gebietsfolge: nie fuer eine einzelne Quest in ein anderes Gebiet/eine Stadt (Nutzer 21.11.2026);
@@ -2147,7 +2151,7 @@ function P:Plan(ctx)
     -- Quests aus dem Fahrplan, die schon dran waren, zaehlen als gewaehlt
     for _, s in ipairs(order) do if s.job then Chosen(s.job) end end
     -- nicht gewaehlte Quests: Grund
-    for _, j in ipairs(jobs) do
+    for _, j in ipairs(jobs) do Slice()
         local o = j.o
         if j.pool and not chosen[j.id] then
             if o.loopEPM then o.epm = o.loopEPM end
@@ -2156,7 +2160,7 @@ function P:Plan(ctx)
         end
     end
     -- Gruende/Zeichen
-    for id, why in pairs(chosen) do
+    for id, why in pairs(chosen) do Slice()
         local o = info[id]
         o.why = why
         if why == "dungeon" then o.tags[#o.tags + 1] = "dungeon" end
@@ -2177,7 +2181,7 @@ function P:Plan(ctx)
         local function D(a, b) return math.sqrt((a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2) end
         -- auch gleich hier (i = 0): sonst rutscht der Halt bei jedem Neuplanen einen Schritt nach hinten und kommt
         -- nie dran (Nachstellung 21.11.2026)
-        for i = 0, #order do
+        for i = 0, #order do Slice()
             local s = i == 0 and {w = here, kind = "here"} or order[i]
             if s.w and s.kind ~= "grind" and s.kind ~= "bind" then
                 local inn, d
@@ -2236,7 +2240,7 @@ function P:Plan(ctx)
     end
     -- Monster hauen fuer den Aufstieg VOR die Abgaben am selben Ort: dann bringt die Abgabe den Aufstieg
     -- (Anzeige wie RestedXP "bis 2800 / 5000 EP")
-    for i = #order, 1, -1 do
+    for i = #order, 1, -1 do Slice()
         local g = order[i]
         if g.kind == "grind" and g.hub then
             local j = i
@@ -2270,7 +2274,7 @@ function P:Plan(ctx)
     end
     -- Quests im Log, die nicht mehr lohnen: zum Abbrechen vorschlagen (nur Hinweis, nie automatisch)
     local abandon = {}
-    for id, o in pairs(info) do
+    for id, o in pairs(info) do Slice()
         local nearlyDone = (o.progress or 0) >= P.ABANDON_KEEP and o.xpFactor > .2
         if o.log and not chosen[id] and o.skip and override[id] ~= "no" and o.skip ~= "Dungeon kommt erst später." and not nearlyDone then
             abandon[#abandon + 1] = o
@@ -2278,13 +2282,13 @@ function P:Plan(ctx)
     end
     table.sort(abandon, function(a, b) return a.id < b.id end)
     local left = {}
-    for _, s in ipairs(stops) do
+    for _, s in ipairs(stops) do Slice()
         if not s.used and not s.opt and not (s.job and s.job.pool and not chosen[s.id]) then left[#left + 1] = s end
     end
     -- 6) Schritte: aufeinanderfolgende Halte am selben NPC zusammenfassen
     local onWay = {}
     local steps = {}
-    for _, s in ipairs(order) do
+    for _, s in ipairs(order) do Slice()
         -- Reise-Schritt davor: zum Flugmeister bzw. zur Abfahrt (Navi dorthin, Welt-Koordinaten)
         if s.via then
             local v = s.via
@@ -2349,7 +2353,7 @@ function P:Plan(ctx)
     end
     -- Gebietsbloecke fuer die Anzeige: {mapID, first, last, steps, minutes}
     local blocks = {}
-    for i, st in ipairs(steps) do
+    for i, st in ipairs(steps) do Slice()
         local b = blocks[#blocks]
         local m = st.mapID or (b and b.mapID)
         if not b or (m and m ~= b.mapID) then
@@ -2362,7 +2366,7 @@ function P:Plan(ctx)
     end
     -- Ausgelassen (nur mit Grund, sortiert nach EP)
     local skipped = {}
-    for _, o in pairs(info) do
+    for _, o in pairs(info) do Slice()
         if not chosen[o.id] and o.skip and not o.log then skipped[#skipped + 1] = o end
     end
     table.sort(skipped, function(a, b) if a.totalXP ~= b.totalXP then return a.totalXP > b.totalXP end return a.id < b.id end)
@@ -2388,13 +2392,22 @@ function P:Plan(ctx)
         if direct and w[1] == here[1] then return Minutes(here, w) + Minutes(w, nextW) - direct end
         return 2 * Minutes(here, w)
     end
-    if ctx.route and ctx.vendors and ctx.bags and here then
+    -- Taschen voll (bzw. fast voll und Haendler am Weg): echter Schritt JETZT, vor den naechsten Zielen (Spieltest
+    -- 28.11.2026: "meine taschen sind voll, aber der weg zum haendler soll erst kommen, wenn ich noch annaehernd 30
+    -- gegner getoetet habe. ich mag das loot schon mitnehmen"). Gerade beim Haendler gewesen (ctx.vendorDone):
+    -- weder Schritt noch Hinweis – dann gab es nichts mehr zu verkaufen.
+    if ctx.route and ctx.vendors and ctx.bags and here and not ctx.vendorDone then
         local best, bd
         for _, sp in ipairs(Spots(ctx.vendors)) do
             local d = Detour(sp.w)
             if not bd or d < bd then best, bd = sp, d end
         end
-        if best and (ctx.bags <= P.BAG_LOW or bd <= P.VENDOR_NEAR) then
+        local asStep = best and ((ctx.bags <= 0 and bd <= P.VENDOR_STEP) or (ctx.bags <= P.BAG_LOW and bd <= P.VENDOR_NEAR))
+        if asStep then
+            table.insert(steps, 1, {kind = "vendor", name = best.name, world = {best.w[1], best.w[2], best.w[3]},
+                mapID = best.mapID, x = best.x, y = best.y, npc = best.id, free = ctx.bags, detour = math.max(0, bd),
+                walk = Minutes(here, best.w), actions = {}, stopKey = "vendor", cost = 0, gain = 0})
+        elseif best and (ctx.bags <= P.BAG_LOW or bd <= P.VENDOR_NEAR) then
             vendorHint = {name = best.name, mapID = best.mapID, x = best.x, y = best.y, id = best.id, detour = math.max(0, bd),
                 free = ctx.bags, kind = ctx.bags <= 0 and "full" or ctx.bags <= P.BAG_LOW and "low" or "way"}
         end

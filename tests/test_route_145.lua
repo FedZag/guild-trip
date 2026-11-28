@@ -262,8 +262,24 @@ do
     assert(not P:Plan(VCtx(6, {behind})).vendorHint, "6 frei, Haendler nur mit Umweg: kein Hinweis")
     vh = P:Plan(VCtx(3, {behind})).vendorHint
     assert(vh and vh.name == "Hinten" and vh.kind == "low" and vh.detour >= 1, "fast voll: auch mit Umweg")
-    vh = P:Plan(VCtx(0, {behind, onWay})).vendorHint
-    assert(vh and vh.name == "AmWeg" and vh.kind == "full", "voll")
+    -- Taschen ganz voll (Spieltest 28.11.2026: "ich mag das loot schon mitnehmen"): Haendler mit kleinem Umweg ist
+    -- der Schritt JETZT, vor den naechsten Zielen – kein Hinweis
+    local vp = P:Plan(VCtx(0, {behind, onWay}))
+    assert(vp.steps[1].kind == "vendor" and vp.steps[1].name == "AmWeg" and vp.steps[1].mapID == 1, "voll: Haendler ist Schritt 1")
+    assert(not vp.vendorHint, "voll + Schritt: kein doppelter Hinweis")
+    assert(vp.steps[2] and vp.steps[2].kind ~= "vendor", "danach die Route wie geplant")
+    -- fast voll (1-4 frei) und Haendler direkt am Weg: auch Schritt; mit Umweg nur Hinweis
+    vp = P:Plan(VCtx(3, {onWay}))
+    assert(vp.steps[1].kind == "vendor", "fast voll, Haendler am Weg: Schritt")
+    vp = P:Plan(VCtx(3, {behind}))
+    assert(vp.steps[1].kind ~= "vendor" and vp.vendorHint, "fast voll, Haendler mit Umweg: nur Hinweis")
+    -- voll, aber Haendler weit weg (mehr als P.VENDOR_STEP Umweg): Hinweis statt Schritt
+    vp = P:Plan(VCtx(0, {{mapID = 1, x = .02, y = .98, name = "Weit", id = 3}}))
+    assert(vp.steps[1].kind ~= "vendor" and vp.vendorHint and vp.vendorHint.kind == "full", "voll, Haendler weit: Hinweis")
+    -- gerade beim Haendler gewesen: weder Schritt noch Hinweis
+    local vc = VCtx(0, {behind, onWay}) vc.vendorDone = true
+    vp = P:Plan(vc)
+    assert(vp.steps[1].kind ~= "vendor" and not vp.vendorHint, "nach Haendlerbesuch: Ruhe")
     assert(not P:Plan(Ctx(10)).vendorHint, "ohne Haendlerliste (genug Platz) kein Hinweis")
     local function Text(h)
         for _, r in ipairs(Tr:Rows({steps = plan.steps, vendorHint = h})) do if r.text and r.text:find("Händler", 1, true) then return r.text end end

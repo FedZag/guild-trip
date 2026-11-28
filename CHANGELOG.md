@@ -4,6 +4,44 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
+## 0.9.0-alpha (gebaut 28.11.2026)
+
+```
+## 0.9.0-alpha
+
+**English**
+- No more freezing when accepting or turning in quests: the quest guide now calculates in small pieces over several frames.
+- Navi: path search also runs in small pieces and is much faster.
+- Quest reward window: under each reward whether it is better for you and what it is worth; above them a recommendation with the reason – you still choose yourself.
+- Gear: weapons are compared as a pair – off-hand or one-hander against your two-hander with the best partner from your bags, two-hander against weapon plus off-hand; off-hand weapons count with half damage.
+- Auction house: fetch prices with a button or automatically when opening it (if older than an hour), tooltip line, a hint at vendors about what sells for more at the auction house – sells nothing.
+- Auction house prices are shared with the guild – the newest win.
+- Auction house values also in the loot window, the reward window and the gear page (as a source).
+- Bags full: chat names the three least valuable items – deletes nothing.
+- Professions: “Worth crafting?” – tooltip and /trip herstellen compare materials with the result.
+- Quest guide: with full bags the vendor is the next step; wandering quest givers with their path in the navi.
+- Weapon skills: weapon masters show all weapons they teach again (e.g. daggers at Sayoc).
+- /trip leistung shows computing time and memory per part of Guild Trip.
+- Fixed: Lua errors on boss yells and loot in instances (secret values from Forever); font sizes in the quest box.
+
+**Deutsch**
+- Kein Einfrieren mehr beim Annehmen und Abgeben von Quests: die Quest-Führung rechnet in kleinen Stücken über mehrere Bilder.
+- Navi: die Wegsuche rechnet ebenfalls in kleinen Stücken und ist deutlich schneller.
+- Belohnungsfenster: unter jeder Belohnung, ob sie besser für dich ist und was sie wert ist; darüber eine Empfehlung mit Grund – wählen musst du selbst.
+- Ausrüstung: Waffen werden als Paar verglichen – Nebenhand oder Einhandwaffe gegen deinen Zweihänder mit dem besten Gegenstück aus der Tasche, Zweihänder gegen Waffe und Nebenhand; Nebenhand-Waffen zählen mit halbem Schaden.
+- Auktionshaus: Preise holen per Knopf oder automatisch beim Öffnen (wenn älter als eine Stunde), Zeile im Tooltip, beim Händler ein Hinweis, was im Auktionshaus mehr bringt – verkauft nichts.
+- Auktionshaus-Preise werden mit der Gilde geteilt – die neuesten gewinnen.
+- Auktionshaus-Werte auch im Beutefenster, im Belohnungsfenster und auf der Ausrüstungsseite (als Quelle).
+- Taschen voll: der Chat nennt die drei Sachen mit dem geringsten Wert – löscht nichts.
+- Berufe: „Lohnt sich das Herstellen?“ – Tooltip und /trip herstellen rechnen Zutaten gegen das Ergebnis.
+- Quest-Führung: bei vollen Taschen ist der Händler der nächste Schritt; wandernde Questgeber mit Laufweg im Navi.
+- Waffenkunde: Waffenmeister zeigen wieder alle Waffen, die sie lehren (z. B. Dolche bei Sayoc).
+- /trip leistung zeigt Rechenzeit und Speicher je Teil von Guild Trip.
+- Fehler behoben: Lua-Fehler bei Bossrufen und Beute in Instanzen (geheime Werte von Forever); Schriftgrößen im Quest-Kasten.
+```
+
+---
+
 ## 0.8.9-alpha (veröffentlicht 26.11.2026)
 
 ```

@@ -31,6 +31,18 @@ assert(V:OnTooltip(t, {guid = "stack"}) and t.lines[1]:find("^Verkaufspreis=M250
 assert(not V:OnTooltip(Tip("item:2")) and not V:OnTooltip(Tip("item:9")))
 t = Tip("item:1", 1)
 assert(not V:OnTooltip(t) and #t.lines == 0, "am Haendler nicht doppelt")
+-- 3b) Forever zeigt den Preis auch ohne Haendler (Spielbild 28.11.): Tooltip-Daten oder Textzeile -> nicht doppelt
+Enum = {TooltipDataLineType = {SellPrice = 11}}
+t = Tip("item:1")
+assert(not V:OnTooltip(t, {lines = {{type = 0}, {type = 11}}}) and #t.lines == 0, "Zeilentyp SellPrice")
+SELL_PRICE = "Verkaufspreis"
+t = Tip("item:1")
+function t:GetName() return "GameTooltip" end
+function t:NumLines() return 3 end
+GameTooltipTextLeft3 = {GetText = function() return "Verkaufspreis: " end}
+assert(not V:OnTooltip(t) and #t.lines == 0, "Textzeile Verkaufspreis")
+GameTooltipTextLeft3 = {GetText = function() return "Benötigt Stufe 20" end}
+assert(V:OnTooltip(t) and #t.lines == 1, "ohne eigene WoW-Zeile weiter anzeigen")
 -- 4) Schalter aus
 f.set(false)
 assert(not V:OnTooltip(Tip("item:1")) and ONE.db.sellPrice == false)
