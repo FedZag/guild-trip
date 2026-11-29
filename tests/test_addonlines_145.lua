@@ -57,8 +57,29 @@ assert(#Chat:Buffer("system") == 2, "leere Zeilen nicht")
 stack = event
 ChatFrame1:AddMessage("[Gilde] Bob: hallo")
 assert(#Chat:Buffer("system") == 2, "Chat-Nachricht nicht doppelt")
+-- 29.11.2026: Zeilen, die WoW SELBST schreibt (Auktionshaus, /played, Stufenaufstieg …), kommen jetzt auch
+local ah = hook .. '[string "@Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua"]:300: in function `DisplaySystemMessageInPrimary\'\n[string "@Interface/AddOns/Blizzard_UIParent/UIParent.lua"]:900: in function <...>\n'
+local sys = hook .. '[string "@Interface/AddOns/Blizzard_ChatFrameBase/Mainline/ChatFrameOverrides.lua"]:210: in function `SystemEventHandler\'\n'
+assert(Chat.LineSource(ah) == "blizzard" and Chat.LineSource(sys) == "blizzard", "Blizzard-Zeilen erkannt")
+assert(Chat.LineSource(event) == nil, "Chat-Ereignis weiter nicht doppelt")
+assert(Chat.LineSource(own) == nil, "Guild Trip selbst nicht")
+assert(select(2, Chat.LineSource(fromDBM)) == "DBM-Core", "Addons wie bisher")
+stack = ah
+ChatFrame1:AddMessage("|cffffff00Ihr habt eine Auktion gewonnen für: Wildstahlblume (x10)|r")
+local last = Chat:Buffer("system")[#Chat:Buffer("system")]
+assert(last.event == "BLIZZARD" and last.text:find("Auktion gewonnen", 1, true), "Auktionshaus-Zeile im Guild-Trip-Chat")
+-- Gilden-Nachricht des Tages von Blizzard: nicht doppelt, sondern als MOTD-Zeile im Gilden-Reiter
+GUILD_MOTD_TEMPLATE = "Gildennachricht des Tages: %s"
+stack = sys
+local n = #Chat:Buffer("system")
+ChatFrame1:AddMessage("Gildennachricht des Tages: Raid um 20 Uhr")
+assert(#Chat:Buffer("system") == n, "MOTD nicht als Systemzeile")
+assert(Chat.lastMotd == "Raid um 20 Uhr", "als Nachricht des Tages")
+assert(Chat:AddMotd("Raid um 20 Uhr") == nil, "GUILD_MOTD-Ereignis danach: nicht doppelt")
+stack = event
 -- WoW-Chat sichtbar: nichts holen
 stack, hidden = fromDBM, false
+local before = #Chat:Buffer("system")
 ChatFrame1:AddMessage("noch eine")
-assert(#Chat:Buffer("system") == 2, "ohne Ersetzen bleibt es im WoW-Chat")
+assert(#Chat:Buffer("system") == before, "ohne Ersetzen bleibt es im WoW-Chat")
 print("OK test_addonlines_145")

@@ -80,8 +80,8 @@ crafting.TrainerPack = {
         kind = "class",
         map = 1456,
         what = "Kochkunstlehrerin",
-        x = 0.509,
-        y = 0.525,
+        x = 0.511,
+        y = 0.53,
     },
     ["Basil Frye"] = {
         area = "Undercity",
@@ -252,8 +252,8 @@ crafting.TrainerPack = {
         kind = "other",
         map = 1456,
         what = "Tierausbilder",
-        x = 0.543,
-        y = 0.835,
+        x = 0.545,
+        y = 0.838,
     },
     ["James Van Brunt"] = {
         area = "Undercity",
@@ -263,6 +263,15 @@ crafting.TrainerPack = {
         what = "Schmiedekunstexperte",
         x = 0.614,
         y = 0.304,
+    },
+    Jandi = {
+        area = "Orgrimmar",
+        faction = "Horde",
+        kind = "profession",
+        map = 1454,
+        what = "Expertenkräuterkunde",
+        x = 0.556,
+        y = 0.396,
     },
     Jhag = {
         area = "Orgrimmar",
@@ -691,6 +700,15 @@ crafting.TrainerPack = {
         what = "Priesterlehrer",
         x = 0.357,
         y = 0.874,
+    },
+    ["Urek Thunderhorn"] = {
+        area = "Thunder Bluff",
+        faction = "Horde",
+        kind = "class",
+        map = 1456,
+        what = "Jägerlehrer",
+        x = 0.587,
+        y = 0.868,
     },
     ["Uthel'nay"] = {
         area = "Orgrimmar",

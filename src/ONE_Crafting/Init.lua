@@ -47,6 +47,7 @@ ONE:RegisterModule("crafting", {
         crafting.Share.onChange = RefreshIfVisible
         crafting.ChatLinks.onChange = RefreshIfVisible
         crafting.ChatLinks:Initialize()
+        crafting.Finder:Initialize()
         -- Eigene Rezepte beim Oeffnen eines Berufsfensters merken und (falls freigegeben) teilen.
         local events = CreateFrame("Frame")
         for _, ev in ipairs({"TRADE_SKILL_SHOW", "NEW_RECIPE_LEARNED", "ITEM_DATA_LOAD_RESULT", "GUILD_ROSTER_UPDATE"}) do
@@ -94,6 +95,7 @@ ONE:RegisterModule("crafting", {
                 pending = false
                 if ONE.FeatureOn and not ONE:FeatureOn("crafting.recipes") then return end
                 local prof, count = crafting.Recipes:Capture()
+                if prof and crafting.Finder then crafting.Finder:Rebuild() end
                 if prof then
                     local data = crafting.Recipes:Mine()[prof]
                     if crafting.Share:IsSharing() and data then crafting.Share:SendProfession(prof, data) end

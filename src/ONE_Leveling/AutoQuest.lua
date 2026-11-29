@@ -53,11 +53,22 @@ local function InLog(id)
 end
 
 -- Soll diese Quest angenommen werden? (eingeplant – oder "alle" an und weder grau noch wiederholbar)
+-- Schon erledigt oder gerade abgegeben? Dann nie wieder automatisch annehmen (Spieltest 29.11.2026: "Chens leeres
+-- Fässchen" Teil 3 abgegeben, Forever bot sie sofort wieder an, die Automatik nahm sie an – der Plan war nach dem
+-- Abgeben noch nicht neu gerechnet und enthielt sie noch)
+A.turnedIn = {}
+function A.Done(qid)
+    if not qid then return false end
+    if A.turnedIn[qid] then return true end
+    return Try(C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted, qid) == true
+        or Try(rawget(_G, "IsQuestFlaggedCompleted"), qid) == true
+end
 function A:Wanted(id, title, trivial, repeatable)
+    if id and A.Done(id) then return false end
     local plan = G.plan
     if id and plan and plan.chosen[id] then return true end
     if not id and title and plan then
-        for qid in pairs(plan.chosen) do if G.Title(qid) == title then return true end end
+        for qid in pairs(plan.chosen) do if G.Title(qid) == title and not A.Done(qid) then return true end end
     end
     if self:On("autoQuestAll") and not trivial and not repeatable then return true end
     return false
@@ -146,8 +157,9 @@ function A:Initialize()
     local map = {GOSSIP_SHOW = "OnGossip", QUEST_GREETING = "OnGreeting", QUEST_DETAIL = "OnDetail",
         QUEST_PROGRESS = "OnProgress", QUEST_COMPLETE = "OnComplete"}
     for e in pairs(map) do pcall(f.RegisterEvent, f, e) end
-    for _, e in ipairs({"GOSSIP_CLOSED", "QUEST_FINISHED"}) do pcall(f.RegisterEvent, f, e) end
-    f:SetScript("OnEvent", function(_, event)
+    for _, e in ipairs({"GOSSIP_CLOSED", "QUEST_FINISHED", "QUEST_TURNED_IN"}) do pcall(f.RegisterEvent, f, e) end
+    f:SetScript("OnEvent", function(_, event, questID)
+        if event == "QUEST_TURNED_IN" then if type(questID) == "number" then A.turnedIn[questID] = true end return end
         if event == "GOSSIP_CLOSED" or event == "QUEST_FINISHED" then A:Closed() return end
         A.closing = nil
         local fn = A[map[event]]

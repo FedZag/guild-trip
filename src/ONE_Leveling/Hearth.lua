@@ -12,7 +12,7 @@ lev.Hearth = H
 
 H.ITEM = 6948            -- Ruhestein
 H.USE_SEC = 25           -- 10 s Zauber + Ladebildschirm
-H.MIN_SAVE = 3           -- Ruhestein lohnt ab so vielen Minuten Ersparnis
+H.MIN_SAVE = 2           -- Ruhestein lohnt ab so vielen Minuten Ersparnis (wie Planer P.HS_SAVE)
 H.WALK, H.MOUNT = 7, 11  -- Yards pro Sekunde (wie die Zeitangabe im Kasten)
 H.GHOST = 7 * 1.25       -- Geister laufen etwas schneller
 H.HEALER_SEC = 10

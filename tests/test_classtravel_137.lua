@@ -163,4 +163,17 @@ assert(G.TravelText(rc):find("Astraler Ruf nach Crossroads benutzen"))
 assert(G.TravelText({kind = "hearth", place = "Crossroads"}):find("Ruhestein nach Crossroads"), "Ruhestein wie bisher")
 local learn = {kind = "train", group = "portal", name = "Thuul", lvl = 20, actions = {}}
 assert(G:StepText(learn):find("Teleport lernen") and G:StepWho(learn):find("Portallehrer Thuul"))
+-- ===== Ruhestein + Flug (Spieltest 29.11.2026: noerdliches Brachland -> Donnerfels; Ruhestein Crossroads + Flug
+-- waere schneller gewesen, die Fuehrung rechnete nach dem Ruhestein nur mit Laufen) =====
+do
+    GuildTripQuestDB = {q = {[1] = {20, 18, 0, 0, false, {11}, {11}, {}, false, false, 900, 0, 0, 1}}, n = {[11] = {0, 1, 300, 30}}}
+    local hp = assert(P:Plan(Ctx({me = {level = 20, class = 128, faction = "Horde", mapID = 1, x = .9, y = .03},
+        home = {1, 9000, 9000, place = "Crossroads"}, hearthIn = 0,
+        flights = {{1, 9000, 9050, name = "Crossroads"}, {1, 3000, 350, name = "Thunder Bluff"}}})))
+    local h1 = First(hp)
+    assert(h1.kind == "travel" and h1.via.kind == "hearth" and h1.via.next and h1.via.next.kind == "flight", "Ruhestein, dann fliegen")
+    assert(h1.via.next.to.name == "Thunder Bluff")
+    assert(G.TravelText(h1.via):find("Ruhestein nach Crossroads benutzen, dann fliegen nach", 1, true), G.TravelText(h1.via))
+    Fresh()
+end
 print("OK test_classtravel_137")

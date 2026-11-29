@@ -55,6 +55,18 @@ shift = true current = 200 A:OnDetail() shift = false
 A:OnDetail() assert(#accepted == 2, "Shift haelt fuer das Gespraech")
 A:Closed() RunTimers()
 A:OnDetail() assert(accepted[3] == 200, "danach wieder automatisch")
+-- 2b) gerade abgegeben oder schon erledigt: nie wieder automatisch annehmen (Spieltest 29.11.2026, Chens Faesschen)
+A.turnedIn[100] = true
+local before = #accepted
+current = 100 A:OnDetail() assert(#accepted == before, "gerade abgegeben: nicht wieder annehmen")
+A.turnedIn[100] = nil
+C_QuestLog.IsQuestFlaggedCompleted = function(id) return id == 100 end
+current = 100 A:OnDetail() assert(#accepted == before, "schon erledigt: nicht annehmen")
+C_QuestLog.IsQuestFlaggedCompleted = nil
+-- Quest-Fuehrung merkt Abgaben selbst (Spiel meldet sie kurz danach noch als offen)
+local guideSrc = io.open((arg[1] or "src") .. "/ONE_Leveling/Guide.lua"):read("*a")
+assert(guideSrc:find('e.kind == "quest" and type(e.id) == "number" then store[e.id] = true', 1, true), "Abgaben aus dem Tagebuch")
+assert(guideSrc:find("v = G.TurnedIn(id) or", 1, true) and guideSrc:find('if event == "QUEST_TURNED_IN" then G.RememberTurnIn(a) end', 1, true))
 -- 3) Abgeben nur aus dem eigenen Log
 current = 300 A:OnProgress() assert(completed == 1)
 current = 301 A:OnProgress() assert(completed == 1, "nicht im Log")

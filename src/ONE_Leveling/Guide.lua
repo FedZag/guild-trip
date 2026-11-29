@@ -399,7 +399,9 @@ function G:Context()
         done = function(id)
             local v = doneMemo[id]
             if v == nil then
-                v = Try(C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted, id) == true
+                -- selbst gemerkte Abgaben zuerst (Spieltest 29.11.2026: direkt nach dem Abgeben meldete das Spiel
+                -- "Chens leeres Fässchen" Teil 3 noch als offen, der Kasten sagte "annehmen")
+                v = G.TurnedIn(id) or Try(C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted, id) == true
                 doneMemo[id] = v
             end
             return v
@@ -1065,6 +1067,96 @@ function G:Replan(follow)
     return self.plan
 end
 function G:OnChange(fn) self.listeners[#self.listeners + 1] = fn end
+-- Abgegebene Quests je Figur selbst merken (das Spiel meldet sie kurz danach manchmal noch als offen)
+function G.TurnInStore()
+    local db = G:DB()
+    db.turnedIn = type(db.turnedIn) == "table" and db.turnedIn or {}
+    local me = Try(UnitName, "player") or "?"
+    db.turnedIn[me] = type(db.turnedIn[me]) == "table" and db.turnedIn[me] or {}
+    local store = db.turnedIn[me]
+    -- einmal je Sitzung: Abgaben aus dem Tagebuch dazunehmen (Spieltest 29.11.2026: Abgabe von "Chens leeres
+    -- Fässchen" lag VOR dem Merken, der Server meldete sie weiter als offen -> "Gerade kein nächster Schritt")
+    if not G.turnInSeeded then
+        G.turnInSeeded = true
+        local J = lev.Journal
+        local ok, js = pcall(function() return J and J.Store and J:Store() end)
+        for _, e in ipairs(ok and type(js) == "table" and type(js.list) == "table" and js.list or {}) do
+            if type(e) == "table" and e.kind == "quest" and type(e.id) == "number" then store[e.id] = true end
+        end
+    end
+    return store
+end
+function G.RememberTurnIn(id)
+    if type(id) == "number" and id > 0 then
+        G.TurnInStore()[id] = true
+        G.AbandonStore()[id] = nil
+    end
+end
+
+-- ===== Abgebrochene Quests (Nutzer 29.11.2026: "Suchfenster bei abgebrochenen Quests") =====
+-- je Figur {[id] = {t = Zeitpunkt}}; QUEST_REMOVED kommt auch beim Abgeben -> 1 s warten, dann pruefen
+function G.AbandonStore()
+    local db = G:DB()
+    db.abandoned = type(db.abandoned) == "table" and db.abandoned or {}
+    local me = Try(UnitName, "player") or "?"
+    db.abandoned[me] = type(db.abandoned[me]) == "table" and db.abandoned[me] or {}
+    return db.abandoned[me]
+end
+function G.OnQuestRemoved(id)
+    if type(id) ~= "number" or id <= 0 then return end
+    local function Check()
+        if G.TurnedIn(id) then return end
+        local i = Try(C_QuestLog and C_QuestLog.GetLogIndexForQuestID, id)
+        if type(i) == "number" and i > 0 then return end
+        if Try(C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted, id) == true then return end
+        G.AbandonStore()[id] = {t = Try(rawget(_G, "time")) or 0}
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(1, Check) else Check() end
+end
+function G.OnQuestAccepted(id)
+    if type(id) == "number" then G.AbandonStore()[id] = nil end
+end
+-- Wo bekommt man sie wieder? {name, mapID, x, y, zone} aus der Questdatenbank (Questgeber, Gegenstand, Objekt)
+function G.GiverOf(id)
+    local Q = rawget(_G, "GuildTripQuestDB")
+    local e = Q and Q.q and Q.q[id]
+    if not e then return nil end
+    local P = lev.Planner
+    for _, nr in ipairs(type(e[6]) == "table" and e[6] or {}) do
+        local m, x, y
+        if P and P.NodePoint then m, x, y = P.NodePoint(Q, nr) end
+        local name = Q.names and Q.names[nr]
+        if name or m then return {name = name or "?", mapID = m, x = x, y = y, zone = m and G.ZoneName(m) or nil, item = nr < 0} end
+    end
+    return nil
+end
+-- Liste fuer die Ansicht: neueste zuerst, query sucht in Questname, Gebiet und Questgeber
+function G.AbandonedItems(query)
+    query = type(query) == "string" and query:lower() or ""
+    local Q = rawget(_G, "GuildTripQuestDB")
+    local out = {}
+    for id, a in pairs(G.AbandonStore()) do
+        local e = Q and Q.q and Q.q[id]
+        local giver = G.GiverOf(id)
+        local title = G.Title(id)
+        local hay = (title .. " " .. (giver and giver.name or "") .. " " .. (giver and giver.zone or "")):lower()
+        if query == "" or hay:find(query, 1, true) then
+            out[#out + 1] = {id = id, t = type(a) == "table" and a.t or 0, title = title, level = e and e[1], giver = giver}
+        end
+    end
+    table.sort(out, function(a, b) if a.t ~= b.t then return a.t > b.t end return a.id < b.id end)
+    return out
+end
+function G.NaviGiver(id)
+    local g = G.GiverOf(id)
+    local navi = ONE.modules and ONE.modules.nav
+    if not (g and g.mapID and navi and navi.PointTo) then
+        if ONE.Print then ONE:Print(T("Für diese Quest kennt Guild Trip keinen Questgeber-Ort.")) end
+        return false
+    end
+    return navi:PointTo(G.Title(id), g.mapID, g.x, g.y, {arrive = "accept"})
+end
+function G.TurnedIn(id) return G.TurnInStore()[id] == true end
 
 -- gebuendelt neu planen (Ereignisse kommen oft in Schauern)
 -- gemerkter Fahrplan dieser Figur (hoechstens G.FOLLOW_KEEP Sekunden alt): {orderKeys = …} oder nil
@@ -1121,7 +1213,14 @@ function G.TravelText(via)
         return icon .. " " .. T("%s benutzen", via.name or "?")
     end
     if via.kind == "hearth" then
-        return G.ICON.hearth .. " " .. (via.place and T("Ruhestein nach %s benutzen", via.place) or T("Ruhestein benutzen"))
+        local text = G.ICON.hearth .. " " .. (via.place and T("Ruhestein nach %s benutzen", via.place) or T("Ruhestein benutzen"))
+        -- danach weiter fliegen (Ruhestein + Flug, 29.11.2026)
+        local nx = via.next
+        if nx and nx.kind == "flight" and nx.to then
+            local S = Nav() and Nav().Travel and Nav().Travel.ShortName or function(n) return n end
+            text = text .. ", " .. T("dann fliegen nach %s", S(nx.to.name or "?"))
+        end
+        return text
     end
     if via.kind == "flight" then
         local S = Nav() and Nav().Travel and Nav().Travel.ShortName or function(n) return n end
@@ -1546,7 +1645,11 @@ function G:Initialize()
         "MERCHANT_CLOSED"}
     for _, e in ipairs(events) do pcall(f.RegisterEvent, f, e) end
     pcall(f.RegisterEvent, f, "PLAYER_REGEN_ENABLED")
-    f:SetScript("OnEvent", function(_, event, a)
+    f:SetScript("OnEvent", function(_, event, a, b)
+        if event == "QUEST_TURNED_IN" then G.RememberTurnIn(a) end
+        if event == "QUEST_REMOVED" then G.OnQuestRemoved(a) end
+        -- QUEST_ACCEPTED: alt (Index, Quest-ID), neu nur (Quest-ID)
+        if event == "QUEST_ACCEPTED" then G.OnQuestAccepted(type(b) == "number" and b or a) end
         if not G:Wants(event, a) then return end
         G:Later(event == "QUEST_LOG_UPDATE" and 2 or 1, G.IsFresh(event, a))
     end)

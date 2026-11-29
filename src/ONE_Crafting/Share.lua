@@ -5,6 +5,7 @@
 --   COFF                          Teilen ausgeschaltet -> Daten beim Empfaenger loeschen
 --   CREQ                          "Bitte schickt eure Rezepte"
 --   T|npc|art|wofuer|karte|x|y|ort    gefundener Lehrer (Weltwissen, kein Personenbezug)
+--   V|npc|karte|x|y|stand|name|item:vorrat,...   Haendler mit Rezepten (vorrat -1 = unbegrenzt), 29.11.2026
 local _, crafting = ...
 local ONE = _G.ProjectONE
 local Share = {prefix = "ONECRF1", queue = {}, chunk = 230, replyGap = 60}
@@ -76,6 +77,15 @@ function Share:SendAll()
             self:SendTrainer(e)
         end
     end
+    -- eigene Haendler-Funde (Rezepte) der letzten 30 Tage, hoechstens 30
+    n = 0
+    local vendors = crafting.Recipes:Store().vendors
+    for npc, v in pairs(type(vendors) == "table" and vendors or {}) do
+        if n < 30 and type(v) == "table" and not v.by and (now - (tonumber(v.seen) or 0)) < 30 * 24 * 3600 then
+            n = n + 1
+            self:SendVendor(npc, v)
+        end
+    end
     return true
 end
 
@@ -110,6 +120,15 @@ function Share:Receive(prefix, msg, channel, sender)
                 y = tonumber(p[7]), area = p[8], seen = R.Now(), by = sender,
                 teaches = teaches or (old and old.teaches), weapons = weapons or (old and old.weapons)}
         end
+    elseif p[1] == "V" and tonumber(p[2]) and crafting.Finder then
+        local items, n = {}, 0
+        for item, avail in (p[8] or ""):gmatch("(%d+):(%-?%d+)") do
+            if n < 40 then items[tonumber(item)] = tonumber(avail) n = n + 1 end
+        end
+        if n > 0 then
+            crafting.Finder:SetGuildVendor(tonumber(p[2]), {map = tonumber(p[3]), x = tonumber(p[4]), y = tonumber(p[5]),
+                seen = math.min(tonumber(p[6]) or R.Now(), R.Now()), name = p[7] ~= "" and p[7] or nil, items = items}, sender)
+        end
     elseif p[1] == "CREQ" then
         local now = type(GetTime) == "function" and GetTime() or 0
         if self:IsSharing() and now - (self.lastReply or -999) > self.replyGap then
@@ -119,6 +138,19 @@ function Share:Receive(prefix, msg, channel, sender)
         end
     end
     if self.onChange then self.onChange() end
+end
+
+-- Haendler mit Rezepten (Weltwissen): nur mit "Rezepte teilen"
+function Share:SendVendor(npc, v)
+    if not (npc and type(v) == "table" and self:IsSharing()) then return false end
+    local parts = {}
+    for item, avail in pairs(v.items or {}) do
+        if #parts < 12 then parts[#parts + 1] = item .. ":" .. (tonumber(avail) or -1) end
+    end
+    if #parts == 0 then return false end
+    table.sort(parts)
+    return self:Send(table.concat({"V", npc, v.map or "", v.x or "", v.y or "", v.seen or 0, Clean(v.name),
+        table.concat(parts, ",")}, "|"))
 end
 
 -- Lehrer-Funde verraten, wo man gerade war: nur mit Berufe-Freigabe (eigenes Haekchen).

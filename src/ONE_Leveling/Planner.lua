@@ -139,8 +139,22 @@ P.TRAIN_BEHIND = 4       -- so viele Stufen Rueckstand: dann auch weit
 P.FP_MIN = .5
 P.FP_NEAR = 1.5          -- nur zu Fuss so nah, ca. 500 yd (nicht ins hoehere Nachbargebiet, kein Flug/Ruhestein dorthin)
 -- Ruhestein benutzen (25 s), wenn es mindestens so viel spart; danach 60 min Abklingzeit
+-- Umweg zwischen zwei Gebieten aus dem Wegenetz, vorab berechnet (ZoneDetour.lua, scripts/bake_zone_detour.lua;
+-- Nutzer 29.11.2026: Brachland -> Donnerfels als Luftlinie x 1,3 viel zu kurz). Im Spiel nur nachschlagen.
+-- Hauptstaedte zaehlen als ihr Gebiet.
+P.CITY_ZONE = {[1456] = 1412, [1454] = 1411, [1458] = 1420, [1453] = 1429, [1455] = 1426, [1457] = 1438}
+function P.Factor(a, b)
+    local za, zb = a[4], b[4]
+    if za and zb and za ~= zb then
+        za, zb = P.CITY_ZONE[za] or za, P.CITY_ZONE[zb] or zb
+        local t = za ~= zb and lev.ZONE_DETOUR and lev.ZONE_DETOUR[za]
+        local r = t and t[zb]
+        if r and r > P.DETOUR then return r end
+    end
+    return P.DETOUR
+end
 P.HS_MIN = .5
-P.HS_SAVE = 3
+P.HS_SAVE = 2       -- Ruhestein lohnt ab 2 min Ersparnis (Nachstellung 29.11.: 3 -> +5.500, 2 -> +12.000, 1,5 -> +1.600 EP/h gesamt) (Wirken+Laden steckt schon in HS_MIN; Laufen wird eher unterschaetzt – Gebirge, Spieltest 29.11.2026)
 P.HS_CD = 60
 -- Ruhestein setzen beim Gastwirt am Weg, wenn die naechsten Halte viel naeher liegen als der Heimatort
 P.BIND_PASS = 250
@@ -448,13 +462,13 @@ function P.Travel(a, b, net)
     net = net or {}
     local speed = net.speed or 7
     if not (a and b) then return P.FAR_MIN end
-    local function Walk(x, y) return Dist(x, y) * P.DETOUR / speed / 60 end
+    local function Walk(x, y) return Dist(x, y) * P.Factor(x, y) / speed / 60 end
     if a[1] == b[1] then
         local walk = Walk(a, b)
         local fa, da = NearestOn(net.flights, a[1], a)
         local fb, db = NearestOn(net.flights, b[1], b)
         if fa and fb and fa ~= fb then
-            local fly = da * P.DETOUR / speed / 60 + Dist(fa, fb) * P.FLY_DETOUR / P.FLY_SPEED / 60 + P.FLY_EXTRA + db * P.DETOUR / speed / 60
+            local fly = Walk(a, fa) + Dist(fa, fb) * P.FLY_DETOUR / P.FLY_SPEED / 60 + P.FLY_EXTRA + Walk(fb, b)
             if fly < walk * .8 then return fly, {kind = "flight", from = fa, to = fb} end
         end
         return walk
@@ -623,7 +637,7 @@ function P:Plan(ctx)
     local function Minutes(a, b)
         if not (a and b) or a[1] ~= b[1] then return P.FAR_MIN end
         local d = math.sqrt((a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2)
-        return d * P.DETOUR / (ctx.speed or 7) / 60 + CityIn(a, b), d
+        return d * P.Factor(a, b) / (ctx.speed or 7) / 60 + CityIn(a, b), d
     end
     -- Reisezeit mit Flug/Schiff (gemerkt je Punktepaar)
     local net = {speed = ctx.speed or 7, flights = ctx.flights, departures = ctx.departures}
@@ -1097,11 +1111,15 @@ function P:Plan(ctx)
         local walk, via = Trip(from, w)
         local best = walk
         for _, p in ipairs(ports) do
-            if p.at and now >= p.at and p.w[1] == w[1] then
-                local m = P.HS_MIN + Minutes(p.w, w)
+            if p.at and now >= p.at then
+                -- ab dem Ankunftsort weiter wie sonst auch: laufen ODER fliegen/Schiff (Spieltest 29.11.2026: noerdliches
+                -- Brachland -> Donnerfels, Ruhestein Crossroads + Flug waere schneller gewesen; vorher nur Laufen ab dort,
+                -- und nur auf demselben Kontinent)
+                local after, then_ = Trip(p.w, w)
+                local m = P.HS_MIN + after
                 if m <= walk - P.HS_SAVE and m < best then
                     best, via = m, {kind = "hearth", port = p.port, name = p.name, spell = p.spell, place = p.place,
-                        bind = p.bind, save = walk - m, i = p.i}
+                        bind = p.bind, save = walk - m, i = p.i, next = then_}
                 end
             end
         end

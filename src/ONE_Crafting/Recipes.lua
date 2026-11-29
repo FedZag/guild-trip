@@ -67,7 +67,7 @@ function Recipes:Capture()
         end
     end
     self:Mine()[prof] = {skill = tonumber(base.skillLevel) or 0, max = tonumber(base.maxSkillLevel) or 0,
-        stamp = Now(), recipes = recipes}
+        stamp = Now(), recipes = recipes, line = tonumber(base.professionID)}
     return prof, count
 end
 

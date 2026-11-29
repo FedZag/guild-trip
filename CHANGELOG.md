@@ -4,7 +4,37 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
-## 0.9.0-alpha (gebaut 28.11.2026)
+## 0.9.1-alpha (gebaut 29.11.2026)
+
+```
+## 0.9.1-alpha
+
+**English**
+- Quest guide: hearthstone (or teleport) followed by a flight is now planned when it is faster – before, it only counted walking after the hearthstone.
+- Quest guide: walking between zones accounts for mountains and rivers (detours from the path network).
+- Quest guide: turned-in quests are never suggested again, even if Forever wrongly offers them again; fixes “No next step right now” caused by that.
+- Quest guide: new view “Abandoned” – abandoned quests with where to get them again, navi and search; search field for “Skipped” too.
+- Professions: “Missing” – recipes you don't have yet, with vendor, loot or chest as source and navi; hint when you pass a recipe.
+- Professions: click a name to see all recipes of that person; search finds names too.
+- Class guide: “next trainer” shows the right level again (ranks of a spell were merged).
+- Chat: lines WoW writes itself (auction house, /played, level up …) show in the Guild Trip chat too.
+- Quest box: quest text in the tooltip is more reliable.
+
+**Deutsch**
+- Quest-Führung: Ruhestein (oder Teleport) und danach Fliegen wird jetzt eingeplant, wenn es schneller ist – vorher rechnete sie nach dem Ruhestein nur mit Laufen.
+- Quest-Führung: Laufwege zwischen Gebieten berücksichtigen Gebirge und Flüsse (Umwege aus dem Wegenetz).
+- Quest-Führung: abgegebene Quests werden nie wieder vorgeschlagen, auch wenn Forever sie fälschlich erneut anbietet; „Gerade kein nächster Schritt“ deswegen behoben.
+- Quest-Führung: neue Ansicht „Abgebrochen“ – abgebrochene Quests mit Ort, wo du sie wieder bekommst, Navi und Suche; Suchfeld auch bei „Ausgelassen“.
+- Berufe: „Fehlt dir“ – Rezepte, die du noch nicht hast, mit Händler, Beute oder Truhe als Quelle und Navi; Hinweis, wenn du an einem Rezept vorbeikommst.
+- Berufe: Klick auf einen Namen zeigt alle Rezepte dieser Person; die Suche findet auch Namen.
+- Klassen-Ratgeber: „nächster Lehrer“ zeigt wieder die richtige Stufe (Ränge eines Zaubers fielen zusammen).
+- Chat: Zeilen, die WoW selbst schreibt (Auktionshaus, /played, Stufenaufstieg …), erscheinen auch im Guild-Trip-Chat.
+- Quest-Kasten: Questtext im Tooltip zuverlässiger.
+```
+
+---
+
+## 0.9.0-alpha (veröffentlicht 28.11.2026)
 
 ```
 ## 0.9.0-alpha

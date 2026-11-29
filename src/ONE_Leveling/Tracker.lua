@@ -1297,18 +1297,54 @@ end
 -- statt das Questlog zu oeffnen). Forever: GetQuestLogQuestText(index) liefert Beschreibung und Questziel ohne
 -- Auswahl im Questlog. Nur fuer angenommene Quests – vorher gibt WoW den Text nicht heraus.
 Tr.qtextCache = {}
+-- Spieltest 29.11.2026 ("questbeschreibungen im kasten beim drueberhovern nicht mehr angezeigt"): Questlog-Platz auch
+-- ueber C_QuestLog.GetInfo suchen, und liefert der Aufruf mit Platz nichts, wie pfQuest den Eintrag kurz auswaehlen,
+-- Text lesen, alte Auswahl zurueck.
+function Tr.LogIndex(id)
+    local QL = rawget(_G, "C_QuestLog")
+    if not QL then return nil end
+    if type(QL.GetLogIndexForQuestID) == "function" then
+        local ok, idx = pcall(QL.GetLogIndexForQuestID, id)
+        if ok and type(idx) == "number" and idx > 0 then return idx end
+    end
+    if type(QL.GetNumQuestLogEntries) == "function" and type(QL.GetInfo) == "function" then
+        local ok, n = pcall(QL.GetNumQuestLogEntries)
+        for i = 1, ok and type(n) == "number" and n or 0 do
+            local ok2, info = pcall(QL.GetInfo, i)
+            if ok2 and type(info) == "table" and info.questID == id and not info.isHeader then return i end
+        end
+    end
+    return nil
+end
+local function Clean(s) return type(s) == "string" and s:gsub("^%s+", ""):gsub("%s+$", "") or "" end
 function Tr.QuestText(id)
     if type(id) ~= "number" then return nil end
     local c = Tr.qtextCache[id]
     if c then return c[1], c[2] end
-    local QL, get = rawget(_G, "C_QuestLog"), rawget(_G, "GetQuestLogQuestText")
-    if not (QL and type(QL.GetLogIndexForQuestID) == "function" and type(get) == "function") then return nil end
-    local ok, idx = pcall(QL.GetLogIndexForQuestID, id)
-    if not ok or type(idx) ~= "number" or idx <= 0 then return nil end
-    local ok2, desc, obj = pcall(get, idx)
-    if not ok2 then return nil end
-    desc = type(desc) == "string" and desc:gsub("^%s+", ""):gsub("%s+$", "") or ""
-    obj = type(obj) == "string" and obj:gsub("^%s+", ""):gsub("%s+$", "") or ""
+    local get = rawget(_G, "GetQuestLogQuestText")
+    if type(get) ~= "function" then return nil end
+    local idx = Tr.LogIndex(id)
+    if not idx then return nil end
+    local ok, desc, obj = pcall(get, idx)
+    desc, obj = ok and Clean(desc) or "", ok and Clean(obj) or ""
+    if desc == "" and obj == "" then
+        -- Rueckfall: Eintrag auswaehlen, Text der Auswahl lesen, vorige Auswahl wiederherstellen
+        local QL = rawget(_G, "C_QuestLog")
+        local sel, getSel = rawget(_G, "SelectQuestLogEntry"), rawget(_G, "GetQuestLogSelection")
+        if QL and type(QL.SetSelectedQuest) == "function" and type(QL.GetSelectedQuest) == "function" then
+            local okOld, old = pcall(QL.GetSelectedQuest)
+            pcall(QL.SetSelectedQuest, id)
+            local ok2, d2, o2 = pcall(get)
+            if okOld and old then pcall(QL.SetSelectedQuest, old) end
+            if ok2 then desc, obj = Clean(d2), Clean(o2) end
+        elseif type(sel) == "function" then
+            local okOld, old = pcall(getSel or function() return 0 end)
+            pcall(sel, idx)
+            local ok2, d2, o2 = pcall(get)
+            pcall(sel, okOld and old or 0)
+            if ok2 then desc, obj = Clean(d2), Clean(o2) end
+        end
+    end
     if desc == "" and obj == "" then return nil end
     Tr.qtextCache[id] = {desc, obj}
     return desc, obj
@@ -1324,6 +1360,13 @@ function Tr.AddQuestText(tt, ids)
     local shown = 0
     for _, id in ipairs(ids or {}) do
         local desc, obj = Tr.QuestText(id)
+        -- noch nicht angenommen: WoW gibt den Text erst danach heraus – Hinweis statt nichts
+        if not desc and shown < 3 and not Tr.LogIndex(id) then
+            shown = shown + 1
+            tt:AddLine(" ")
+            if #ids > 1 then tt:AddLine(G.Title(id), 1, .82, 0) end
+            tt:AddLine(T("Questtext nach dem Annehmen"), .6, .6, .6)
+        end
         if desc and shown < 3 then
             shown = shown + 1
             tt:AddLine(" ")

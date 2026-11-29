@@ -139,7 +139,7 @@ fire(L.frame, "CHAT_MSG_GUILD", "GEHEIM", "Geheim-Testrealm", "", "", "", "", 0,
 assert(not d["Geheim-Testrealm"])
 issecretvalue = nil
 
--- 6) Berufe-Seite: Eintrag mit "hat verlinkt", Ansehen + Anfragen
+-- 6) Berufe-Seite: Eintrag mit "hat verlinkt", Anfragen
 local cat = R:Catalog()
 local wool, trade
 for _, e in ipairs(cat) do
@@ -165,9 +165,7 @@ for _, r in ipairs(made) do
     if r.kind == "Button" and r.shown and r.text == "Ansehen" and not view then view = r end
     if r.kind == "Button" and r.shown and r.text == "Anfragen" and not ask then ask = r end
 end
-assert(view and ask, "Ansehen + Anfragen")
-view.scripts.OnClick(view)
-assert(refs[1] and refs[1][1]:find("^trade:Player%-1%-") and refs[1][3] == "LeftButton", "Berufsfenster oeffnen")
+assert(ask and not view, "Anfragen ja, kein 'Ansehen' (Forever oeffnet fremde Berufsfenster nicht)")
 ask.scripts.OnClick(ask)
 assert(opened[#opened]:find("^/w ") and opened[#opened]:find("Schneiderei", 1, true) and not opened[#opened]:find("Rezept trade"))
 assert(#sent == 0, "nichts gesendet")

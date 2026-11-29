@@ -10,6 +10,17 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["0.9.1-alpha"] = {
+        "Quest-Führung: Ruhestein (oder Teleport) und danach Fliegen wird jetzt eingeplant, wenn es schneller ist – vorher rechnete sie nach dem Ruhestein nur mit Laufen",
+        "Quest-Führung: Laufwege zwischen Gebieten berücksichtigen Gebirge und Flüsse (Umwege aus dem Wegenetz)",
+        "Quest-Führung: abgegebene Quests werden nie wieder vorgeschlagen, auch wenn Forever sie fälschlich erneut anbietet; „Gerade kein nächster Schritt“ deswegen behoben",
+        "Quest-Führung: neue Ansicht „Abgebrochen“ – abgebrochene Quests mit Ort, wo du sie wieder bekommst, Navi und Suche; Suchfeld auch bei „Ausgelassen“",
+        "Berufe: „Fehlt dir“ – Rezepte, die du noch nicht hast, mit Händler, Beute oder Truhe als Quelle und Navi; Hinweis, wenn du an einem Rezept vorbeikommst",
+        "Berufe: Klick auf einen Namen zeigt alle Rezepte dieser Person; die Suche findet auch Namen",
+        "Klassen-Ratgeber: „nächster Lehrer“ zeigt wieder die richtige Stufe (Ränge eines Zaubers fielen zusammen)",
+        "Chat: Zeilen, die WoW selbst schreibt (Auktionshaus, /played, Stufenaufstieg …), erscheinen auch im Guild-Trip-Chat",
+        "Quest-Kasten: Questtext im Tooltip zuverlässiger",
+    },
     ["0.9.0-alpha"] = {
         "Kein Einfrieren mehr beim Annehmen und Abgeben von Quests: die Quest-Führung rechnet in kleinen Stücken über mehrere Bilder",
         "Navi: die Wegsuche rechnet ebenfalls in kleinen Stücken und ist deutlich schneller",

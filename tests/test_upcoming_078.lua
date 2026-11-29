@@ -37,4 +37,21 @@ c.TrainerSpellPack = {WARRIOR = {["Hinrichten|Rang 1"] = 24, ["Spott|"] = 10}}
 now, lvl, list = Tr:Upcoming({classFile = "WARRIOR", level = 20})
 assert(lvl == 24 and list[1].name == "Hinrichten" and list[1].rank == "Rang 1", "aus dem Startpaket")
 assert(Tr:Upcoming({classFile = "WARRIOR", level = 30}) == nil, "nichts mehr offen")
+-- Forever: Art statt Rang -> je Stufe ein eigener Eintrag (Raenge fallen nicht mehr zusammen)
+UnitName = function() return "Priesterin" end
+local store = ONE.db.classGuide and ONE.db.classGuide.classSpells
+Tr:Remember({
+    {name = "Heilen", rank = "unavailable", kind = "unavailable", level = 22},
+    {name = "Heilen", rank = "unavailable", kind = "unavailable", level = 28},
+    {name = "Heilen", rank = "unavailable", kind = "unavailable", level = 34},
+}, {classFile = "DRUID", level = 20}, {})
+local cs = ONE.db.classGuide.classSpells.DRUID
+assert(cs["Heilen|@22"] == 22 and cs["Heilen|@28"] == 28 and cs["Heilen|@34"] == 34, "jeder Rang mit eigener Stufe")
+UnitName = function() return "AndererDruide" end
+now, lvl, list = Tr:Upcoming({classFile = "DRUID", level = 20})
+assert(lvl == 22 and list[1].name == "Heilen" and not list[1].rank, "naechste Stufe 22, nicht 34")
+-- alte, zusammengefallene Schluessel werden nicht benutzt
+c.TrainerSpellPack = {SHAMAN = {["Blitz|unavailable"] = 56}}
+assert(Tr:Upcoming({classFile = "SHAMAN", level = 20}) == nil, "alte Form ignoriert")
+assert(Tr.ParseKey("Hinrichten|Rang 1@24") == "Hinrichten" and select(2, Tr.ParseKey("Hinrichten|Rang 1@24")) == "Rang 1")
 print("OK test_upcoming_078")

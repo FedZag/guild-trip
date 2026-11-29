@@ -31,7 +31,8 @@ function Page:Build(parent, W, H, getMode)
     local goal = Text(parent, "GameFontHighlightSmall", 4, 0, leftW, "soft")
     goal:Hide()
     local function Selected(item) return state.sel and item and state.sel.key == item.key end
-    local list = ONE.Kit:List(parent, {x = 0, y = -4, width = leftW, height = H - 4, rowHeight = 22,
+    local listCfg
+    listCfg = {x = 0, y = -4, width = leftW, height = H - 4, rowHeight = 22,
         columns = {
             {key = "text", title = "SCHRITT", width = leftW - 24 - 8 - 120, indent = 4},
             {key = "tags", title = "", width = 120, align = "RIGHT"},
@@ -59,7 +60,23 @@ function Page:Build(parent, W, H, getMode)
                 ONE.UI:Refresh()
             elseif not item.header then state.sel = item ONE.UI:Refresh() end
         end,
-    })
+    }
+    local list = ONE.Kit:List(parent, listCfg)
+    -- Ausgelassen / Abgebrochen: eigene Liste mit Suchfeld darueber (Nutzer 29.11.2026)
+    local slistCfg = {}
+    for k, v in pairs(listCfg) do slistCfg[k] = v end
+    slistCfg.y, slistCfg.height = -34, H - 34
+    local slist = ONE.Kit:List(parent, slistCfg)
+    local okSearch, search = pcall(CreateFrame, "EditBox", nil, parent, "SearchBoxTemplate")
+    if not okSearch or not search then search = CreateFrame("EditBox", nil, parent) end
+    search:SetSize(leftW - 8, 22)
+    search:SetPoint("TOPLEFT", parent, "TOPLEFT", 6, -6)
+    if search.SetAutoFocus then search:SetAutoFocus(false) end
+    if search.HookScript then search:HookScript("OnTextChanged", function() if ONE.UI then ONE.UI:Refresh() end end) end
+    local function Query()
+        local t = search.GetText and search:GetText()
+        return type(t) == "string" and t:lower() or ""
+    end
     -- Tagebuch: eigene Liste ueber die ganze Breite (es gibt keine Karte rechts)
     local jlist = ONE.Kit:List(parent, {x = 0, y = -4, width = W, height = H - 4, rowHeight = 22,
         columns = {{key = "text", title = "ERLEBT", width = W - 24 - 8, indent = 4}},
@@ -68,7 +85,7 @@ function Page:Build(parent, W, H, getMode)
             if item.header then cells.text:SetTextColor(1, .82, 0) else cells.text:SetTextColor(1, 1, 1) end
         end,
     })
-    Page.COL_TITLE = {guide = "SCHRITT", zones = "GEBIET", skipped = "AUSGELASSEN"}
+    Page.COL_TITLE = {guide = "SCHRITT", zones = "GEBIET", skipped = "AUSGELASSEN", abandoned = "ABGEBROCHEN"}
     local empty = Text(parent, "GameFontHighlight", 8, -70, leftW - 16, "soft")
     if empty.SetWordWrap then empty:SetWordWrap(true) end
 
@@ -91,9 +108,13 @@ function Page:Build(parent, W, H, getMode)
     local valueHead = Text(card, "GameFontNormal", 14, -214, rightW - 28, "accent", "Belohnung")
     local valueText = Text(card, "GameFontHighlightSmall", 14, -232, rightW - 28, "text")
     if valueText.SetWordWrap then valueText:SetWordWrap(true) end
-    local go = ONE.Widgets:NaviArrow(card, 22, "BOTTOMLEFT", 16, 16, function() if state.step then G:Navi(state.step) end end,
+    local go = ONE.Widgets:NaviArrow(card, 22, "BOTTOMLEFT", 16, 16, function()
+            if state.abandonedID then G.NaviGiver(state.abandonedID) elseif state.step then G:Navi(state.step) end
+        end,
         function() return T("Navi zum Schritt"), state.step and G:StepText(state.step, true) or "" end)
     local toggle = ONE.Widgets:Button(card, T("Nicht machen"), 120, 24, "BOTTOMLEFT", 50, 14, function()
+        -- abgebrochene Quest: aus der Liste nehmen
+        if state.abandonedID then G.AbandonStore()[state.abandonedID] = nil state.sel = nil ONE.UI:Refresh() return end
         if not state.qid then return end
         local o = G.plan and G.plan.info[state.qid]
         G:SetOverride(state.qid, (o and o.why) and "no" or "yes")
@@ -120,8 +141,22 @@ function Page:Build(parent, W, H, getMode)
         end
         if mode == "zones" then return G:ZoneItems(plan, state) end
         if mode == "skipped" then
+            local q = Query()
             for _, o in ipairs(plan.skipped) do
-                out[#out + 1] = {key = "s" .. o.id, qid = o.id, dim = true, text = G.Title(o.id) .. "  |cff9d9d9d" .. (lev.Planner.SkipText(o, plan, T) or "") .. "|r"}
+                local why = lev.Planner.SkipText(o, plan, T) or ""
+                local title = G.Title(o.id)
+                if q == "" or (title .. " " .. why):lower():find(q, 1, true) then
+                    out[#out + 1] = {key = "s" .. o.id, qid = o.id, dim = true, text = title .. "  |cff9d9d9d" .. why .. "|r"}
+                end
+            end
+            return out
+        end
+        if mode == "abandoned" then
+            for _, a in ipairs(G.AbandonedItems(Query())) do
+                local g = a.giver
+                out[#out + 1] = {key = "a" .. a.id, qid = a.id, abandoned = a,
+                    text = (a.level and ("[" .. a.level .. "] ") or "") .. a.title,
+                    tags = g and g.zone and ("|cff9d9d9d" .. g.zone .. "|r") or ""}
             end
             return out
         end
@@ -160,17 +195,23 @@ function Page:Build(parent, W, H, getMode)
         local journal = mode == "journal"
         -- Kit:List ist eine Tabelle; sichtbar/unsichtbar ist ihr Rahmen .box (Spieltest 19.11.2026: beide Listen
         -- lagen uebereinander)
-        if list.box and list.box.SetShown then list.box:SetShown(not journal) end
+        local searching = mode == "skipped" or mode == "abandoned"
+        if list.box and list.box.SetShown then list.box:SetShown(not journal and not searching) end
+        if slist.box and slist.box.SetShown then slist.box:SetShown(searching) end
+        search:SetShown(searching)
         if jlist.box and jlist.box.SetShown then jlist.box:SetShown(journal) end
         if list.headers and list.headers.text and list.headers.text.SetText then list.headers.text:SetText(T(Page.COL_TITLE[mode] or "")) end
+        if slist.headers and slist.headers.text and slist.headers.text.SetText then slist.headers.text:SetText(T(Page.COL_TITLE[mode] or "")) end
         if journal then
             jlist:SetItems(items) list:SetItems({}) card:Hide()
             if #items == 0 then empty:SetText(T("Noch nichts erlebt – gib eine Quest ab, dann geht dein Tagebuch los.")) empty:Show() else empty:Hide() end
             return
         end
-        list:SetItems(items)
+        if searching then slist:SetItems(items) list:SetItems({}) else list:SetItems(items) slist:SetItems({}) end
         if #items == 0 then
-            empty:SetText(mode == "skipped" and T("Nichts ausgelassen.") or mode == "zones" and T("Keine offenen Quests in deiner Nähe.") or mode == "journal" and T("Noch nichts erlebt – gib eine Quest ab, dann geht dein Tagebuch los.") or T("Gerade nichts zu tun – alle passenden Quests sind erledigt. Monster hauen oder ein Gebiet weiter."))
+            empty:SetText((searching and Query() ~= "") and T("Nichts gefunden. Anderen Suchbegriff probieren.")
+                or mode == "abandoned" and T("Keine abgebrochenen Quests. Brichst du eine Quest ab, steht sie hier – mit dem Ort, wo du sie wieder bekommst.")
+                or mode == "skipped" and T("Nichts ausgelassen.") or mode == "zones" and T("Keine offenen Quests in deiner Nähe.") or mode == "journal" and T("Noch nichts erlebt – gib eine Quest ab, dann geht dein Tagebuch los.") or T("Gerade nichts zu tun – alle passenden Quests sind erledigt. Monster hauen oder ein Gebiet weiter."))
             empty:Show()
         else empty:Hide() end
         -- Auswahl halten, sonst der aktuelle Schritt
@@ -182,6 +223,22 @@ function Page:Build(parent, W, H, getMode)
         state.sel, state.step, state.qid = pick, pick and pick.step, pick and pick.qid
         if not (pick and pick.qid) then card:Hide() return end
         card:Show()
+        if pick.abandoned then
+            local a, g = pick.abandoned, pick.abandoned.giver
+            title:SetText(a.title)
+            sub:SetText((a.level and T("Stufe %d", a.level) or "") .. (g and g.zone and ("  ·  " .. g.zone) or ""))
+            for _, r in ipairs(rows) do r[1]:SetText("") r[2]:SetText("") end
+            local when = (type(date) == "function" and a.t and a.t > 0) and date("%d.%m. %H:%M", a.t) or "?"
+            verdict:SetText(T("Abgebrochen am %s.", when) .. "\n" .. (g and (g.item
+                and T("Neu starten mit: %s", g.name) or T("Wieder annehmen bei: %s", g.name)) or T("Wo man sie wieder bekommt, ist unbekannt.")))
+            valueText:SetText(T("Pfeil: Navi dorthin. Hast du sie wieder angenommen, verschwindet sie aus der Liste."))
+            go:Enable()
+            state.abandonedID = a.id
+            toggle:SetText(T("Entfernen"))
+            group:Hide()
+            return
+        end
+        state.abandonedID = nil
         local lines, why, values, o = G:Why(pick.qid)
         title:SetText(G.Title(pick.qid))
         local e = o and o.e
@@ -200,10 +257,11 @@ function Page:Build(parent, W, H, getMode)
 end
 
 -- ===== Reiter "Leveln" =====
-Page.VIEWS = {{"guide", "Plan"}, {"zones", "Gebiete"}, {"skipped", "Ausgelassen"}, {"gear", "Ausrüstung"}, {"journal", "Tagebuch"}, {"log", "Questlog"}}
+Page.VIEWS = {{"guide", "Plan"}, {"zones", "Gebiete"}, {"skipped", "Ausgelassen"}, {"abandoned", "Abgebrochen"}, {"gear", "Ausrüstung"}, {"journal", "Tagebuch"}, {"log", "Questlog"}}
 Page.SUBTITLE = {
     guide = "Nur die Quests, die sich lohnen – Dungeon-, Klassen- und Vorquests immer.",
     skipped = "Was die Führung auslässt und warum.",
+    abandoned = "Abgebrochene Quests – und wo du sie wieder bekommst.",
     zones = "Alle Quests je Gebiet – nur zur Übersicht, der Plan bleibt die schnellste Route.",
     journal = "Deine Reise: Quests, Stufen, neue Gebiete und Dungeons – nur bei dir gespeichert.",
     log = "Deine Quests mit Fortschritt – „Navi“ zeigt die Richtung zum Ziel.",
@@ -405,11 +463,11 @@ function Page:BuildTab(panel)
     local buttons, right = {}, 0
     for k = #Page.VIEWS, 1, -1 do
         local d = Page.VIEWS[k]
-        local b = ONE.Widgets:Button(panel, T(d[2]), 96, 20, "TOPRIGHT", right, -4, function()
+        local b = ONE.Widgets:Button(panel, T(d[2]), 88, 20, "TOPRIGHT", right, -4, function()
             G:DB().view = d[1]
             ONE.UI:Refresh()
         end)
-        right = right - 100
+        right = right - 90
         buttons[d[1]] = b
     end
     -- Glas: Ansichten in der mittleren Spalte statt Knoepfe oben rechts
@@ -429,7 +487,7 @@ function Page:BuildTab(panel)
         return box
     end
     local guideBox = Box(-36)
-    local guide = self:Build(guideBox, W, H - 36, function() local m = Mode() return (m == "skipped" or m == "zones" or m == "journal") and m or "guide" end)
+    local guide = self:Build(guideBox, W, H - 36, function() local m = Mode() return (m == "skipped" or m == "zones" or m == "journal" or m == "abandoned") and m or "guide" end)
     local gearBox = Box(-36)
     local gear = self:BuildGear(gearBox, W, H - 36)
     local logBox = Box(0)
@@ -448,7 +506,7 @@ function Page:BuildTab(panel)
         if mode == "log" then if log then log() end
         elseif mode == "gear" then gear()
         else guide() end
-        local name = ({guide = "Plan", zones = "Gebiete", skipped = "Ausgelassen", journal = "Tagebuch", log = "Questlog", gear = "Ausrüstung"})[mode]
+        local name = ({guide = "Plan", zones = "Gebiete", skipped = "Ausgelassen", abandoned = "Abgebrochen", journal = "Tagebuch", log = "Questlog", gear = "Ausrüstung"})[mode]
         if mode == "gear" and ((UnitLevel and UnitLevel("player")) or 1) >= 60 then name = "Raid-Vorbereitung" end
         -- Kopfzeile: Seitenname steht schon links (Glas), daneben Stufe/Tempo/naechste Stufe
         local glass = ONE.Glass and ONE.Glass:Active()

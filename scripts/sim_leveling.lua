@@ -12,12 +12,14 @@ for _, f in ipairs({"ONE_QuestDB/Data", "ONE_QuestDB/Timed", "ONE_QuestDB/Names_
     assert(loadfile(root .. "/" .. f .. ".lua"))()
 end
 local lev = {}
-for _, f in ipairs({"Planner", "FlightMasters", "Inns", "Hubs"}) do
+for _, f in ipairs({"ZoneDetour", "Planner", "FlightMasters", "Inns", "Hubs"}) do
     -- SIM_PLANNER=<Datei>: einen anderen Planer nachstellen (z. B. den alten zum Vergleich)
     local file = f == "Planner" and os.getenv("SIM_PLANNER") or (root .. "/ONE_Leveling/" .. f .. ".lua")
     assert(loadfile(file))("ONE_Leveling", lev)
 end
 local P = lev.Planner
+-- SIM_NONET=1: Planer ohne Gebiets-Umwege (Vergleich vorher/nachher); die Nachstellung rechnet die Zeit immer mit dem Netz
+if os.getenv("SIM_NONET") then lev.ZONE_DETOUR = nil end
 -- SIM_SLICE=1 (28.11.2026): laengstes Stueck Rechnung zwischen zwei Slice()-Punkten (im Spiel ein Bild am Stueck)
 if os.getenv("SIM_SLICE") then
     local last, worst, where, prevAt = nil, 0, "?", nil
@@ -97,6 +99,28 @@ do
     assert(ok and navns.Travel and navns.Travel.departures, "Travel.lua laden")
 end
 
+-- Wegenetz (ONE_Routes) fuer echte Laufwege (Gebirge, Fluesse): die Nachstellung rechnet die Zeit IMMER damit
+-- (Wirklichkeit); SIM_NONET=1 nimmt es nur dem Planer weg (Vergleich vorher/nachher, 29.11.2026)
+local SIMR
+do
+    local rns = {}
+    local ok = pcall(function()
+        assert(loadfile(root .. "/ONE_Nav/Routes.lua"))("ONE_Nav", rns)
+        assert(loadfile(root .. "/ONE_Routes/Data.lua"))()
+    end)
+    SIMR = ok and rns.Routes or nil
+end
+local function NetWalkYd(a, b)
+    if not (SIMR and a and b and a[1] == b[1]) then return nil end
+    return SIMR:WalkDist(a[1], a[2], a[3], b[2], b[3])
+end
+-- Laufzeit (Minuten) wie in Wirklichkeit: Wegenetz, wenn es spuerbar laenger ist als Luftlinie x Umweg
+local function WalkMin(a, b)
+    local d = math.sqrt((a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2)
+    local nd = d >= 500 and NetWalkYd(a, b)
+    if nd and nd > d * 1.3 * 1.15 then return nd / 7 / 60 end
+    return d * 1.3 / 7 / 60
+end
 -- Kartenanteil -> Kontinent, Welt-X (Nord), Welt-Y (West) – wie C_Map.GetWorldPosFromMapPos
 local function World(m, x, y)
     local z = Z[m]
@@ -278,6 +302,7 @@ local function Run(sc)
                 return c
             end,
             flights = flights, departures = departures, fpSpots = fp,
+
             train = #spots > 0 and {now = now, next = nxt, spots = spots} or nil,
             home = home, hearthIn = math.max(0, hearthAt - t) * 60, inns = inns,
             workZone = workZone,
@@ -659,7 +684,7 @@ local function Run(sc)
                 desc = "Ruhestein/Port"
             elseif v.kind == "flight" then
                 stats.flights = stats.flights + 1
-                t = t + Dist(from, v.from) * P.DETOUR / 7 / 60 + Dist(v.from, v.to) * P.FLY_DETOUR / P.FLY_SPEED / 60 + P.FLY_EXTRA
+                t = t + WalkMin(from, v.from) + Dist(v.from, v.to) * P.FLY_DETOUR / P.FLY_SPEED / 60 + P.FLY_EXTRA
                 stats.walkYd = stats.walkYd + Dist(from, v.from)
                 local zm
                 for _, f in ipairs(lev.FLIGHTMASTERS) do if f[2] == v.to[1] and Dist({f[2], f[3], f[4]}, v.to) < 30 then zm = f[7] end end
@@ -706,7 +731,7 @@ local function Run(sc)
                     for _, a in ipairs(st.actions) do einzel.n = einzel.n + 1 if a.kind == "obj" then einzel.obj = true end end
                 end
                 stats.walkYd = stats.walkYd + d
-                t = t + d * P.DETOUR / 7 / 60
+                t = t + (tw[1] == from[1] and WalkMin(from, tw) or 0)
                 local m0 = me.mapID
                 MoveTo(tw, st.mapID)
                 -- Hauptstadt hinein/hinaus (Aufzuege, Ringe) wie im Planer
@@ -1219,7 +1244,7 @@ if os.getenv("SIM_DIAG") then
     local d = assert(loadfile(os.getenv("SIM_DIAG")))()
     local function Ids(text) local out = {} for v in (text or ""):gmatch("%S+") do out[#out + 1] = v end return out end
     local sc = {key = "diag", fac = d.faction, raceId = d.race, classId = d.class, level = d.level, xp = d.xp, map = d.map,
-        x = d.x, y = d.y, home = {d.map, d.x, d.y}, doneBelow = 0, doneList = {}, logDone = {}, log = {}, hubState = d.hubState}
+        x = d.x, y = d.y, home = d.home or {d.map, d.x, d.y}, doneBelow = 0, doneList = {}, logDone = {}, log = {}, hubState = d.hubState}
     for _, v in ipairs(Ids(d.done)) do sc.doneList[#sc.doneList + 1] = tonumber(v) end
     for _, v in ipairs(Ids(d.log)) do
         local id, fin = v:match("^(%d+)(:?f?e?r?t?i?g?)$")

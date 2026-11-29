@@ -12,6 +12,15 @@ classes.LootPack = {
             c4030 = {count = 2, kind = "rare", mapID = 1442, name = "Rachsüchtiges Urtum", x = 0.365, y = 0.7},
         },
     },
+    [1206] = {
+        ilvl = 25,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c4128 = {count = 1, kind = "normal", mapID = 1413, name = "Fleischreißerpirscher", x = 0.477, y = 0.782},
+        },
+    },
     [1210] = {
         ilvl = 20,
         minLevel = 0,
@@ -116,6 +125,13 @@ classes.LootPack = {
             },
         },
     },
+    [14185] = {
+        ilvl = 27,
+        minLevel = 22,
+        q = 2,
+        slot = "INVTYPE_WAIST",
+        sources = {c3472 = {count = 1, kind = "normal", mapID = 1413, name = "Washte Pawne", x = 0.472, y = 0.792}},
+    },
     [14195] = {
         ilvl = 29,
         minLevel = 24,
@@ -140,6 +156,15 @@ classes.LootPack = {
                 x = 0.618,
                 y = 0.538,
             },
+        },
+    },
+    [14568] = {
+        ilvl = 23,
+        minLevel = 18,
+        q = 2,
+        slot = "INVTYPE_FEET",
+        sources = {
+            c3376 = {count = 1, kind = "normal", mapID = 1413, name = "Soldat von Bael'dun", x = 0.485, y = 0.837},
         },
     },
     [14571] = {
@@ -339,6 +364,13 @@ classes.LootPack = {
             c1769 = {count = 1, kind = "normal", mapID = 1421, name = "Moonrage-Weißskalp", x = 0.52, y = 0.417},
         },
     },
+    [15972] = {
+        ilvl = 24,
+        minLevel = 19,
+        q = 2,
+        slot = "INVTYPE_HOLDABLE",
+        sources = {c3238 = {count = 1, kind = "normal", mapID = 1413, name = "Sturmechse", x = 0.483, y = 0.796}},
+    },
     [2073] = {
         ilvl = 15,
         minLevel = 10,
@@ -372,6 +404,7 @@ classes.LootPack = {
         sources = {
             c1956 = {count = 1, kind = "normal", mapID = 1421, name = "Alter Seekrabbler", x = 0.772, y = 0.212},
             c3633 = {count = 1, kind = "elite", mapID = 1414, name = "Deviattöter", x = 0.528, y = 0.548},
+            c4007 = {count = 1, kind = "normal", mapID = 1442, name = "Kluftmoosgiftspucker", x = 0.618, y = 0.641},
         },
     },
     [248703] = {
@@ -396,7 +429,10 @@ classes.LootPack = {
         minLevel = 0,
         q = 2,
         slot = "INVTYPE_NON_EQUIP_IGNORE",
-        sources = {o1619 = {count = 1, instance = "Höhlen des Wehklagens", kind = "object"}},
+        sources = {
+            o1619 = {count = 1, instance = "Höhlen des Wehklagens", kind = "object"},
+            o3727 = {count = 1, kind = "object", mapID = 1413, x = 0.452, y = 0.642},
+        },
     },
     [268415] = {
         ilvl = 5,
@@ -477,6 +513,15 @@ classes.LootPack = {
         slot = "INVTYPE_ROBE",
         sources = {c1955 = {count = 1, kind = "normal", mapID = 1421, name = "Seekrabbler", x = 0.781, y = 0.286}},
     },
+    [2985] = {
+        ilvl = 21,
+        minLevel = 16,
+        q = 2,
+        slot = "INVTYPE_CHEST",
+        sources = {
+            c2354 = {count = 1, kind = "normal", mapID = 1424, name = "Heimtückischer Graubär", x = 0.465, y = 0.385},
+        },
+    },
     [2988] = {
         ilvl = 19,
         minLevel = 14,
@@ -529,6 +574,15 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_2HWEAPON",
         sources = {c3840 = {count = 1, instance = "Höhlen des Wehklagens"}},
+    },
+    [3196] = {
+        ilvl = 18,
+        minLevel = 13,
+        q = 2,
+        slot = "INVTYPE_2HWEAPON",
+        sources = {
+            c4005 = {count = 1, kind = "normal", mapID = 1442, name = "Kluftmooskrabbler", x = 0.602, y = 0.761},
+        },
     },
     [3205] = {
         ilvl = 17,
@@ -762,6 +816,15 @@ classes.LootPack = {
             c1894 = {count = 1, kind = "elite", mapID = 1421, name = "Pyrewood-Wachposten", x = 0.447, y = 0.733},
         },
     },
+    [4576] = {
+        ilvl = 21,
+        minLevel = 16,
+        q = 2,
+        slot = "INVTYPE_RANGED",
+        sources = {
+            c2350 = {count = 1, kind = "normal", mapID = 1424, name = "Waldmooskrabbler", x = 0.594, y = 0.334},
+        },
+    },
     [4577] = {
         ilvl = 13,
         minLevel = 8,
@@ -890,6 +953,15 @@ classes.LootPack = {
             c1888 = {count = 1, kind = "normal", mapID = 1421, name = "Behüterin von Dalaran", x = 0.642, y = 0.604},
         },
     },
+    [6573] = {
+        ilvl = 23,
+        minLevel = 18,
+        q = 2,
+        slot = "INVTYPE_FEET",
+        sources = {
+            c2349 = {count = 1, kind = "normal", mapID = 1424, name = "Riesiger Mooskrabbler", x = 0.374, y = 0.511},
+        },
+    },
     [6578] = {
         ilvl = 23,
         minLevel = 18,
@@ -921,6 +993,13 @@ classes.LootPack = {
                 y = 0.574,
             },
         },
+    },
+    [7092] = {
+        ilvl = 29,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {c3239 = {count = 1, kind = "normal", mapID = 1413, name = "Donnerkopf", x = 0.455, y = 0.674}},
     },
     [774] = {
         ilvl = 7,

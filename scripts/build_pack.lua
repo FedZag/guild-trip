@@ -39,6 +39,15 @@ local entrances = dungeons.EntrancePack or {}
 
 local function Round(v) return math.floor(v * 1000 + .5) / 1000 end
 for key in pairs(pack.givers) do if type(key) == "string" and key:sub(1, 1) == "n" then pack.givers[key] = nil end end
+local function BadSpellKey(key)
+    if key:find("@%d+$") then return false end
+    local rank = key:match("|(.*)$")
+    return rank == "available" or rank == "unavailable" or rank == "used"
+end
+for cls, list in pairs(classSpells) do
+    for key in pairs(list) do if BadSpellKey(key) then list[key] = nil end end
+    if next(list) == nil then classSpells[cls] = nil end
+end
 local added = {merchants = 0, givers = 0, entrances = 0, trainers = 0, classSpells = 0, loot = 0}
 for i = 1, #arg do
     local db = Load(arg[i])
@@ -81,8 +90,11 @@ for i = 1, #arg do
     for cls, list in pairs(db.classGuide and db.classGuide.classSpells or {}) do
         classSpells[cls] = classSpells[cls] or {}
         for key, level in pairs(list) do
+          -- alte Schluessel "Name|available" (Raenge zusammengefallen, 28.11.2026) nicht ins Paket
+          if not BadSpellKey(key) then
             if not classSpells[cls][key] then added.classSpells = added.classSpells + 1 end
             classSpells[cls][key] = level
+          end
         end
     end
     -- Lehrer (ohne Finder-Namen); gelehrte Stufen werden zusammengefuehrt

@@ -26,7 +26,7 @@ Chat.Short = Short
 
 -- Arten von Nachrichten: Ereignisse, Farbe, wohin man schreibt
 Chat.KINDS = {
-    {key = "guild", label = "Gilde", events = {"CHAT_MSG_GUILD"}, send = "GUILD", color = {.25, 1, .25}},
+    {key = "guild", label = "Gilde", events = {"CHAT_MSG_GUILD", "CHAT_MSG_GUILD_DISCORD"}, send = "GUILD", color = {.25, 1, .25}},
     {key = "officer", label = "Offiziere", events = {"CHAT_MSG_OFFICER"}, send = "OFFICER", color = {.25, .75, .25}},
     {key = "group", label = "Gruppe", events = {"CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER", "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER",
         "CHAT_MSG_RAID_WARNING", "CHAT_MSG_INSTANCE_CHAT", "CHAT_MSG_INSTANCE_CHAT_LEADER"}, send = "GROUP", color = {.67, .67, 1}},
@@ -44,14 +44,16 @@ Chat.KINDS = {
         -- 22.11.2026 (Pruefung "alle WoW-Chatfunktionen"): Kanal-Meldungen, Erfolge, Schlachtfeld, Ignoriert, Gefiltert
         "CHAT_MSG_CHANNEL_NOTICE", "CHAT_MSG_CHANNEL_NOTICE_USER", "CHAT_MSG_ACHIEVEMENT", "CHAT_MSG_GUILD_ACHIEVEMENT",
         "CHAT_MSG_BG_SYSTEM_NEUTRAL", "CHAT_MSG_BG_SYSTEM_ALLIANCE", "CHAT_MSG_BG_SYSTEM_HORDE",
-        "CHAT_MSG_IGNORED", "CHAT_MSG_FILTERED", "CHAT_MSG_RESTRICTED"}, color = {1, 1, 0}},
+        "CHAT_MSG_IGNORED", "CHAT_MSG_FILTERED", "CHAT_MSG_RESTRICTED",
+        -- 29.11.2026 (Abgleich mit Blizzards ChatTypeGroup): Zielmarkierungen, Kampf-Infos, /chatlist
+        "CHAT_MSG_TARGETICONS", "CHAT_MSG_COMBAT_MISC_INFO", "CHAT_MSG_CHANNEL_LIST"}, color = {1, 1, 0}},
     -- NPCs (Questgeber, Bosse): fehlten, solange der WoW-Chat ersetzt ist
     {key = "npc", label = "NPC-Gespräche", events = {"CHAT_MSG_MONSTER_SAY", "CHAT_MSG_MONSTER_YELL", "CHAT_MSG_MONSTER_EMOTE",
         "CHAT_MSG_MONSTER_WHISPER", "CHAT_MSG_MONSTER_PARTY", "CHAT_MSG_RAID_BOSS_EMOTE", "CHAT_MSG_RAID_BOSS_WHISPER"}, color = {1, 1, .62}},
     -- Beute, Geld, Erfahrung, Ruf, Fertigkeiten: eigenes Gespraech (stumm), damit nichts verloren geht
     {key = "progress", label = "Beute & Fortschritt", events = {"CHAT_MSG_LOOT", "CHAT_MSG_MONEY", "CHAT_MSG_CURRENCY",
         "CHAT_MSG_COMBAT_XP_GAIN", "CHAT_MSG_COMBAT_FACTION_CHANGE", "CHAT_MSG_COMBAT_HONOR_GAIN", "CHAT_MSG_SKILL",
-        "CHAT_MSG_TRADESKILLS", "CHAT_MSG_OPENING", "CHAT_MSG_PET_INFO"}, color = {.55, .8, 1}},
+        "CHAT_MSG_TRADESKILLS", "CHAT_MSG_OPENING", "CHAT_MSG_PET_INFO", "CHAT_MSG_COLLECTED_APPEARANCE"}, color = {.55, .8, 1}},
 }
 -- Abwesend/Nicht stoeren: automatische Antwort gehoert ins Fluestergespraech (ohne Zaehler und Ton)
 Chat.autoReplyEvents = {CHAT_MSG_AFK = "Abwesend", CHAT_MSG_DND = "Nicht stören"}
@@ -652,6 +654,54 @@ function Chat.AddonFromStack(stack)
         end
     end
 end
+-- Woher kommt eine Zeile im WoW-Chat? "addon", Name | "blizzard" | nil (29.11.2026, Spieltest: "nachrichten vom
+-- auktionshaus kommen wohl nicht im GT-chat an"). WoW schreibt manches SELBST in seinen Chat, ohne CHAT_MSG-
+-- Ereignis: Auktionshaus, /played, Stufenaufstieg, Verbindung zum Chat-Server, /dump, Schlachtzug-Sperren …
+-- (Blizzard-Code ausserhalb von MessageEventHandler, auch SystemEventHandler). Chat-Ereignisse
+-- (MessageEventHandler) zeigt der Guild-Trip-Chat selbst; Guild Trip eigene Zeilen kommen ueber HookPrint.
+function Chat.LineSource(stack)
+    if type(stack) ~= "string" or Chat.IsSecret(stack) then return nil end
+    if stack:find("MessageEventHandler", 1, true) or stack:find("ConfigEventHandler", 1, true) then return nil end
+    local system = stack:find("SystemEventHandler", 1, true) ~= nil
+    if not system then
+        local addon = Chat.AddonFromStack(stack)
+        if addon then return "addon", addon end
+    end
+    local top, blizz = true, system
+    for line in stack:gmatch("[^\n]+") do
+        local folder = line:match("[Aa]dd[Oo]ns[/\\]([^/\\%]\"]+)[/\\]")
+        local hook = folder == "ONE_Chat" and line:find("Chat%.lua")
+        if not hook then top = false end
+        if folder and not (top and hook) then
+            local low = folder:lower()
+            if low:find("^one_") or low == "guildtrip" then return nil end
+            if low:find("^blizzard_") then blizz = true end
+        end
+    end
+    if blizz then return "blizzard" end
+    return nil
+end
+-- Gilden-Nachricht des Tages aus Blizzards Zeile erkennen (die kommt sonst doppelt: als MOTD und als Systemzeile)
+function Chat.MotdFromLine(text)
+    local t = type(GUILD_MOTD_TEMPLATE) == "string" and GUILD_MOTD_TEMPLATE
+    if not (t and type(text) == "string") then return nil end
+    local pat = "^" .. t:gsub("([%%%^%$%(%)%.%[%]%*%+%-%?])", "%%%1"):gsub("%%%%s", "(.+)") .. "$"
+    local plain = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    return plain:match(pat)
+end
+function Chat:AddBlizzardLine(text)
+    text = tostring(text or "")
+    if text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):find("^%s*$") then return nil end
+    local motd = Chat.MotdFromLine(text)
+    if motd then return self:AddMotd(motd) end
+    local now = (type(GetTime) == "function" and GetTime()) or 0
+    if self.lastAddonLine == text and now - (self.lastAddonTime or -10) < 1 then return nil end
+    self.lastAddonLine, self.lastAddonTime = text, now
+    local entry = {time = (type(time) == "function" and time()) or 0, kind = "system", event = "BLIZZARD",
+        text = text, author = ""}
+    self:Store(entry)
+    return entry
+end
 function Chat:AddAddonLine(addon, text)
     text = tostring(text or "")
     if text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):find("^%s*$") then return nil end
@@ -672,8 +722,9 @@ function Chat.OnBlizzardLine(_, text)
     if Chat.IsSecret(text) then return end
     local ok, stack = pcall(debugstack, 2, 20, 0)
     if not ok or Chat.IsSecret(stack) then return end
-    local addon = Chat.AddonFromStack(stack)
-    if addon then Call(Chat.AddAddonLine, Chat, addon, text) end
+    local source, addon = Chat.LineSource(stack)
+    if source == "addon" then Call(Chat.AddAddonLine, Chat, addon, text)
+    elseif source == "blizzard" then Call(Chat.AddBlizzardLine, Chat, text) end
 end
 function Chat.HookAddonLines()
     if Chat.addonHooked or type(hooksecurefunc) ~= "function" then return end

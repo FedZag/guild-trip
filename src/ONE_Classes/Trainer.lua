@@ -107,10 +107,28 @@ function Trainer:Remember(services, p, order)
         local cs = store.classSpells[p.classFile] or {}
         store.classSpells[p.classFile] = cs
         for _, s in ipairs(services) do
-            if (s.level or 0) > 0 and s.name then cs[s.name .. "|" .. (s.rank or "")] = s.level end
+            if (s.level or 0) > 0 and s.name then cs[Trainer.SpellKey(s.name, s.rank, s.level)] = s.level end
         end
     end
     return list
+end
+
+-- Schluessel je Rang: "Name|Rang@Stufe". Forever liefert an der Rang-Stelle die Art ("available"/"unavailable"),
+-- dann fielen alle Raenge eines Zaubers auf EINE Stufe zusammen (Priester: "naechster Lehrer Stufe 32" statt 22,
+-- 28.11.2026). Darum gehoert die Stufe in den Schluessel; die Art ist kein Rang.
+Trainer.KINDS = {available = true, unavailable = true, used = true}
+function Trainer.SpellKey(name, rank, level)
+    if type(rank) ~= "string" or Trainer.KINDS[rank] then rank = "" end
+    return name .. "|" .. rank .. "@" .. tostring(level or 0)
+end
+-- Schluessel lesen: name, rank (nil = keiner); alte Form "Name|available" ist unbrauchbar -> nil
+function Trainer.ParseKey(key)
+    local name, rank = key:match("^(.-)|(.-)@%d+$")
+    if not name then
+        name, rank = key:match("^(.-)|(.*)$")
+        if not name or Trainer.KINDS[rank] then return nil end
+    end
+    return name, rank ~= "" and rank or nil
 end
 
 -- Klassenweite Liste (eigene Lehrerbesuche + Startpaket): {name, rank, level}
@@ -122,8 +140,8 @@ function Trainer:ClassSpells(classFile)
     end
     local out = {}
     for key, level in pairs(merged) do
-        local name, rank = key:match("^(.-)|(.*)$")
-        if name then out[#out + 1] = {name = name, rank = rank ~= "" and rank or nil, level = level} end
+        local name, rank = Trainer.ParseKey(key)
+        if name then out[#out + 1] = {name = name, rank = rank, level = level} end
     end
     return out
 end

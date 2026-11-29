@@ -576,6 +576,76 @@ function Routes:Find(continent, fx, fy, tx, ty)
     return {points = clean, length = length, continent = continent, tx = tx, ty = ty, index = 2}
 end
 
+-- ===== Laufweg-Laengen fuer die Quest-Fuehrung (Nutzer 29.11.2026: "mach das mit dem Wegenetz fuer die Laufwege") =====
+-- Die Fuehrung schaetzt Laufzeit sonst als Luftlinie x 1,3 – ueber Gebirge (Brachland -> Donnerfels) viel zu kurz.
+-- Routes:Field rechnet EINMAL je Startpunkt die Wegelaenge zu allen Knoten des Kontinents (Dijkstra) und merkt sie
+-- sich (Raster 40 yd, hoechstens FIELD_KEEP Startpunkte); Routes:WalkDist liest daraus die Laenge bis zu einem Ziel.
+-- tick = Funktion, die zwischendurch aufgerufen wird (Quest-Fuehrung: in Haeppchen rechnen).
+Routes.FIELD_GRID, Routes.FIELD_KEEP = 40, 300
+Routes.fields, Routes.fieldCount = {}, 0
+-- Netz noch nicht entpackt: im Hintergrund entpacken (in Haeppchen), bis dahin nil (Schaetzung bleibt)
+function Routes:Preload(continent)
+    if self.cache[continent] ~= nil then return true end
+    if not (self.async and coroutine and rawget(_G, "C_Timer")) then return self:Net(continent) ~= nil end
+    self.preload = self.preload or {}
+    if self.preload[continent] then return false end
+    local job = {frames = 0, co = coroutine.create(function() return self:Net(continent) end)}
+    self.preload[continent] = job
+    local function Tick()
+        Routes.RunJob(job)
+        if job.finished then self.preload[continent] = nil else C_Timer.After(0, Tick) end
+    end
+    C_Timer.After(0, Tick)
+    return false
+end
+function Routes:Field(continent, x, y, tick)
+    local key = continent .. ":" .. floor(x / self.FIELD_GRID) .. ":" .. floor(y / self.FIELD_GRID)
+    local f = self.fields[key]
+    if f ~= nil then return f or nil end
+    if not self:Preload(continent) then return nil end
+    local net = self:Net(continent)
+    if not net then return nil end
+    local starts = self.Nearest(net, x, y, self.reach, self.candidates)
+    if #starts == 0 then self.fields[key] = false return nil end
+    local dist, heap = {}, {}
+    for _, st in ipairs(starts) do
+        local c = st[2] * self.offroad
+        if c < (dist[st[1]] or huge) then dist[st[1]] = c Push(heap, st[1], c) end
+    end
+    local pops = 0
+    while true do
+        local n, c = Pop(heap)
+        if not n then break end
+        pops = pops + 1
+        if tick and pops % 64 == 0 then tick() end
+        if c <= (dist[n] or huge) then
+            local adj = net.adj[n]
+            for k = 1, #adj, 3 do
+                local m, nc = adj[k], c + adj[k + 1]
+                if nc < (dist[m] or huge) then dist[m] = nc Push(heap, m, nc) end
+            end
+        end
+    end
+    if self.fieldCount >= self.FIELD_KEEP then self.fields, self.fieldCount = {}, 0 end
+    self.fields[key], self.fieldCount = dist, self.fieldCount + 1
+    return dist
+end
+-- Wegelaenge (Yards) von a nach b auf einem Kontinent, nil = unbekannt (kein Netz in der Naehe)
+function Routes:WalkDist(continent, ax, ay, bx, by, tick)
+    local field = self:Field(continent, ax, ay, tick)
+    if not field then return nil end
+    local net = self:Net(continent)
+    local best
+    for _, g in ipairs(self.Nearest(net, bx, by, self.reach, self.candidates)) do
+        local d = field[g[1]]
+        if d then
+            d = d + g[2] * self.offroad
+            if not best or d < best then best = d end
+        end
+    end
+    return best
+end
+
 -- ===== Folgen =====
 local function SegmentDistance(px, py, a, b)
     local vx, vy = b.x - a.x, b.y - a.y
@@ -626,6 +696,7 @@ local function Run(job)
     if not ok then job.finished, job.why = true, "error" return end
     if coroutine.status(job.co) == "dead" then job.finished, job.route, job.why = true, r, why end
 end
+Routes.RunJob = Run
 function Routes:FindStep(holder, kind, continent, px, py, tx, ty)
     if not (self.async and coroutine) then
         local r, why = self:Find(continent, px, py, tx, ty)

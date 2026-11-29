@@ -193,10 +193,10 @@ assert(pointed and pointed[2] == 1436)
 local mode = "guide"
 local refresh = lev.Page:Build(Stub(), 726, 437, function() return mode end)
 refresh()
-local items = lists[#lists - 1].items -- letzte Liste = Tagebuch
+local items = lists[#lists - 2].items -- Plan, Such-Liste (Ausgelassen/Abgebrochen), Tagebuch
 assert(items[1].header and items[2].step and items[2].current, "Gebiet als Kopf, dann aktueller Schritt")
 -- nur EINE Liste sichtbar (Spieltest 19.11.2026: Plan und Tagebuch lagen uebereinander)
-local planList, journalList = lists[#lists - 1], lists[#lists]
+local planList, searchList, journalList = lists[#lists - 2], lists[#lists - 1], lists[#lists]
 assert(planList.box.shown and not journalList.box.shown, "Plan: Tagebuch-Liste versteckt")
 mode = "journal" refresh()
 assert(not planList.box.shown and journalList.box.shown, "Tagebuch: Plan-Liste versteckt")
@@ -207,8 +207,18 @@ assert(#rows >= 2 and verdict:find("Todesminen"), verdict)
 -- Ausgelassen-Ansicht hat Gruende
 mode = "skipped"
 refresh()
-items = lists[#lists - 1].items
+items = searchList.items
 assert(#items > 0 and items[1].text:find("|cff9d9d9d"))
+assert(searchList.box.shown and not planList.box.shown, "Ausgelassen: Liste mit Suchfeld")
+-- Abgebrochen: gemerkte Quest mit Ort, Suche filtert
+G.AbandonStore()[166] = {t = 100}
+mode = "abandoned" refresh()
+items = searchList.items
+assert(#items == 1 and items[1].qid == 166 and items[1].abandoned, "abgebrochene Quest in der Liste")
+G.OnQuestAccepted(166)
+refresh()
+assert(#searchList.items == 0, "wieder angenommen: weg")
+mode = "guide" refresh()
 -- Abwaehlen / Tempo
 local xpQuest
 for id, why in pairs(G.plan.chosen) do if why == "xp" then xpQuest = id break end end
@@ -225,8 +235,8 @@ ONE.ns.nav.Quests = {Build = function(_, panel, embedded) logBuilt = embedded re
 ONE.UI.SetContext = function(_, id, text) ctx = {id, text} end
 local tab = lev.Page:BuildTab(Stub())
 assert(logBuilt == true, "Questlog ohne eigene Kopfzeile eingebettet")
-assert(#lev.Page.VIEWS == 6 and lev.Page.VIEWS[2][1] == "zones" and lev.Page.VIEWS[4][1] == "gear" and lev.Page.VIEWS[5][1] == "journal", "Plan | Gebiete | Ausgelassen | Ausrüstung | Tagebuch | Questlog")
-for _, v in ipairs({"guide", "zones", "skipped", "gear", "journal", "log"}) do
+assert(#lev.Page.VIEWS == 7 and lev.Page.VIEWS[2][1] == "zones" and lev.Page.VIEWS[4][1] == "abandoned" and lev.Page.VIEWS[5][1] == "gear" and lev.Page.VIEWS[6][1] == "journal", "Plan | Gebiete | Ausgelassen | Abgebrochen | Ausrüstung | Tagebuch | Questlog")
+for _, v in ipairs({"guide", "zones", "skipped", "abandoned", "gear", "journal", "log"}) do
     G:DB().view = v
     tab()
     assert(ctx[1] == "leveling", v)

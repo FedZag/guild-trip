@@ -445,6 +445,7 @@ EN["Elite-Quest: allein schwer. Klick schiebt sie ans Ende der Runde; wird sie d
 EN["%s fällt aus dem Plan (wieder keine Gruppe)."] = "%s leaves the plan (no group again)."
 EN["%s kommt ans Ende der Runde."] = "%s moves to the end of the round."
 -- Questtext im Tooltip (25.11.2026)
+EN["Questtext nach dem Annehmen"] = "Quest text after accepting"
 EN["Questziel"] = "Quest objective"
 EN["Beschreibung"] = "Description"
 -- Stuetzpunkt-Fuehrung (26.11.2026)
@@ -467,3 +468,16 @@ EN["Hier gibt es gerade nichts bis %d Stufen über dir – ausnahmsweise bis %d 
 EN["belegt durch deinen Zweihänder"] = "taken by your two-hander"
 EN["Auktionshaus ca. %s"] = "Auction house about %s"
 EN["%s: gerade im Auktionshaus, ca. %s."] = "%s: on the auction house right now, about %s."
+-- Abgebrochene Quests (29.11.2026)
+EN["Abgebrochen"] = EN["Abgebrochen"] or "Abandoned"
+EN["ABGEBROCHEN"] = "ABANDONED"
+EN["Abgebrochene Quests – und wo du sie wieder bekommst."] = "Abandoned quests – and where to get them again."
+EN["Keine abgebrochenen Quests. Brichst du eine Quest ab, steht sie hier – mit dem Ort, wo du sie wieder bekommst."] = "No abandoned quests. When you abandon a quest it shows up here – with where to get it again."
+EN["Abgebrochen am %s."] = "Abandoned on %s."
+EN["Neu starten mit: %s"] = "Start again with: %s"
+EN["Wieder annehmen bei: %s"] = "Pick up again from: %s"
+EN["Wo man sie wieder bekommt, ist unbekannt."] = "Unknown where to get it again."
+EN["Pfeil: Navi dorthin. Hast du sie wieder angenommen, verschwindet sie aus der Liste."] = "Arrow: navi there. Once you pick it up again it disappears from the list."
+EN["Entfernen"] = EN["Entfernen"] or "Remove"
+EN["Nichts gefunden. Anderen Suchbegriff probieren."] = EN["Nichts gefunden. Anderen Suchbegriff probieren."] or "Nothing found. Try another search."
+EN["dann fliegen nach %s"] = "then fly to %s"
