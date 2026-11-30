@@ -233,8 +233,8 @@ function G:BuildSlider(row, w, s)
     local ui = ONE.UI
     local cvar = s[1]
     local sw = math.min(w - 110, 300)
-    ui.OptionLabel(row, T(s[2]), "GameFontHighlight", 4, -2, sw - 60, "text")
-    local value = ui.OptionLabel(row, "", "GameFontHighlight", sw - 56, -2, 60, "text")
+    ui.OptionLabel(row, T(s[2]), "GTFont_GameFontHighlight", 4, -2, sw - 60, "text")
+    local value = ui.OptionLabel(row, "", "GTFont_GameFontHighlight", sw - 56, -2, 60, "text")
     if value.SetJustifyH then value:SetJustifyH("RIGHT") end
     local slider = ui.OptionSlider(row, 4, -22, sw)
     slider:SetMinMaxValues(s[4], s[5])

@@ -54,8 +54,8 @@ ONE.Themes={
 assert(loadfile(root..'/src/ONE_Core/Widgets.lua'))('ONE_Core',ONE)
 local parent=Element('Frame')
 local title,desc=ONE.Widgets:PageHeader(parent,'Titel','Beschreibung',726)
-assert(title.font=='GameFontNormalLarge' and title.point[5]==-4)
-assert(desc.font=='GameFontHighlightSmall' and desc.point[5]==-35)
+assert(title.font=='GTFont_GameFontNormalLarge' and title.point[5]==-4)
+assert(desc.font=='GTFont_GameFontHighlightSmall' and desc.point[5]==-35)
 assert(title.w==desc.w and title.w==726)
 local empty=ONE.Widgets:EmptyState(parent,
  {x=24,y=-152,width=678,height=114,parentWidth=726,parentHeight=437},

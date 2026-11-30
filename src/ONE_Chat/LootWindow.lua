@@ -200,7 +200,7 @@ function Loot:Build()
     bg:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -4)
     bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, 4)
     bg:SetColorTexture(.04, .05, .07, .94)
-    local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local title = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormal")
     title:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -10)
     title:SetText(T("Beute"))
     if ONE.Themes and ONE.Themes.RegisterText then ONE.Themes:RegisterText(title, "accent") end
@@ -212,7 +212,7 @@ function Loot:Build()
         box:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 38)
         if box.SetFrameLevel and f.GetFrameLevel then box:SetFrameLevel(f:GetFrameLevel()) end
         if ONE.Themes and ONE.Themes.RegisterPanel then ONE.Themes:RegisterPanel(box) end
-        local head = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        local head = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormal")
         head:SetPoint("TOPLEFT", box, "TOPLEFT", 10, -10)
         head:SetText(T("Diese Sitzung"))
         self.head = head
@@ -234,7 +234,7 @@ function Loot:Build()
     end)
     self.quality = q
     local clear = ONE.Widgets:Button(f, T("Leeren"), 70, 22, "BOTTOMRIGHT", -12, 10, function() Loot.entries = {} Loot:Render() end)
-    self.count = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    self.count = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
     self.count:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 14, 15)
     if ONE.Themes and ONE.Themes.RegisterText then ONE.Themes:RegisterText(self.count, "soft") end
     local log = CreateFrame("ScrollingMessageFrame", "GuildTripLootLog", f)
@@ -244,7 +244,7 @@ function Loot:Build()
     log:SetMaxLines(Loot.max)
     log:SetJustifyH("LEFT")
     if log.SetSpacing then log:SetSpacing(3) end
-    if log.SetFontObject then log:SetFontObject(ChatFontNormal or GameFontHighlight) end
+    if log.SetFontObject then log:SetFontObject(GTFont_ChatFontNormal or GTFont_GameFontHighlight) end
     log:SetHyperlinksEnabled(true)
     log:EnableMouseWheel(true)
     log:SetScript("OnMouseWheel", function(frame, delta) if delta > 0 then frame:ScrollUp() else frame:ScrollDown() end end)
@@ -284,7 +284,7 @@ function Loot:Build()
     if ONE.WindowLook and ONE.WindowLook.Attach then
         ONE.WindowLook:Attach(f, gear, {def = Loot.LOOK, frameClick = true, title = "Beutefenster"})
     end
-    self.empty = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    self.empty = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlight")
     self.empty:SetPoint("CENTER", log, "CENTER", 0, 0)
     self.empty:SetText(T("Noch keine Beute in dieser Sitzung."))
     if ONE.Themes and ONE.Themes.RegisterText then ONE.Themes:RegisterText(self.empty, "soft") end

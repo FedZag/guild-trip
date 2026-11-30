@@ -7,7 +7,7 @@ local Widgets = {}
 ONE.Widgets = Widgets
 
 local function CreateLabel(button, text, alignment, leftInset, rightInset)
-    local label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local label = button:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
     label:SetPoint("LEFT", button, "LEFT", leftInset, 0)
     label:SetPoint("RIGHT", button, "RIGHT", -rightInset, 0)
     label:SetJustifyH(alignment)
@@ -69,8 +69,8 @@ function Widgets:PageHeader(parent, title, subtitle, width, keepTop)
         if ONE.Themes and ONE.Themes.RegisterText then ONE.Themes:RegisterText(label,role) end
         return label
     end
-    local heading=Line(title,"GameFontNormalLarge",rect.titleY,"text")
-    local description=Line(subtitle,"GameFontHighlightSmall",rect.subtitleY,"soft")
+    local heading=Line(title,"GTFont_GameFontNormalLarge",rect.titleY,"text")
+    local description=Line(subtitle,"GTFont_GameFontHighlightSmall",rect.subtitleY,"soft")
     -- Blizzard-Aussehen mit Symbolleiste (0.6.8): Seitenname steht in der Kopfzeile,
     -- eigener Titel entfaellt, Seite rueckt nach oben
     -- keepTop: Seite hat neben dem Titel eigene Bedienelemente oben -> nicht hochruecken
@@ -107,8 +107,8 @@ function Widgets:EmptyState(parent, region, title, description)
         if ONE.Themes and ONE.Themes.RegisterText then ONE.Themes:RegisterText(label,role) end
         return label
     end
-    local titleLabel=Line(title,"GameFontNormalLarge",-29,"text")
-    local detailLabel=Line(description,"GameFontHighlightSmall",-66,"soft")
+    local titleLabel=Line(title,"GTFont_GameFontNormalLarge",-29,"text")
+    local detailLabel=Line(description,"GTFont_GameFontHighlightSmall",-66,"soft")
     function content:SetContent(newTitle,newDescription)
         titleLabel:SetText(ONE.T and ONE.T(newTitle) or newTitle)
         detailLabel:SetText(ONE.T and ONE.T(newDescription) or newDescription)

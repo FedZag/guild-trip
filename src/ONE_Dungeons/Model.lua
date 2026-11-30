@@ -122,35 +122,90 @@ function Model:Visible(quest)
     return true
 end
 
--- Vorquests ohne Folgequests. Die Dungeon-Questdaten zaehlen bei manchen Ketten die ganze Kette als
--- "Vorquests", auch die Schritte NACH der Dungeonquest (Nutzer 26.11.2026: "Verborgene Feinde" 5728 im
--- Flammenschlund zeigte "Vorquests 2/4" – 5729/5730 sind die Abgaben danach). Die echte Reihenfolge steht
--- in der Questdatenbank (Folgequest e[12]); was dort hinter der Quest kommt, ist keine Vorquest.
-local prereqCache = setmetatable({}, {__mode = "k"})
-function Model:Prereqs(quest)
-    local list = quest.prereqs
-    if not list then return {} end
-    local cached = prereqCache[quest]
-    if cached then return cached end
+-- Vorquests aus der Questdatenbank (QuestieDB, ONE_QuestDB): ganze Kette rueckwaerts ueber
+-- e[9] (alle noetig) und e[5] (eine davon), aelteste zuerst (Nutzer 30.11.2026: "Zorn von Rath'mael"
+-- zeigte keine Vorquests, die Dungeon-Questdaten kannten die Kette nicht). Danach die Vorquests der
+-- Dungeon-Questdaten, die die Datenbank nicht kennt – aber nie Schritte, die NACH der Quest kommen
+-- (Nutzer 26.11.2026: 5729/5730 im Flammenschlund; 30.11.: "Endlose Qual" 97291/97292).
+-- Eintrag: {ids, name, giver, item = Startgegenstand}
+local function QDB()
     local db = rawget(_G, "GuildTripQuestDB")
-    local q = type(db) == "table" and type(db.q) == "table" and db.q
-    local after = {}
-    if q then
-        for _, id in ipairs(quest.ids or {}) do
-            local e, steps = q[id], 0
-            while type(e) == "table" and tonumber(e[12]) and e[12] > 0 and not after[e[12]] and steps < 30 do
-                after[e[12]] = true
-                e, steps = q[e[12]], steps + 1
-            end
+    return type(db) == "table" and type(db.q) == "table" and db or nil
+end
+
+local function DBTitle(db, id)
+    return (type(db.titles) == "table" and db.titles[id]) or ("Quest " .. id)
+end
+
+local function DBGiver(db, e)
+    local nr = type(e[6]) == "table" and e[6][1]
+    local names = type(db.names) == "table" and db.names
+    return nr and nr > 0 and names and names[nr] or nil
+end
+
+local function ChainBefore(db, id, out, seen, depth)
+    local e = db.q[id]
+    if type(e) ~= "table" or depth > 15 then return end
+    local function Add(ids)
+        local first = db.q[ids[1]]
+        ChainBefore(db, ids[1], out, seen, depth + 1)
+        out[#out + 1] = {ids = ids, name = DBTitle(db, ids[1]), giver = type(first) == "table" and DBGiver(db, first) or nil,
+            item = type(first) == "table" and tonumber(first[16]) or nil, db = true}
+    end
+    for _, p in ipairs(type(e[9]) == "table" and e[9] or {}) do
+        p = math.abs(p)
+        if not seen[p] then seen[p] = true Add({p}) end
+    end
+    if type(e[5]) == "table" then
+        local fresh = {}
+        for _, p in ipairs(e[5]) do
+            p = math.abs(p)
+            if not seen[p] then seen[p] = true fresh[#fresh + 1] = p end
+        end
+        if #fresh > 0 then Add(fresh) end
+    end
+end
+
+function Model:DBTitle(id)
+    local db = QDB()
+    return db and DBTitle(db, id) or ("Quest " .. id)
+end
+
+-- Schritte NACH der Quest (Folgequests e[12]): {id, …}
+function Model:FollowUps(quest)
+    local db, out, seen = QDB(), {}, {}
+    if not db then return out end
+    for _, id in ipairs(quest.ids or {}) do
+        local e, steps = db.q[id], 0
+        while type(e) == "table" and tonumber(e[12]) and e[12] > 0 and not seen[e[12]] and steps < 30 do
+            seen[e[12]] = true
+            out[#out + 1] = e[12]
+            e, steps = db.q[e[12]], steps + 1
         end
     end
-    local out = {}
-    for _, p in ipairs(list) do
-        local later = p.ids and #p.ids > 0
-        for _, id in ipairs(p.ids or {}) do if not after[id] then later = false end end
-        if not later then out[#out + 1] = p end
+    return out
+end
+
+local prereqCache = setmetatable({}, {__mode = "k"})
+function Model:Prereqs(quest)
+    local cached = prereqCache[quest]
+    if cached then return cached end
+    local db = QDB()
+    local out, seen, after = {}, {}, {}
+    for _, id in ipairs(quest.ids or {}) do seen[id] = true end
+    if db then
+        for _, id in ipairs(self:FollowUps(quest)) do after[id] = true end
+        for _, id in ipairs(quest.ids or {}) do ChainBefore(db, id, out, seen, 0) end
     end
-    if q then prereqCache[quest] = out end
+    for _, p in ipairs(quest.prereqs or {}) do
+        local skip = p.ids and #p.ids > 0
+        for _, id in ipairs(p.ids or {}) do if not (after[id] or seen[id]) then skip = false end end
+        if not skip then
+            out[#out + 1] = p
+            for _, id in ipairs(p.ids or {}) do seen[id] = true end
+        end
+    end
+    if db then prereqCache[quest] = out end
     return out
 end
 
@@ -240,6 +295,79 @@ function Model:Dungeons()
         end
     end
     return list
+end
+
+-- Dungeon-Fokus der Quest-Fuehrung (Nutzer 30.11.2026: "Ja, so bauen"): Vorquests und Dungeonquests eines Dungeons
+-- (nur sichtbare, noch nicht erledigte; Beute-Quests im Dungeon nicht). Vorquests als Gruppen {id, …} ("eine von").
+-- Rueckgabe {key, name, prereqs = {{id, …}, …}, quests = {{id, …}, …}} oder nil
+function Model:FocusIDs(key)
+    for _, d in ipairs(self:Dungeons()) do
+        if d.key == key then
+            local out, seen = {key = key, name = d.name, prereqs = {}, quests = {}}, {}
+            for _, q in ipairs(d.quests) do
+                if q.ids and not q.dungeonDrop and not self:IsDone(q.ids) then
+                    out.quests[#out.quests + 1] = q.ids
+                    for _, p in ipairs(self:Prereqs(q)) do
+                        if p.ids and not seen[p.ids[1]] then
+                            seen[p.ids[1]] = true
+                            out.prereqs[#out.prereqs + 1] = p.ids
+                        end
+                    end
+                end
+            end
+            return out
+        end
+    end
+    return nil
+end
+-- Ist die Quest eine Vorquest eines Dungeons (dessen Dungeonquest noch offen ist)? -> key, Name
+function Model:FocusOf(id)
+    if type(id) ~= "number" then return nil end
+    for _, d in ipairs(self:Dungeons()) do
+        for _, q in ipairs(d.quests) do
+            if q.ids and not q.dungeonDrop and not self:IsDone(q.ids) then
+                for _, p in ipairs(self:Prereqs(q)) do
+                    for _, pid in ipairs(p.ids or {}) do if pid == id then return d.key, d.name end end
+                end
+            end
+        end
+    end
+    return nil
+end
+
+-- Ort eines NPCs aus der Questdatenbank: Karte, x, y (0–1), Name
+local function NpcSpot(db, nr)
+    local n = type(db.n) == "table" and db.n[nr]
+    if type(n) ~= "table" or not (tonumber(n[2]) and tonumber(n[3])) then return nil end
+    local names = type(db.names) == "table" and db.names
+    return n[2], n[3] / 1000, n[4] / 1000, names and names[nr] or nil
+end
+
+-- Naechster offener Schritt fuer den Navi-Pfeil (Nutzer 30.11.2026: "ein Navi zu den Vorquests gibt es nicht"):
+-- erste nicht erledigte Vorquest -> ihr Questgeber (im Questlog: ihr Abgeber); beginnt sie mit Beute
+-- -> der Dungeon selbst. Alles erledigt -> nil (dann gilt der Questgeber der Dungeonquest).
+-- Rueckgabe {prereq = Eintrag, title, npc, map, x, y, turnIn = bool, dungeon = bool}
+function Model:NextStep(quest)
+    local db = QDB()
+    for _, p in ipairs(self:Prereqs(quest)) do
+        if p.ids and not self:IsDone(p.ids) then
+            local step = {prereq = p, title = self:Title({ids = p.ids, name = p.name})}
+            local e = db and db.q[p.ids[1]]
+            if self:InLog(p.ids) then
+                step.turnIn = true
+                local nr = type(e) == "table" and type(e[7]) == "table" and e[7][1]
+                if nr and nr > 0 then step.map, step.x, step.y, step.npc = NpcSpot(db, nr) end
+            elseif p.item then
+                step.dungeon = true
+            else
+                local nr = type(e) == "table" and type(e[6]) == "table" and e[6][1]
+                if nr and nr > 0 then step.map, step.x, step.y, step.npc = NpcSpot(db, nr) end
+                step.npc = step.npc or p.giver
+            end
+            return step
+        end
+    end
+    return nil
 end
 
 function Model:MapFor(quest)

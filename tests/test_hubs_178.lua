@@ -196,6 +196,21 @@ r = H.Decide(Ctx(10, 1411, .1, .1, Only({204, 101}), {[204] = "done"}), {zone = 
 assert(r.waiting[204] == "turnin", "Abgabe woanders: Grund turnin (" .. tostring(r.waiting[204]) .. ")")
 quests[204] = nil
 
+-- 7d) von dir abgewaehlt (override "no", Rechtsklick im Kasten): nie Arbeit, die Runde geht mit dem Rest weiter
+-- (Spieltest 30.11.2026: Quest 1090 abgewaehlt, Geber hinter einer Hoehle voller Gegner -> Kasten leer)
+do
+    local c = Ctx(10, 1411, .1, .1)
+    c.override = {[101] = "no"}
+    r = H.Decide(c, {zone = 1411})
+    assert(not Rank(r, "accept:101") and not Rank(r, "obj:101") and not Rank(r, "turnin:101"), "abgewaehlt: nicht in der Runde")
+    assert(Rank(r, "accept:102") and Rank(r, "obj:102"), "abgewaehlt: der Rest der Runde bleibt")
+    -- auch im Log abgewaehlt: haelt das Gebiet nicht fest
+    c = Ctx(10, 1411, .1, .1, Only({101, 201, 202, 203}), {[101] = "open"})
+    c.override = {[101] = "no"}
+    r = H.Decide(c, {zone = 1411})
+    assert(r.zone == 1413 and not Rank(r, "obj:101"), "abgewaehlte Quest im Log: weiter ins naechste Gebiet")
+end
+
 -- 8) wartende Quests: zu hoch im Log = "high" (kein "Nicht im Plan")
 r = H.Decide(Ctx(10, 1411, .1, .1, nil, {[103] = "open"}), {zone = 1411})
 assert(r.waiting[103] == "high", "zu hoch im Log wartet")

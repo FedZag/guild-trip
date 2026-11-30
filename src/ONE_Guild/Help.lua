@@ -149,10 +149,10 @@ function Help:Frame()
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(f)
     if bg.SetColorTexture then bg:SetColorTexture(.25, 0, 0, .85) end
-    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.title = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormal")
     f.title:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -8)
     f.title:SetText(T("Hilferuf aus der Gilde"))
-    f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.text = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
     f.text:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -28)
     f.text:SetWidth(300)
     if f.text.SetJustifyH then f.text:SetJustifyH("LEFT") end

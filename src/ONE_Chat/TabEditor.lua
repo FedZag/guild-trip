@@ -21,11 +21,11 @@ function UI:EditTab(tab)
         bg:SetPoint("TOPLEFT", d, "TOPLEFT", 4, -4)
         bg:SetPoint("BOTTOMRIGHT", d, "BOTTOMRIGHT", -4, 4)
         bg:SetColorTexture(.04, .05, .07, .96)
-        local title = d:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        local title = d:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormal")
         title:SetPoint("TOPLEFT", d, "TOPLEFT", 16, -12)
         d.title = title
         ONE.Widgets:CloseButton(d, "TOPRIGHT", -4, -4, function() d:Hide() end)
-        local nameLabel = d:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local nameLabel = d:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
         nameLabel:SetPoint("TOPLEFT", d, "TOPLEFT", 16, -42)
         nameLabel:SetText(T("Name"))
         local ok, name = pcall(CreateFrame, "EditBox", nil, d, "InputBoxTemplate")
@@ -37,7 +37,7 @@ function UI:EditTab(tab)
         name:SetScript("OnEscapePressed", function(f) f:ClearFocus() end)
         name:SetScript("OnEnterPressed", function(f) f:ClearFocus() end)
         d.name = name
-        local kindsLabel = d:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local kindsLabel = d:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
         kindsLabel:SetPoint("TOPLEFT", d, "TOPLEFT", 16, -72)
         kindsLabel:SetText(T("Was hinein soll"))
         d.state = {kinds = {}, send = nil}
@@ -50,7 +50,7 @@ function UI:EditTab(tab)
                 onChange = function() end})
             d.checks[#d.checks + 1] = box
         end
-        local sendLabel = d:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local sendLabel = d:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
         sendLabel:SetPoint("TOPLEFT", d, "TOPLEFT", 16, -246)
         sendLabel:SetText(T("Schreiben in"))
         d.send = ONE.Kit:Dropdown(d, {point = "TOPLEFT", x = 96, y = -242, width = 200,

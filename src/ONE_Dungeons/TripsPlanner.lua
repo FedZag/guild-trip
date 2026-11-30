@@ -28,7 +28,7 @@ local function Edit(parent, x, y, width, maxLetters, numeric)
     if box.SetAutoFocus then box:SetAutoFocus(false) end
     if box.SetMaxLetters then box:SetMaxLetters(maxLetters) end
     if numeric and box.SetNumeric then box:SetNumeric(true) end
-    if box.SetFontObject then pcall(box.SetFontObject, box, "GameFontHighlight") end
+    if box.SetFontObject then pcall(box.SetFontObject, box, "GTFont_GameFontHighlight") end
     box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
     return box
@@ -151,8 +151,8 @@ function Planner:Build(panel, onDone)
     local half = math.floor((W - 12) / 2)
     -- Ueberschrift oben rechts (oben links liegen die Umschalter Dungeons | Gruppen | Ausfluege)
     local hx, hw = (half + 12), half
-    local head = Text(f, "GameFontNormalLarge", hx, -4, hw, "accent", "Termin planen")
-    Text(f, "GameFontHighlightSmall", hx, -24, hw, "soft", "Pflicht: nur Art, Titel und Tag")
+    local head = Text(f, "GTFont_GameFontNormalLarge", hx, -4, hw, "accent", "Termin planen")
+    Text(f, "GTFont_GameFontHighlightSmall", hx, -24, hw, "soft", "Pflicht: nur Art, Titel und Tag")
     if ONE.Fit then ONE.Fit:Line(head) end
     local C1 = {x = 0, w = half}
     local C2 = {x = (half + 12), w = half}
@@ -167,11 +167,11 @@ function Planner:Build(panel, onDone)
         b:SetPoint("TOPLEFT", f, "TOPLEFT", col.x, y)
         b:SetSize(col.w, h)
         if ONE.Themes and ONE.Themes.RegisterPanel then ONE.Themes:RegisterPanel(b) end
-        Text(b, "GameFontNormal", 12, -8, col.w - 24, "accent", i .. "   " .. T(title))
+        Text(b, "GTFont_GameFontNormal", 12, -8, col.w - 24, "accent", i .. "   " .. T(title))
         b.fieldX, b.fieldW = 12 + LBL, col.w - 24 - LBL
         return b
     end
-    local function Row(b, y, label) return Text(b, "GameFontHighlightSmall", 12, y - 4, LBL - 4, "soft", label) end
+    local function Row(b, y, label) return Text(b, "GTFont_GameFontHighlightSmall", 12, y - 4, LBL - 4, "soft", label) end
     local function DD(b, x, y, width, options, get, set)
         local dd = ONE.Kit:Dropdown(b, {point = "TOPLEFT", x = x, y = y, width = width,
             options = options, get = get, set = set, onChange = function() Planner:Refresh() end})
@@ -258,7 +258,7 @@ function Planner:Build(panel, onDone)
         out[#out + 1] = {value = "later", text = T("Später festlegen")}
         return out
     end, function() return s.meet end, function(v) s.meet = v end)
-    local meetHint = Text(b3, "GameFontHighlightSmall", b3.fieldX, -60, b3.fieldW, "soft",
+    local meetHint = Text(b3, "GTFont_GameFontHighlightSmall", b3.fieldX, -60, b3.fieldW, "soft",
         "Zum Start führt das Navi alle Angemeldeten dorthin.")
     if meetHint.SetWordWrap then meetHint:SetWordWrap(true) end
 
@@ -274,14 +274,14 @@ function Planner:Build(panel, onDone)
     local roleBoxes = {}
     for i, label in ipairs({"T", "H", "DD"}) do
         local x = b4.fieldX + (i - 1) * 74
-        Text(b4, "GameFontHighlightSmall", x, -62, 24, "soft", label)
+        Text(b4, "GTFont_GameFontHighlightSmall", x, -62, 24, "soft", label)
         local box = Edit(b4, x + 26, -58, 36, 2, true)
         box:SetScript("OnTextChanged", function(self) s.roles[i] = tonumber(self:GetText()) or 0 Planner:RefreshSummary() end)
         roleBoxes[i] = box
     end
     Row(b4, -90, "Stufe")
     local lminBox = Edit(b4, b4.fieldX, -88, 44, 2, true)
-    Text(b4, "GameFontHighlightSmall", b4.fieldX + 50, -92, 26, "soft", "bis")
+    Text(b4, "GTFont_GameFontHighlightSmall", b4.fieldX + 50, -92, 26, "soft", "bis")
     local lmaxBox = Edit(b4, b4.fieldX + 74, -88, 44, 2, true)
     lminBox:SetScript("OnTextChanged", function(self) s.lmin = tonumber(self:GetText()) Planner:RefreshSummary() end)
     lmaxBox:SetScript("OnTextChanged", function(self) s.lmax = tonumber(self:GetText()) Planner:RefreshSummary() end)
@@ -290,9 +290,9 @@ function Planner:Build(panel, onDone)
     -- Buch: rechte Seite unter Kasten 4; sonst unter allen Kaesten ueber die volle Breite.
     -- Der Hinweis "was fehlt" steht in einer eigenen Zeile ueber den Knoepfen.
     local sumX, sumY, sumW = 0, -344, W
-    local summary = Text(f, "GameFontHighlight", sumX, sumY, sumW, "text")
+    local summary = Text(f, "GTFont_GameFontHighlight", sumX, sumY, sumW, "text")
     if summary.SetWordWrap then summary:SetWordWrap(true) end
-    local missing = Text(f, "GameFontHighlightSmall", sumX, -390, (W - 2 * 140 - 30), "soft")
+    local missing = Text(f, "GTFont_GameFontHighlightSmall", sumX, -390, (W - 2 * 140 - 30), "soft")
     if ONE.Fit then ONE.Fit:Line(missing) end
     local BW = 120
     local bx = (W) - 2 * BW - 8

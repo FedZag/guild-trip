@@ -19,6 +19,8 @@ UI.settingChecks = {
     {"whisperHere", "Flüstern im Guild-Trip-Chat öffnen", "„Flüstern“ im Namens-Menü öffnet das Gespräch im Guild-Trip-Chat statt im WoW-Chat.", nil, 1},
     {"blink", "Neue Nachrichten blinken", "Gespräche mit ungelesenen Nachrichten blinken; bei Flüstern blinkt auch das WoW-Symbol in der Taskleiste.", function() UI:Refresh() end, 1},
     {"whisperSound", "Ton bei Flüsternachrichten", "Nur, wenn das Gespräch gerade nicht offen ist.", nil, 1},
+    {"whisperLoud", "Deutlicher Flüsterton", "WoWs eigener Flüsterton statt des leisen „Pling“ – lauter und anders als der Gilden-Ton.", nil, 1},
+    {"whisperNotice", "Flüstern in der Bildschirmmitte melden", "Kurzer Hinweis oben in der Mitte („Brakk flüstert dir“), wenn das Gespräch gerade nicht offen ist.", nil, 1},
     {"guildSound", "Ton bei Gildennachrichten", "Leises „Pling“, höchstens alle paar Sekunden einmal – nur, wenn die Gilde gerade nicht offen ist.", nil, 1},
     {"groupSound", "Ton bei Gruppennachrichten", "Leises „Pling“, höchstens alle paar Sekunden einmal – nur, wenn die Gruppe gerade nicht offen ist.", nil, 1},
     {"sentSound", "Ton beim Senden", nil, nil, 1},
@@ -393,7 +395,7 @@ function UI:BuildSettingsPanel()
         bg:SetAllPoints(panel)
         bg:SetColorTexture(.05, .06, .08, .97)
     end
-    local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    local title = panel:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormalLarge")
     title:SetPoint("TOPLEFT", panel, "TOPLEFT", 14, -10)
     title:SetText(T("Chat-Einstellungen"))
     panel.title = title
@@ -426,19 +428,19 @@ function UI:SettingsRow(i)
     if r then return r end
     r = CreateFrame("Frame", nil, panel)
     r:SetHeight(24)
-    r.head = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    r.head = r:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormal")
     r.head:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 2, 2)
     local ok, cb = pcall(CreateFrame, "CheckButton", nil, r, "UICheckButtonTemplate")
     if not ok or not cb then cb = CreateFrame("CheckButton", nil, r) end
     cb:SetSize(22, 22)
     cb:SetPoint("LEFT", r, "LEFT", 0, 0)
     r.check = cb
-    r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    r.text = r:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlight")
     r.text:SetPoint("LEFT", cb, "RIGHT", 4, 0)
     r.text:SetPoint("RIGHT", r, "RIGHT", 0, 0)
     r.text:SetJustifyH("LEFT")
     if ONE.Fit then ONE.Fit:Line(r.text, r) end
-    r.label = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    r.label = r:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlight")
     r.label:SetPoint("LEFT", r, "LEFT", 4, 0)
     r.label:SetJustifyH("LEFT")
     local G = ONE.Glass
@@ -446,7 +448,7 @@ function UI:SettingsRow(i)
     r.button = ONE.Widgets:Button(r, "", 150, 22, "RIGHT", 0, 0, nil)
     if panel.glass then G.forceLook = nil end
     if r.button.RegisterForClicks then r.button:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-    r.note = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    r.note = r:CreateFontString(nil, "OVERLAY", "GTFont_GameFontDisableSmall")
     r.note:SetPoint("LEFT", r, "LEFT", 4, 0)
     r.note:SetPoint("RIGHT", r, "RIGHT", 0, 0)
     r.note:SetJustifyH("LEFT")

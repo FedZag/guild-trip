@@ -4,7 +4,35 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
-## 0.9.1-alpha (gebaut 29.11.2026)
+## 0.9.2-alpha (gebaut 30.11.2026)
+
+```
+## 0.9.2-alpha
+
+**English**
+- New modern font (Noto Sans) in all Guild Trip windows – the rest of WoW is unchanged; switch back to the WoW font under Options › Display.
+- Lists use the same font size in every row (long rows shortened, full text in the tooltip), more line spacing in longer texts.
+- Dungeons: prerequisite quests from the quest database – full chain with giver and starting item; parts with the same name shown as “part n”.
+- Dungeons: navi leads to the next open step (prerequisite giver, turn-in or dungeon); dungeon quest notes in German.
+- Quest guide: “dungeon focus” – the box shows only the prerequisite and dungeon quests of one dungeon (button on the dungeon page).
+- Quest guide: deselected quests no longer block planning (the box stayed empty).
+- Reward window: the Guild Trip hint no longer covers the rewards.
+- Chat: whispers stand out more – bubbles stay until read, pink with a letter, red count and WoW's whisper sound (can be turned off).
+
+**Deutsch**
+- Neue moderne Schrift (Noto Sans) in allen Guild-Trip-Fenstern – der Rest von WoW bleibt unverändert; zurück zur WoW-Schrift unter Optionen › Darstellung.
+- Listen mit gleich großer Schrift in allen Zeilen (zu lange Zeilen gekürzt, ganzer Text im Tooltip), mehr Zeilenabstand in längeren Texten.
+- Dungeons: Vorquests aus der Questdatenbank – ganze Kette mit Geber und Startgegenstand; gleichnamige Teile mit „Teil n“.
+- Dungeons: Navi führt zum nächsten offenen Schritt (Vorquest-Geber, Abgabe oder Dungeon); Hinweise der Dungeon-Quests auf Deutsch.
+- Quest-Führung: „Dungeon-Fokus“ – der Kasten zeigt nur Vor- und Dungeonquests eines Dungeons (Knopf auf der Dungeon-Seite).
+- Quest-Führung: abgewählte Quests blockieren die Planung nicht mehr (Kasten blieb leer).
+- Belohnungsfenster: der Guild-Trip-Hinweis überdeckt die Belohnungen nicht mehr.
+- Chat: Flüstern auffälliger – Blasen bleiben bis gelesen, rosa mit Brief, rote Zahl und WoWs Flüsterton (abschaltbar).
+```
+
+---
+
+## 0.9.1-alpha (veröffentlicht 29.11.2026)
 
 ```
 ## 0.9.1-alpha

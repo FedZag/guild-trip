@@ -108,18 +108,18 @@ function Native:OpenPreview()
         inset:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, 40)
     end
     local host = inset or frame
-    Text(host, "GameFontNormalLarge", 16, -14, "Deine Zentrale")
-    Text(host, "GameFontHighlight", 16, -40, "So würde Guild Trip mit Blizzards eigenen Fensterteilen aussehen.", 500)
-    Text(host, "GameFontNormal", 16, -78, "DEINE NÄCHSTEN TERMINE")
-    Text(host, "GameFontHighlight", 16, -98, "20:00  Gildenabend")
-    Text(host, "GameFontNormal", 280, -78, "NAVI")
-    Text(host, "GameFontHighlight", 280, -98, "2 Mitglieder live")
+    Text(host, "GTFont_GameFontNormalLarge", 16, -14, "Deine Zentrale")
+    Text(host, "GTFont_GameFontHighlight", 16, -40, "So würde Guild Trip mit Blizzards eigenen Fensterteilen aussehen.", 500)
+    Text(host, "GTFont_GameFontNormal", 16, -78, "DEINE NÄCHSTEN TERMINE")
+    Text(host, "GTFont_GameFontHighlight", 16, -98, "20:00  Gildenabend")
+    Text(host, "GTFont_GameFontNormal", 280, -78, "NAVI")
+    Text(host, "GTFont_GameFontHighlight", 280, -98, "2 Mitglieder live")
     NativeButton(host, "Kalender öffnen", 150, 16, -130)
     NativeButton(host, "Navi starten", 150, 280, -130)
     local ok = {}
     for name, present in pairs(report.templates) do if present then ok[#ok + 1] = name end end
     table.sort(ok)
-    Text(host, "GameFontDisableSmall", 16, -180, "Vorlagen im Client: " .. table.concat(ok, ", "), 500)
+    Text(host, "GTFont_GameFontDisableSmall", 16, -180, "Vorlagen im Client: " .. table.concat(ok, ", "), 500)
 
     -- Reiter unten wie im Charakterfenster
     local tabs = {}

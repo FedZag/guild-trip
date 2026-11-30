@@ -220,6 +220,9 @@ function Chat:Settings()
     if s.stamps == nil then s.stamps = true end
     if s.blink == nil then s.blink = true end
     if s.whisperSound == nil then s.whisperSound = true end
+    -- Fluestern auffaelliger (Nutzer 30.11.2026): Hinweis in der Mitte und WoWs deutlicher Fluesterton, beides Standard an
+    if s.whisperNotice == nil then s.whisperNotice = true end
+    if s.whisperLoud == nil then s.whisperLoud = true end
     if s.guildSound == nil then s.guildSound = false end
     if s.groupSound == nil then s.groupSound = false end
     if s.sentSound == nil then s.sentSound = false end
@@ -871,6 +874,11 @@ end
 -- Fluestern: eigener Klang; Gilde/Gruppe: leises "Pling" hoechstens alle 3 Sekunden; Senden: Tippen
 Chat.soundGap = 3
 function Chat:PlaySound(key)
+    -- Fluestern: WoWs eigener, deutlicher Fluesterton (Einstellung "whisperLoud", Standard an)
+    if key == "chatWhisper" and self:Settings().whisperLoud ~= false and type(PlaySound) == "function" then
+        local id = type(SOUNDKIT) == "table" and SOUNDKIT.TELL_MESSAGE or 3081
+        if pcall(PlaySound, id, "Master") then return true end
+    end
     if not (ONE.Sound and ONE.Sound.PlayAlert) then return false end
     return ONE.Sound:PlayAlert(key)
 end

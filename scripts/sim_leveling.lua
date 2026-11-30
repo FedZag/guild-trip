@@ -89,6 +89,21 @@ assert(loadfile(root .. "/ONE_Dungeons/EntranceData.lua"))("ONE_Dungeons", DG)
 local CAT = {}
 for _, c in ipairs(DG.Catalog or {}) do CAT[c.key] = c end
 local DUNGEONS = os.getenv("SIM_NODUNGEONS") == nil
+-- SIM_FOCUS=<Dungeon-Schluessel> (z. B. ruins): Dungeon-Fokus (Hubs.Focus) statt Stuetzpunkt-Runde – nur dessen
+-- Vorquests und Dungeonquests; endet, wenn nichts mehr zu tun ist. Dungeon-Daten wie im Spiel (Model:FocusIDs).
+local FOCUS = os.getenv("SIM_FOCUS")
+local SIMQ = {done = {}, log = {}, me = {}}
+if FOCUS then
+    ProjectONE = ProjectONE or {}
+    C_QuestLog = {
+        IsQuestFlaggedCompleted = function(id) return SIMQ.done[id] == true end,
+        GetLogIndexForQuestID = function(id) return SIMQ.log[id] ~= nil and 1 or nil end,
+    }
+    UnitLevel = function() return SIMQ.me.level or 1 end
+    UnitFactionGroup = function() return SIMQ.me.faction end
+    assert(loadfile(root .. "/ONE_Dungeons/QuestData.lua"))("ONE_Dungeons", DG)
+    assert(loadfile(root .. "/ONE_Dungeons/Model.lua"))("ONE_Dungeons", DG)
+end
 local spfns = {}
 assert(loadfile(spf .. "/Data/Zones.lua"))("ShortestPathForever", spfns)
 local Z = spfns.Zones
@@ -197,6 +212,7 @@ local function Run(sc)
         faction = sc.fac, inGroup = false, mapID = sc.map, x = sc.x, y = sc.y}
     local mask = P.FACTION_MASK[sc.fac]
     local done, log = {}, {}
+    SIMQ.done, SIMQ.log, SIMQ.me = done, log, me
     -- "erledigt": Quests unter der Stufe (eigene Fraktion), wie bei einer Figur, die bisher normal gelevelt hat
     if sc.doneBelow > 0 then
         local past = {level = sc.doneBelow, class = me.class, race = me.race, faction = me.faction}
@@ -295,7 +311,7 @@ local function Run(sc)
             inLog = function(id) return log[id] ~= nil end,
             complete = function(id) return log[id] == "done" end,
             world = World, tempo = sc.tempo or "need", speed = 7,
-            override = DunOverride and DunOverride() or nil,
+            override = sc.override or (DunOverride and DunOverride()) or nil,
             catalog = function(key)
                 local c = CAT[key]
                 if not DUNGEONS or not c or (c.faction and c.faction ~= sc.fac) or not DG.EntranceData[key] then return {min = 99} end
@@ -314,7 +330,13 @@ local function Run(sc)
         if HUB then
             local prevZone = hubState.zone
             local d0 = os.clock()
-            hubRes = HUB.Decide(ctx, hubState, nil)
+            if FOCUS then
+                hubRes = HUB.Focus(ctx, DG.Model:FocusIDs(FOCUS))
+                ctx.only = hubRes and hubRes.only
+                if hubRes and #hubRes.keys == 0 then SIMQ.focusDone = true end
+            else
+                hubRes = HUB.Decide(ctx, hubState, nil)
+            end
             local dd = os.clock() - d0
             stats.hub.dMax = math.max(stats.hub.dMax or 0, dd)
             stats.hub.dSum, stats.hub.dN = (stats.hub.dSum or 0) + dd, (stats.hub.dN or 0) + 1
@@ -323,7 +345,7 @@ local function Run(sc)
                 ctx.follow, ctx.followLoops, ctx.routeGates = hubRes.follow, hubRes.loops, hubRes.gates
                 ctx.objAhead, ctx.hubCenter = hubRes.ahead, hubRes.hubCenter
                 ctx.grindMax = math.min(HUB.GRIND_XP, (me.xpMax or 0) * HUB.GRIND_SHARE)
-                ctx.override = nil
+                ctx.override = sc.override   -- (Spieltest: von dir abgewaehlte Quests)
                 if hubRes.zone ~= prevZone and not ctx.probe then HubSwitch(prevZone, hubRes.zone) end
                 -- Questlog voll: der Spieler bricht wartende Quests mit Ziel/Abgabe woanders ab (der Kasten bietet sie an)
                 if hubRes.logFull then
@@ -543,6 +565,7 @@ local function Run(sc)
     for n = 1, maxSteps do
         stepNo = n
         local ctx = Ctx()
+        if SIMQ.focusDone then print("  FOKUS FERTIG vor Schritt " .. n) break end
         PLANNER_DEBUG = os.getenv("SIM_DUMP") and tonumber(os.getenv("SIM_DUMP")) == n and (tonumber(os.getenv("SIM_DBG") or "1")) or nil
         local c0 = os.clock()
         plan = P:Plan(ctx)
@@ -1244,7 +1267,8 @@ if os.getenv("SIM_DIAG") then
     local d = assert(loadfile(os.getenv("SIM_DIAG")))()
     local function Ids(text) local out = {} for v in (text or ""):gmatch("%S+") do out[#out + 1] = v end return out end
     local sc = {key = "diag", fac = d.faction, raceId = d.race, classId = d.class, level = d.level, xp = d.xp, map = d.map,
-        x = d.x, y = d.y, home = d.home or {d.map, d.x, d.y}, doneBelow = 0, doneList = {}, logDone = {}, log = {}, hubState = d.hubState}
+        x = d.x, y = d.y, home = d.home or {d.map, d.x, d.y}, doneBelow = 0, doneList = {}, logDone = {}, log = {}, hubState = d.hubState,
+        override = d.override}
     for _, v in ipairs(Ids(d.done)) do sc.doneList[#sc.doneList + 1] = tonumber(v) end
     for _, v in ipairs(Ids(d.log)) do
         local id, fin = v:match("^(%d+)(:?f?e?r?t?i?g?)$")

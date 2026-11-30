@@ -58,6 +58,9 @@ function QR.Evaluate(choices, p, def, build)
 end
 
 -- Kurze Zeile unter dem Namen
+-- zweiter Wert = kurze Fassung fuer schmale Knoepfe: nur der Preis, in der Farbe des Urteils
+-- (Spielbild 30.11.2026: "Schlechter · 8s 92c" brach unter den Knopf um)
+local VERDICT_COLOR = {better = "40ff40", new = "40ff40", worse = "ff5050", same = "bbbbbb", cannot = "9d9d9d"}
 function QR.Tag(e, isBest, isGold)
     local v = e.r and e.r.verdict
     local text
@@ -67,12 +70,15 @@ function QR.Tag(e, isBest, isGold)
     elseif v == "same" then text = "|cffbbbbbb" .. T("Etwa gleich") .. "|r"
     elseif v == "cannot" then text = "|cff9d9d9d" .. T("Nicht nutzbar") .. "|r"
     end
+    local short = text
     if e.sell and e.sell > 0 then
-        local m = QR.Money(e.sell) .. (e.ah and (" " .. T("AH")) or "")
-        m = isGold and ("|cffffd100" .. m .. "|r") or m
+        local plain = QR.Money(e.sell) .. (e.ah and (" " .. T("AH")) or "")
+        local m = isGold and ("|cffffd100" .. plain .. "|r") or plain
+        local color = isBest and "40ff40" or VERDICT_COLOR[v or ""]
+        short = color and ("|cff" .. color .. plain .. "|r") or m
         text = text and (text .. " · " .. m) or m
     end
-    return text
+    return text, short
 end
 
 function QR.Money(copper)
@@ -138,11 +144,17 @@ function QR:Restore()
     self.touched = {}
     local ct, rf = ChooseText()
     if ct and self.chooseOrig then pcall(ct.SetText, ct, self.chooseOrig) end
+    if ct and self.chooseHeight and ct.SetHeight then pcall(ct.SetHeight, ct, self.chooseHeight) end
+    for _, m in ipairs(self.moved or {}) do
+        m.b:ClearAllPoints()
+        for _, pt in ipairs(m.points) do m.b:SetPoint(unpack(pt)) end
+    end
+    self.chooseHeight, self.moved = nil, nil
     if rf and self.addedHeight and rf.GetHeight then pcall(rf.SetHeight, rf, rf:GetHeight() - self.addedHeight) end
     self.chooseOrig, self.addedHeight = nil, nil
 end
 
-function QR:Decorate(b, tag, isGold)
+function QR:Decorate(b, tag, isGold, short)
     if not (b and b.CreateFontString) then return end
     self.touched[b] = true
     local name = b.Name or (b.GetName and b:GetName() and rawget(_G, b:GetName() .. "Name"))
@@ -153,7 +165,7 @@ function QR:Decorate(b, tag, isGold)
         b.oneName = {points = pts, lines = name.GetMaxLines and name:GetMaxLines() or nil}
     end
     if not b.oneTag then
-        b.oneTag = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        b.oneTag = b:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormalSmall")
         b.oneTag:SetJustifyH("LEFT")
     end
     local icon = b.Icon or (b.GetName and b:GetName() and rawget(_G, b:GetName() .. "IconTexture"))
@@ -168,7 +180,17 @@ function QR:Decorate(b, tag, isGold)
     else
         b.oneTag:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 48, 3)
     end
+    if not b.oneTagFit then
+        b.oneTagFit = true
+        if ONE.Fit and ONE.Fit.Line then pcall(ONE.Fit.Line, ONE.Fit, b.oneTag)
+        elseif b.oneTag.SetMaxLines then b.oneTag:SetMaxLines(1) end
+    end
     b.oneTag:SetText(tag or "")
+    -- passt die Zeile nicht neben das Symbol: kurze Fassung (nur Preis in Urteilsfarbe)
+    local room = b.GetWidth and (b:GetWidth() or 0) - 50 or 0
+    if short and room > 0 and b.oneTag.GetStringWidth and (b.oneTag:GetStringWidth() or 0) > room then
+        b.oneTag:SetText(short)
+    end
     b.oneTag:SetShown(tag ~= nil)
     if isGold then
         if not b.oneCoin then
@@ -200,7 +222,8 @@ function QR:Apply(try)
     local build = def and classes.Data:Build(def, p.spec, p.situation)
     local ev = QR.Evaluate(choices, p, def, build)
     for i, e in ipairs(ev.list) do
-        self:Decorate(Button(i), QR.Tag(e, ev.best == i, ev.gold == i and n > 1), ev.gold == i)
+        local tag, short = QR.Tag(e, ev.best == i, ev.gold == i and n > 1)
+        self:Decorate(Button(i), tag, ev.gold == i, short)
     end
     local text = QR.Summary(ev)
     -- der Satz kommt unter "Waehle eine Belohnung"; die Knoepfe haengen daran und ruecken mit
@@ -211,10 +234,46 @@ function QR:Apply(try)
         self.chooseOrig = orig
         ct:SetText(orig .. "\n" .. text)
         local h1 = ct.GetStringHeight and ct:GetStringHeight() or h0
+        -- Textfeld selbst mitwachsen lassen (hatte feste Hoehe: Satz lief UNTER die Knoepfe, Spielbild 30.11.)
+        if ct.GetHeight and ct.SetHeight and h1 > h0 then
+            self.chooseHeight = ct:GetHeight()
+            ct:SetHeight(math.max(self.chooseHeight or 0, h1))
+        end
         if rf and rf.GetHeight and rf.SetHeight and h1 > h0 then
             self.addedHeight = h1 - h0
             rf:SetHeight(rf:GetHeight() + self.addedHeight)
         end
+        -- haengen die Knoepfe nicht am Text (Blizzard setzt sie fest), alle um die Ueberlappung nach unten
+        -- schieben; Knoepfe, die an einem anderen Belohnungs-Knopf haengen, wandern von selbst mit
+        local function Fix()
+            if not (QR.open and ct.GetBottom) then return end
+            local list, isChoice = {}, {}
+            for i = 1, n do local b = Button(i) if b then list[#list + 1] = b isChoice[b] = true end end
+            local bottom = ct:GetBottom()
+            local top = list[1] and list[1].GetTop and list[1]:GetTop()
+            if not (top and bottom and top > bottom - 2) then return end
+            local delta = top - bottom + 5
+            QR.moved = {}
+            for _, b in ipairs(list) do
+                local pts, own = {}, true
+                for k = 1, (b.GetNumPoints and b:GetNumPoints() or 0) do
+                    pts[k] = {b:GetPoint(k)}
+                    if isChoice[pts[k][2]] then own = false end
+                end
+                if own and #pts > 0 and b.ClearAllPoints then
+                    QR.moved[#QR.moved + 1] = {b = b, points = pts}
+                    b:ClearAllPoints()
+                    for _, pt in ipairs(pts) do
+                        b:SetPoint(pt[1], pt[2], pt[3], pt[4] or 0, (pt[5] or 0) - delta)
+                    end
+                end
+            end
+            if rf and rf.GetHeight and rf.SetHeight then
+                QR.addedHeight = (QR.addedHeight or 0) + delta
+                rf:SetHeight(rf:GetHeight() + delta)
+            end
+        end
+        if C_Timer and C_Timer.After then C_Timer.After(0, Fix) else Fix() end
     end
     -- Gegenstaende noch nicht geladen: gleich noch einmal (hoechstens 3x)
     if ev.missing and (try or 0) < 3 and C_Timer and C_Timer.After then

@@ -24,6 +24,7 @@ The parts below come from others and keep their own licences. Thank you all!
 | Emoji-Bilder im Guild-Trip-Chat (59 Stück, auf 64 × 64 verkleinert und als TGA gespeichert) | `ONE_Chat/Textures/Emoji/` (erzeugt mit `scripts/build_emojis.py`, Liste in `ONE_Chat/Emoji.lua`) | Google LLC – Noto Emoji (https://github.com/googlefonts/noto-emoji, `2D/png/72`) | Bilder laut README Apache-2.0, Schriften SIL OFL 1.1; beigelegte Lizenzdatei des Projekts `ONE_Chat/Textures/Emoji/LICENSE_NotoEmoji.txt` | Commit 99701e0 (26.10.2026), geladen 21.11.2026 |
 | Zeitlimits von Quests (Sekunden, 29 Quests) | `ONE_QuestDB/Timed.lua` (erzeugt mit `scripts/import_timed.py`) | cmangos-Team (https://github.com/cmangos/classic-db) | GPL-3.0 | `ClassicDB.sql.gz` vom 17.11.2026 (SHA-256 4f92db520868ab4e…) |
 | Schrift IM FELL English | `ONE_Core/Fonts/IMFellEnglish.ttf` | Igino Marini | SIL Open Font License 1.1 (`ONE_Core/Fonts/OFL.txt`) | – |
+| Schrift Noto Sans (Medium, Bold) – moderne Schrift der Guild-Trip-Fenster | `ONE_Core/Fonts/NotoSans-Medium.ttf`, `NotoSans-Bold.ttf` | The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic) | SIL Open Font License 1.1 (`ONE_Core/Fonts/OFL-NotoSans.txt`) | Version 2.015 |
 
 Regel für neue Einträge / Rule for new entries: Quelle, Autor, Lizenz und genaue Version
 (Commit/Release) eintragen, bevor die Daten ins Paket kommen. Nur Lizenzen, die mit der

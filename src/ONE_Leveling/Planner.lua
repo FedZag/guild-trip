@@ -707,6 +707,8 @@ function P:Plan(ctx)
         end
         -- Stuetzpunkt-Fuehrung (ctx.hubs, Hubs.lua): am Stuetzpunkt wird alles angenommen, auch hoehere Quests
         if ctx.hubs and ctx.follow and ctx.follow["accept:" .. id] then cand[id] = true end
+        -- Dungeon-Fokus (Hubs.Focus): nur dessen Quests, alles andere bleibt aus dem Plan
+        if ctx.only and not ctx.only[id] then cand[id] = nil end
     end
     -- 2) bewerten
     local info = {}

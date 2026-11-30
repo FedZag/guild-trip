@@ -196,7 +196,7 @@ end
 function A:BuildView(panel)
     local W, H = ONE.UI.Layout.width, ONE.Geometry.tokens.contentHeight
     local Money = ONE.Vendor and ONE.Vendor.Money or function(c) return tostring(c) end
-    local head = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local head = panel:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormal")
     head:SetPoint("TOPLEFT", panel, "TOPLEFT", 4, -6)
     head:SetWidth(W - 8)
     head:SetJustifyH("LEFT")
@@ -238,7 +238,7 @@ function A:BuildView(panel)
             end
         end,
     })
-    local total = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local total = panel:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlight")
     total:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 6, 8)
     total:SetWidth(W - 12)
     total:SetJustifyH("LEFT")

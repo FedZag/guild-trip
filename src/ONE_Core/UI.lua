@@ -44,14 +44,14 @@ local NAV_LABEL={home="Startseite",guild="Gilde",calendar="Kalender",today="Heut
     dungeons=T("Dungeons"),groups=T("Gruppen"),crafting=T("Berufe"),classes=T("Klasse"),quests=T("Quests"),leveling=T("Leveln"),nav=T("Navi"),options=T("Optionen")}
 
 local function Label(parent,content,font,x,y,width,roleOverride)
-    local obj=parent:CreateFontString(nil,"OVERLAY",font or "GameFontNormal")
+    local obj=parent:CreateFontString(nil,"OVERLAY",font or "GTFont_GameFontNormal")
     obj:SetPoint("TOPLEFT",x,y)
     obj:SetWidth(width or 520)
     obj:SetJustifyH("LEFT")
     obj:SetText(T(content))
     local role="text"
-    if font=="GameFontHighlightSmall" then role="soft"
-    elseif font=="GameFontNormalSmall" or font=="GameFontNormal" then role="accent" end
+    if font=="GTFont_GameFontHighlightSmall" then role="soft"
+    elseif font=="GTFont_GameFontNormalSmall" or font=="GTFont_GameFontNormal" then role="accent" end
     if ONE.Themes and ONE.Themes.RegisterText then ONE.Themes:RegisterText(obj,roleOverride or role) end
     return obj
 end
@@ -101,7 +101,7 @@ function UI:SideButton(id,title)
     local idx=ICON_INDEX[id] or 9
     local col,row=idx%4,math.floor(idx/4)
     icon:SetTexCoord(col/4,(col+1)/4,row/4,(row+1)/4)
-    local label=b:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
+    local label=b:CreateFontString(nil,"OVERLAY","GTFont_GameFontNormalSmall")
     label:SetPoint("BOTTOM",b,"BOTTOM",0,4)
     label:SetWidth(W.sideWidth-8)
     label:SetJustifyH("CENTER")
@@ -535,8 +535,8 @@ local function BuildHome(panel)
     local L,R=nil,nil
     local LW=L and L.width or W
     if not UI:LiftPage(panel) then
-        Label(panel,T("Deine Zentrale"),"GameFontNormalLarge",0,-4,LW)
-        Label(panel,T("Dein Gildenalltag. Ein klarer Überblick."),"GameFontHighlight",0,-34,LW,"soft")
+        Label(panel,T("Deine Zentrale"),"GTFont_GameFontNormalLarge",0,-4,LW)
+        Label(panel,T("Dein Gildenalltag. Ein klarer Überblick."),"GTFont_GameFontHighlight",0,-34,LW,"soft")
     end
 
     -- mit Symbolleiste ohne eigenen Titel: das Bild bekommt den frei gewordenen Platz
@@ -574,10 +574,10 @@ local function BuildHome(panel)
         artReady=true
     end
     RefreshArt()
-    Label(hero,"DEIN TAG IN AZEROTH","GameFontNormalSmall",heroHeader.x,heroHeader.y,textW)
+    Label(hero,"DEIN TAG IN AZEROTH","GTFont_GameFontNormalSmall",heroHeader.x,heroHeader.y,textW)
     -- Begruessung mit Namen und einem frechen Spruch (wechselt je Sitzung, manche passen zur Lage)
-    local heading=Label(hero,T("Willkommen zurück!"),"GameFontNormalHuge",heroHeader.x,-54,textW)
-    local quip=Label(hero,"","GameFontHighlight",heroHeader.x,-90,L and textW or 430,"soft")
+    local heading=Label(hero,T("Willkommen zurück!"),"GTFont_GameFontNormalHuge",heroHeader.x,-54,textW)
+    local quip=Label(hero,"","GTFont_GameFontHighlight",heroHeader.x,-90,L and textW or 430,"soft")
     if quip.SetWordWrap then quip:SetWordWrap(true) end
     Action(hero,T("Heutige Termine ansehen"),{
         x=heroHeader.x,y=ONE.Geometry:BottomActionY(heroH),width=heroHeader.width,
@@ -607,7 +607,7 @@ local function BuildHome(panel)
             local col=tileCols[i]
             local frame=Panel(panel,col.x,col.y or (-267-lift),col.width,166)
             local header=ONE.Geometry:CardHeader(col.width)
-            Label(frame,def.title or def.id,"GameFontNormal",header.x,header.y,header.width)
+            Label(frame,def.title or def.id,"GTFont_GameFontNormal",header.x,header.y,header.width)
             local rule=frame:CreateTexture(nil,"ARTWORK")
             if ONE.Themes.RegisterRule then ONE.Themes:RegisterRule(rule,"border") end
             rule:SetPoint("TOPLEFT",header.ruleX,header.ruleY)
@@ -868,11 +868,11 @@ local function BuildRow(child,o,W)
             if row.box.label.SetWordWrap then row.box.label:SetWordWrap(true) end
         end
         if o.master and row.box.label and row.box.label.SetFontObject then
-            pcall(row.box.label.SetFontObject,row.box.label,"GameFontNormal")
+            pcall(row.box.label.SetFontObject,row.box.label,"GTFont_GameFontNormal")
             if row.box.label.SetTextColor then row.box.label:SetTextColor(1,.82,0) end
         end
         if o.note then
-            row.note=Label(row,o.note,"GameFontHighlightSmall",x+30,-24,W-x-40,"soft")
+            row.note=Label(row,o.note,"GTFont_GameFontHighlightSmall",x+30,-24,W-x-40,"soft")
             if row.note.SetWordWrap then row.note:SetWordWrap(true) end
         end
         row.refresh=function()
@@ -884,7 +884,7 @@ local function BuildRow(child,o,W)
         if o.label then
             -- schmal (Buch): Auswahl unter die Beschriftung
             local narrow=W-x<460
-            row.label=Label(row,o.label,"GameFontHighlight",x+4,-7,narrow and W-x-8 or 200,"text")
+            row.label=Label(row,o.label,"GTFont_GameFontHighlight",x+4,-7,narrow and W-x-8 or 200,"text")
             if narrow then dx,dy,row.height=x+4,-26,60 else dx=x+210 end
         end
         row.dd=ONE.Kit:Dropdown(row,{point="TOPLEFT",x=dx,y=dy,width=math.min(o.width or 240,W-dx),tooltip=o.tooltip and T(o.tooltip),
@@ -912,7 +912,7 @@ local function BuildRow(child,o,W)
         row.height=#list*26
         row.refresh=function() for _,b in ipairs(row.checks) do b:Refresh() end end
     elseif o.kind=="text" then
-        row.text=Label(row,"","GameFontHighlightSmall",x+4,-2,W-x-12,"soft")
+        row.text=Label(row,"","GTFont_GameFontHighlightSmall",x+4,-2,W-x-12,"soft")
         if row.text.SetWordWrap then row.text:SetWordWrap(true) end
         row.refresh=function()
             local t=type(o.label)=="function" and o.label() or o.label or ""
@@ -998,7 +998,7 @@ local function BuildOptions(panel)
     local paneW=R and R.width or W-listW-10
     local top=0
     if L then
-        Label(panel,T("Optionen"),"GameFontNormalLarge",listX,-4,L.width,"accent")
+        Label(panel,T("Optionen"),"GTFont_GameFontNormalLarge",listX,-4,L.width,"accent")
         top=-34
     end
     local list=L and CreateFrame("Frame",nil,panel) or Panel(panel,listX,top,listW,H+top)
@@ -1015,7 +1015,7 @@ local function BuildOptions(panel)
     local okSearch,search=pcall(CreateFrame,"EditBox",nil,pane,"SearchBoxTemplate")
     if not okSearch or not search then
         search=CreateFrame("EditBox",nil,pane)
-        if search.SetFontObject and GameFontHighlight then search:SetFontObject(GameFontHighlight) end
+        if search.SetFontObject and GameFontHighlight then search:SetFontObject(GTFont_GameFontHighlight) end
     end
     search:SetSize(math.min(innerW,320),22)
     search:SetPoint("TOPLEFT",pane,"TOPLEFT",18,-8)
@@ -1063,7 +1063,7 @@ local function BuildOptions(panel)
         local hover=b:CreateTexture(nil,"HIGHLIGHT")
         hover:SetAllPoints(b)
         hover:SetColorTexture(1,1,1,.07)
-        local text=b:CreateFontString(nil,"OVERLAY","GameFontNormal")
+        local text=b:CreateFontString(nil,"OVERLAY","GTFont_GameFontNormal")
         text:SetPoint("LEFT",b,"LEFT",10,0)
         text:SetJustifyH("LEFT")
         if ONE.Themes and ONE.Themes.RegisterText then ONE.Themes:RegisterText(text,"accent") end
@@ -1076,12 +1076,12 @@ local function BuildOptions(panel)
     local function Head(key,title)
         local h=heads[key]
         if not h then
-            h=Label(child,title,"GameFontNormal",2,0,innerW-4,"accent")
+            h=Label(child,title,"GTFont_GameFontNormal",2,0,innerW-4,"accent")
             heads[key]=h
         end
         return h
     end
-    local noHit=Label(child,"","GameFontHighlight",4,-4,innerW-12,"soft")
+    local noHit=Label(child,"","GTFont_GameFontHighlight",4,-4,innerW-12,"soft")
     if noHit.SetWordWrap then noHit:SetWordWrap(true) end
     local function Place(o,y,used)
         local row=rows[o.id]
@@ -1221,8 +1221,8 @@ local function RegisterCoreSettings()
     -- Darstellung
     Set("look","Fenster",{id="windowScale",kind="custom",order=10,searchText={"Fenstergröße"},build=function(row,w)
         local sw=math.min(w-80,300)
-        Label(row,T("Fenstergröße"),"GameFontHighlight",4,-2,sw-60,"text")
-        local value=Label(row,"","GameFontHighlight",sw-56,-2,60,"text")
+        Label(row,T("Fenstergröße"),"GTFont_GameFontHighlight",4,-2,sw-60,"text")
+        local value=Label(row,"","GTFont_GameFontHighlight",sw-56,-2,60,"text")
         if value.SetJustifyH then value:SetJustifyH("RIGHT") end
         local slider=OptionSlider(row,4,-22,sw)
         slider:SetValueStep(.05)
@@ -1234,8 +1234,8 @@ local function RegisterCoreSettings()
     local scales=ONE.Kit and ONE.Kit.scales or {1}
     Set("look","Schrift",{id="fontScale",kind="custom",order=20,searchText={"Schriftgröße"},build=function(row,w)
         local sw=math.min(w-80,300)
-        Label(row,T("Schriftgröße"),"GameFontHighlight",4,-2,sw-60,"text")
-        local value=Label(row,"","GameFontHighlight",sw-56,-2,60,"text")
+        Label(row,T("Schriftgröße"),"GTFont_GameFontHighlight",4,-2,sw-60,"text")
+        local value=Label(row,"","GTFont_GameFontHighlight",sw-56,-2,60,"text")
         if value.SetJustifyH then value:SetJustifyH("RIGHT") end
         local slider=OptionSlider(row,4,-22,sw)
         slider:SetMinMaxValues(1,#scales)
@@ -1332,7 +1332,7 @@ function UI:Initialize()
         local text=TitleText()
         if type(frame.SetTitle)=="function" and pcall(frame.SetTitle,frame,text) then return end
         if not fallbackTitle then
-            fallbackTitle=frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
+            fallbackTitle=frame:CreateFontString(nil,"OVERLAY","GTFont_GameFontNormal")
             fallbackTitle:SetPoint("TOP",frame,"TOP",0,-6)
         end
         fallbackTitle:SetText(text)
@@ -1385,15 +1385,15 @@ function UI:Initialize()
     -- Kopfleiste ueber der Innenflaeche: Seitenname links, Zurueck rechts.
     if self.sidebar then
         -- Kopfzeile: Seitenname gross, daneben grau die Zusatzangabe
-        self.pathLabel=Label(frame,T("Startseite"),"GameFontNormalLarge",WINDOW.insetX+4,-(WINDOW.insetTop-29),360)
+        self.pathLabel=Label(frame,T("Startseite"),"GTFont_GameFontNormalLarge",WINDOW.insetX+4,-(WINDOW.insetTop-29),360)
         self.pathLabel:SetWidth(0)
         if ONE.Fit then ONE.Fit:Line(self.pathLabel,false) end
-        self.contextLabel=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+        self.contextLabel=frame:CreateFontString(nil,"OVERLAY","GTFont_GameFontHighlightSmall")
         self.contextLabel:SetPoint("BOTTOMLEFT",self.pathLabel,"BOTTOMRIGHT",10,1)
         self.contextLabel:SetJustifyH("LEFT")
         if ONE.Themes and ONE.Themes.RegisterText then ONE.Themes:RegisterText(self.contextLabel,"soft") end
     else
-        self.pathLabel=Label(frame,T("Startseite"),"GameFontNormal",WINDOW.insetX+58,-(WINDOW.insetTop-24),300)
+        self.pathLabel=Label(frame,T("Startseite"),"GTFont_GameFontNormal",WINDOW.insetX+58,-(WINDOW.insetTop-24),300)
     end
     self.backButton=ONE.Widgets:Button(frame,T("Zurück"),96,22,"TOPRIGHT",-12,-(WINDOW.insetTop-27),function() self:GoBack() end)
     self.forwardButton=ONE.Widgets:Button(frame,T("Weiter"),96,22,"TOPRIGHT",-112,-(WINDOW.insetTop-27),function() self:GoForward() end)
@@ -1402,12 +1402,12 @@ function UI:Initialize()
     -- endet links neben dem Groessen-Griff unten rechts (26 px)
     if self.sidebar then
         -- Version klein unten in der Symbolleiste
-        self.themeStatus=self.sidebar:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
+        self.themeStatus=self.sidebar:CreateFontString(nil,"OVERLAY","GTFont_GameFontDisableSmall")
         self.themeStatus:SetPoint("BOTTOM",self.sidebar,"BOTTOM",0,7)
         self.themeStatus:SetWidth(WINDOW.sideWidth-6)
         self.themeStatus:SetJustifyH("CENTER")
     else
-        self.themeStatus=Label(frame,"","GameFontDisableSmall",WINDOW.width-262,-(WINDOW.height-WINDOW.insetBottom+7),220)
+        self.themeStatus=Label(frame,"","GTFont_GameFontDisableSmall",WINDOW.width-262,-(WINDOW.height-WINDOW.insetBottom+7),220)
         if self.themeStatus.SetJustifyH then self.themeStatus:SetJustifyH("RIGHT") end
     end
     self:FinishInitialize(frame)
@@ -1436,10 +1436,10 @@ function UI:InitializeGlass(frame)
     self.sidebar=col1
     self.viewColumn=col2
     self.closeButton=ONE.Widgets:CloseButton(frame,"TOPRIGHT",-12,-12,function() frame:Hide() end)
-    self.pathLabel=Label(frame,T("Startseite"),"GameFontNormalLarge",WINDOW.contentX,-24,360)
+    self.pathLabel=Label(frame,T("Startseite"),"GTFont_GameFontNormalLarge",WINDOW.contentX,-24,360)
     self.pathLabel:SetWidth(0)
     if ONE.Fit then ONE.Fit:Line(self.pathLabel,false) end
-    self.contextLabel=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+    self.contextLabel=frame:CreateFontString(nil,"OVERLAY","GTFont_GameFontHighlightSmall")
     self.contextLabel:SetPoint("BOTTOMLEFT",self.pathLabel,"BOTTOMRIGHT",10,1)
     self.contextLabel:SetJustifyH("LEFT")
     if ONE.Themes and ONE.Themes.RegisterText then ONE.Themes:RegisterText(self.contextLabel,"soft") end
@@ -1447,7 +1447,7 @@ function UI:InitializeGlass(frame)
     self.backButton=ONE.Widgets:Button(frame,T("Zurück"),90,24,"TOPRIGHT",-48,-14,function() self:GoBack() end)
     self.forwardButton=ONE.Widgets:Button(frame,T("Weiter"),90,24,"TOPRIGHT",-142,-14,function() self:GoForward() end)
     self.forwardButton:Hide()
-    self.themeStatus=col1:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
+    self.themeStatus=col1:CreateFontString(nil,"OVERLAY","GTFont_GameFontDisableSmall")
     self.themeStatus:SetPoint("BOTTOM",col1,"BOTTOM",0,8)
     self.themeStatus:SetWidth(WINDOW.col1W-6)
     self.themeStatus:SetJustifyH("CENTER")

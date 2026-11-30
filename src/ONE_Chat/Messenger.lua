@@ -31,7 +31,7 @@ local function Call(fn, ...)
     if r[1] then return unpack(r, 2, math.max(2, table.maxn(r))) end return nil
 end
 local function Text(parent, font)
-    local fs = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
+    local fs = parent:CreateFontString(nil, "OVERLAY", font or "GTFont_GameFontHighlight")
     fs:SetJustifyH("LEFT")
     return fs
 end
@@ -596,7 +596,7 @@ function M:BuildFrame()
     end
 
     -- Titelleiste: Name, Beute, Zahnrad (Einstellungen im Chat), Schliessen
-    local title = Text(f, "GameFontNormal")
+    local title = Text(f, "GTFont_GameFontNormal")
     title:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -9)
     title:SetText(T("Guild Trip Chat"))
     self.title = title
@@ -664,9 +664,9 @@ function M:BuildList(f)
     search:SetHeight(20)
     search:SetAutoFocus(false)
     if search.SetTextInsets then search:SetTextInsets(8, 8, 0, 0) end
-    if search.SetFontObject and GameFontHighlightSmall then search:SetFontObject(GameFontHighlightSmall) end
+    if search.SetFontObject and GameFontHighlightSmall then search:SetFontObject(GTFont_GameFontHighlightSmall) end
     if ONE.Glass and ONE.Glass.Surface then ONE.Glass:Surface(search, "card") end
-    local ph = Text(list, "GameFontDisableSmall")
+    local ph = Text(list, "GTFont_GameFontDisableSmall")
     ph:SetPoint("LEFT", search, "LEFT", 9, 0)
     ph:SetText(T("Suchen …"))
     local function Changed()
@@ -685,7 +685,7 @@ function M:BuildList(f)
     local add = CreateFrame("Button", nil, list)
     add:SetSize(22, 22)
     add:SetPoint("LEFT", search, "RIGHT", 4, 0)
-    local at = Text(add, "GameFontNormalLarge")
+    local at = Text(add, "GTFont_GameFontNormalLarge")
     at:SetPoint("CENTER", add, "CENTER", 0, 1)
     at:SetText("+")
     self.addText = at
@@ -703,11 +703,11 @@ function M:BuildList(f)
     local ft = friends:CreateTexture(nil, "ARTWORK")
     ft:SetAllPoints(friends)
     ft:SetTexture("Interface\\FriendsFrame\\UI-Toast-FriendOnlineIcon")
-    friends.count = Text(friends, "GameFontHighlightSmall")
+    friends.count = Text(friends, "GTFont_GameFontHighlightSmall")
     friends.count:SetPoint("BOTTOMRIGHT", friends, "BOTTOMRIGHT", 4, -3)
     if ONE.Fit then ONE.Fit:Line(friends.count, false) end
     -- offene Freundschaftsanfragen: rote Zahl oben rechts
-    friends.req = Text(friends, "GameFontHighlightSmall")
+    friends.req = Text(friends, "GTFont_GameFontHighlightSmall")
     friends.req:SetPoint("TOPRIGHT", friends, "TOPRIGHT", 5, 4)
     if ONE.Fit then ONE.Fit:Line(friends.req, false) end
     friends.icon = ft
@@ -745,7 +745,7 @@ local function NewConvRow(list)
     b.av:SetSize(24, 24)
     b.av:SetPoint("LEFT", b, "LEFT", 8, 0)
     b.av:SetTexture(G and G.tex.circle or (TEX .. "Dot"))
-    b.letter = Text(b, "GameFontNormalSmall")
+    b.letter = Text(b, "GTFont_GameFontNormalSmall")
     b.letter:SetPoint("CENTER", b.av, "CENTER", 0, 0)
     b.letter:SetJustifyH("CENTER")
     b.glass = M.GlassAvatar(b, b.av, 2)
@@ -760,14 +760,14 @@ local function NewConvRow(list)
     b.online:SetPoint("CENTER", b.onlineRim, "CENTER", 0, 0)
     b.online:SetTexture(G and G.tex.circle or (TEX .. "Dot"))
     b.online:SetVertexColor(.30, .90, .35)
-    b.name = Text(b, "GameFontHighlight")
+    b.name = Text(b, "GTFont_GameFontHighlight")
     b.name:SetPoint("TOPLEFT", b.av, "TOPRIGHT", 8, 1)
     b.name:SetPoint("RIGHT", b, "RIGHT", -44, 0)
     if ONE.Fit then ONE.Fit:Line(b.name, b) end
-    b.time = Text(b, "GameFontDisableSmall")
+    b.time = Text(b, "GTFont_GameFontDisableSmall")
     b.time:SetPoint("TOPRIGHT", b, "TOPRIGHT", -8, -6)
     b.time:SetJustifyH("RIGHT")
-    b.preview = Text(b, "GameFontDisableSmall")
+    b.preview = Text(b, "GTFont_GameFontDisableSmall")
     b.preview:SetPoint("BOTTOMLEFT", b.av, "BOTTOMRIGHT", 8, 0)
     b.preview:SetPoint("RIGHT", b, "RIGHT", -30, 0)
     if ONE.Fit then ONE.Fit:Line(b.preview, b) end
@@ -775,10 +775,10 @@ local function NewConvRow(list)
     b.badge:SetSize(18, 16)
     b.badge:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -7, 5)
     b.badge:SetTexture(TEX .. "Pill")
-    b.count = Text(b, "GameFontHighlightSmall")
+    b.count = Text(b, "GTFont_GameFontHighlightSmall")
     b.count:SetPoint("CENTER", b.badge, "CENTER", 0, 0)
     b.count:SetJustifyH("CENTER")
-    b.label = Text(b, "GameFontDisableSmall")
+    b.label = Text(b, "GTFont_GameFontDisableSmall")
     b.label:SetPoint("LEFT", b, "LEFT", 10, 0)
     return b
 end
@@ -980,12 +980,12 @@ function M:BuildMain(f)
     av:SetSize(26, 26)
     av:SetTexture(ONE.Glass and ONE.Glass.tex.circle or (TEX .. "Dot"))
     self.headAv = av
-    local letter = Text(head, "GameFontNormal")
+    local letter = Text(head, "GTFont_GameFontNormal")
     letter:SetPoint("CENTER", av, "CENTER", 0, 0)
     letter:SetJustifyH("CENTER")
     self.headLetter = letter
     self.headGlass = M.GlassAvatar(head, av, 2)
-    local name = Text(head, "GameFontNormal")
+    local name = Text(head, "GTFont_GameFontNormal")
     name:SetPoint("TOPLEFT", av, "TOPRIGHT", 8, 1)
     name:SetPoint("RIGHT", head, "RIGHT", -60, 0)
     if ONE.Fit then ONE.Fit:Line(name) end
@@ -1000,7 +1000,7 @@ function M:BuildMain(f)
     hit:SetScript("OnClick", function(btn, button) M:HeadNameClick(btn, button) end)
     Tip(hit, function() return {{T("Umschalt+Klick: Name einfügen (z. B. Gildeneinladung)")}, {T("Klick: Namens-Menü"), .6, .6, .6}} end)
     self.headHit = hit
-    local sub = Text(head, "GameFontDisableSmall")
+    local sub = Text(head, "GTFont_GameFontDisableSmall")
     sub:SetPoint("BOTTOMLEFT", av, "BOTTOMRIGHT", 8, -1)
     sub:SetPoint("RIGHT", head, "RIGHT", -60, 0)
     if ONE.Fit then ONE.Fit:Line(sub) end
@@ -1046,7 +1046,7 @@ function M:BuildMain(f)
     end)
     self.log = log
     UI.log = nil
-    local empty = Text(log, "GameFontDisable")
+    local empty = Text(log, "GTFont_GameFontDisable")
     empty:SetPoint("CENTER", log, "CENTER", 0, 0)
     empty:SetJustifyH("CENTER")
     self.empty = empty
@@ -1061,7 +1061,7 @@ function M:BuildMain(f)
     dt:SetSize(20, 20)
     dt:SetPoint("CENTER", down, "CENTER", 0, -1)
     dt:SetTexture("Interface\\Buttons\\UI-ScrollBar-ScrollDownButton-Up")
-    down.count = Text(down, "GameFontHighlightSmall")
+    down.count = Text(down, "GTFont_GameFontHighlightSmall")
     down.count:SetPoint("BOTTOM", down, "TOP", 0, -2)
     down:SetScript("OnClick", function() M.scroll = 0 M.newBelow = 0 M:LayoutLog() end)
     Tip(down, function() return {{T("Nach unten")}} end)
@@ -1135,7 +1135,7 @@ function M:BuildMain(f)
         if IsAltKeyDown and IsAltKeyDown() then Arrow(key) end
     end)
     box:SetScript("OnMouseUp", function(b, button) if button == "RightButton" then M:HistoryMenu(b) end end)
-    local ph = Text(foot, "GameFontDisableSmall")
+    local ph = Text(foot, "GTFont_GameFontDisableSmall")
     ph:SetPoint("LEFT", box, "LEFT", 11, 0)
     ph:SetPoint("RIGHT", box, "RIGHT", -8, 0)
     if ONE.Fit then ONE.Fit:Line(ph, false) end
@@ -1248,7 +1248,7 @@ function M:ShowReplyBar()
         bar.line:SetPoint("TOPLEFT", bar, "TOPLEFT", 4, -4)
         bar.line:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 4, 4)
         bar.line:SetWidth(3)
-        bar.text = Text(bar, "GameFontHighlightSmall")
+        bar.text = Text(bar, "GTFont_GameFontHighlightSmall")
         bar.text:SetPoint("LEFT", bar, "LEFT", 12, 0)
         bar.text:SetPoint("RIGHT", bar, "RIGHT", -28, 0)
         if ONE.Fit then ONE.Fit:Line(bar.text, false) end
@@ -1379,7 +1379,7 @@ function M:BuildPicker()
     for i, grp in ipairs(M.PICK_GROUPS) do
         local b = CreateFrame("Button", nil, pk)
         b:SetHeight(16)
-        b.text = Text(b, "GameFontHighlightSmall")
+        b.text = Text(b, "GTFont_GameFontHighlightSmall")
         b.text:SetPoint("CENTER", b, "CENTER", 0, 0)
         b.text:SetText(T(grp[2]))
         b:SetWidth(math.max(30, (b.text.GetStringWidth and b.text:GetStringWidth() or 40) + 8))
@@ -1391,7 +1391,7 @@ function M:BuildPicker()
         b:SetScript("OnClick", function() M.pickGroup = grp[1] M:FillPicker() end)
         pk.tabs[i] = b
     end
-    pk.hint = Text(pk, "GameFontDisableSmall")
+    pk.hint = Text(pk, "GTFont_GameFontDisableSmall")
     pk.hint:SetPoint("BOTTOMLEFT", pk, "BOTTOMLEFT", 8, 6)
     pk.hint:SetPoint("BOTTOMRIGHT", pk, "BOTTOMRIGHT", -8, 6)
     if ONE.Fit then ONE.Fit:Line(pk.hint) end
@@ -1522,7 +1522,7 @@ local function NewBubble(log)
     r.sheen:Hide()
     r.flat = r:CreateTexture(nil, "BACKGROUND", nil, 1)
     r.flat:Hide()
-    r.who = Text(r, "GameFontNormalSmall")
+    r.who = Text(r, "GTFont_GameFontNormalSmall")
     -- kleines Klassen-Symbol (Glas) vor dem Namen
     r.clsAv = r:CreateTexture(nil, "ARTWORK")
     r.clsAv:SetSize(14, 14)
@@ -1534,17 +1534,17 @@ local function NewBubble(log)
     r.qbox = r:CreateTexture(nil, "BORDER")
     r.qbar = r:CreateTexture(nil, "ARTWORK")
     r.qbar:SetWidth(3)
-    r.qname = Text(r, "GameFontNormalSmall")
-    r.qtext = Text(r, "GameFontHighlightSmall")
+    r.qname = Text(r, "GTFont_GameFontNormalSmall")
+    r.qtext = Text(r, "GTFont_GameFontHighlightSmall")
     if ONE.Fit then ONE.Fit:Line(r.qname, false) ONE.Fit:Line(r.qtext, false) end
-    r.text = Text(r, "ChatFontNormal")
+    r.text = Text(r, "GTFont_ChatFontNormal")
     if r.text.SetWordWrap then r.text:SetWordWrap(true) end
     if r.text.SetNonSpaceWrap then r.text:SetNonSpaceWrap(true) end
-    r.time = Text(r, "GameFontDisableSmall")
+    r.time = Text(r, "GTFont_GameFontDisableSmall")
     r.time:SetJustifyH("RIGHT")
     r.tick = r:CreateTexture(nil, "OVERLAY")
     r.tick:SetSize(11, 11)
-    r.note = Text(r, "GameFontDisableSmall")
+    r.note = Text(r, "GTFont_GameFontDisableSmall")
     r.note:SetJustifyH("RIGHT")
     r.line1 = r:CreateTexture(nil, "ARTWORK")
     r.line1:SetHeight(1)
@@ -1781,7 +1781,8 @@ function M:FillBubble(r, it, W, p)
     for _, part in ipairs({r.who, r.text, r.time, r.tick, r.note, r.line1, r.line2, r.flat, r.tail, r.tailEdge, r.sheen, r.qbox, r.qbar, r.qname, r.qtext}) do part:Hide() end
     M.HideAvatar(r.cls)
     SetBg(r, false)
-    local file = ChatFontNormal and ChatFontNormal.GetFont and ChatFontNormal:GetFont()
+    local cf = rawget(_G, "GTFont_ChatFontNormal") or ChatFontNormal   -- moderne Schrift (Fonts.lua), sonst WoW
+    local file = cf and cf.GetFont and cf:GetFont()
     if file and r.text.SetFont then pcall(r.text.SetFont, r.text, file, s.fontSize or 14, "") end
     local fsize = s.fontSize or 14
     local g = p.glow
@@ -1790,7 +1791,7 @@ function M:FillBubble(r, it, W, p)
         if it.type == "day" then txt = it.text
         else txt = M.Show(it.entry.text, 0) end
         local small = it.type == "day"
-        r.text:SetFontObject(small and GameFontDisableSmall or GameFontHighlightSmall)
+        r.text:SetFontObject(small and GTFont_GameFontDisableSmall or GTFont_GameFontHighlightSmall)
         r.text:SetJustifyH("CENTER")
         r.text:SetWidth(math.floor(W * .9) - 20)
         r.text:SetText(txt)
@@ -1812,7 +1813,7 @@ function M:FillBubble(r, it, W, p)
         -- schmaler: rechts unten sitzt der Knopf "Nach unten" (Spielbild 22.11.2026: Linie lief darunter)
         local NW = W - 70
         r:SetSize(NW, 16)
-        r.text:SetFontObject(GameFontNormalSmall)
+        r.text:SetFontObject(GTFont_GameFontNormalSmall)
         r.text:SetJustifyH("CENTER")
         r.text:SetWidth(NW)
         r.text:SetText(it.count == 1 and T("1 neue Nachricht") or T("%d neue Nachrichten", it.count))
@@ -1830,7 +1831,7 @@ function M:FillBubble(r, it, W, p)
     end
     -- Sprechblase
     local e = it.entry
-    r.text:SetFontObject(ChatFontNormal or GameFontHighlight)
+    r.text:SetFontObject(GTFont_ChatFontNormal or GTFont_GameFontHighlight)
     if file and r.text.SetFont then pcall(r.text.SetFont, r.text, file, fsize, "") end
     r.text:SetJustifyH("LEFT")
     local tc = M.ValidColor(s.bubbleText)
@@ -2428,7 +2429,7 @@ function M:AskText(hint, initial, fn)
         if b.SetFrameLevel and self.list.GetFrameLevel then b:SetFrameLevel((self.list:GetFrameLevel() or 1) + 30) end
         b:SetAutoFocus(true)
         b:SetMaxLetters(120)
-        b.hint = Text(b, "GameFontDisableSmall")
+        b.hint = Text(b, "GTFont_GameFontDisableSmall")
         b.hint:SetPoint("TOPLEFT", b, "BOTTOMLEFT", 2, -2)
         b:SetScript("OnEnterPressed", function(box)
             local text = (box:GetText() or ""):match("^%s*(.-)%s*$")
@@ -2650,7 +2651,7 @@ function M:AskWhisper()
         b:SetPoint("BOTTOMRIGHT", self.searchBox, "BOTTOMRIGHT", 0, 0)
         if b.SetFrameLevel and self.list.GetFrameLevel then b:SetFrameLevel((self.list:GetFrameLevel() or 1) + 30) end
         b:SetAutoFocus(true)
-        b.hint = Text(b, "GameFontDisableSmall")
+        b.hint = Text(b, "GTFont_GameFontDisableSmall")
         b.hint:SetPoint("TOPLEFT", b, "BOTTOMLEFT", 2, -2)
         b.hint:SetText(T("Name eingeben, Enter"))
         b:SetScript("OnEnterPressed", function(box)

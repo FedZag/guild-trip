@@ -258,20 +258,20 @@ function Trainer:Frame()
     if f.SetFrameStrata then f:SetFrameStrata("HIGH") end
     local title = rawget(f, "TitleText")
     if glass or type(title) ~= "table" then
-        title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        title = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormal")
         title:SetPoint("TOP", 0, -6)
     end
     title:SetText(T("Guild Trip: Lern-Reihenfolge"))
     f.rows = {}
     for i = 1, self.maxRows do
-        local fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local fs = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
         fs:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -30 - (i - 1) * 16)
         fs:SetWidth(272)
         fs:SetJustifyH("LEFT")
         if ONE.Fit then ONE.Fit:Line(fs) end
         f.rows[i] = fs
     end
-    f.summary = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    f.summary = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormalSmall")
     f.summary:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 14, 40)
     f.summary:SetWidth(272)
     f.summary:SetJustifyH("LEFT")

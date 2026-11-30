@@ -230,13 +230,13 @@ function Arrow:Create()
     arrow:SetPoint("TOP", f, "TOP", 0, 0)
     self.arrow = arrow
     self:ApplyStyle()
-    self.title = Text(f, "GameFontNormal", -ARROW_SIZE - 4, 236, nil, 2)
-    self.distance = Text(f, "GameFontHighlight", nil, 236, self.title, 1)
-    self.hint = Text(f, "GameFontHighlightSmall", nil, 236, self.distance, 2)
-    self.tip = Text(f, "GameFontHighlightSmall", nil, 236, self.hint, 3)
+    self.title = Text(f, "GTFont_GameFontNormal", -ARROW_SIZE - 4, 236, nil, 2)
+    self.distance = Text(f, "GTFont_GameFontHighlight", nil, 236, self.title, 1)
+    self.hint = Text(f, "GTFont_GameFontHighlightSmall", nil, 236, self.distance, 2)
+    self.tip = Text(f, "GTFont_GameFontHighlightSmall", nil, 236, self.hint, 3)
     if self.tip.SetTextColor then self.tip:SetTextColor(.85, .85, .85) end
     -- Begleitzeile: Gilde in der Naehe, naechster Ausflug (Companion.lua)
-    self.companion = Text(f, "GameFontHighlightSmall", nil, 236, self.tip, 2)
+    self.companion = Text(f, "GTFont_GameFontHighlightSmall", nil, 236, self.tip, 2)
     -- Hintergrund (Standard unsichtbar) und Zahnrad: eigenes Aussehen
     f.bg = f:CreateTexture(nil, "BACKGROUND")
     f.bg:SetAllPoints(f)

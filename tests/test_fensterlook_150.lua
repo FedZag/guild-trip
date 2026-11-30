@@ -112,9 +112,9 @@ assert(Tr:Bare() and db.trackerLook.bg == "none")
 WL.Set(Tr.LOOK, "preset", "compact")
 assert(WL.Bg(Tr.LOOK) == "glassLight" and not Tr:Bare())
 -- Schriften der Vorlage, Farben ueber Rollen
-assert(Tr.St("now")[1] == "GameFontNormal" and Tr.St("now")[5] == 16)
+assert(Tr.St("now")[1] == "GTFont_GameFontNormal" and Tr.St("now")[5] == 16)
 db.trackerLook = nil
-assert(Tr.St("now")[1] == "GameFontNormalLarge")
+assert(Tr.St("now")[1] == "GTFont_GameFontNormalLarge")
 for kind, role in pairs(Tr.KIND_ROLE) do
     local found
     for _, r2 in ipairs(Tr.LOOK.roles) do if r2.key == role then found = true end end

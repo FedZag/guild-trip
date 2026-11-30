@@ -176,7 +176,7 @@ local function NewButton(parent, size)
     hl:SetAllPoints(b)
     if hl.SetTexture then hl:SetTexture("Interface\\Buttons\\ButtonHilight-Square") end
     if hl.SetBlendMode then hl:SetBlendMode("ADD") end
-    b.time = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+    b.time = b:CreateFontString(nil, "OVERLAY", "GTFont_NumberFontNormalSmall")
     b.time:SetPoint("BOTTOM", b, "BOTTOM", 0, 2)
     b:SetScript("OnEnter", function(self)
         if not GameTooltip or not self.entry then return end
@@ -211,7 +211,7 @@ function Buffs:Frame()
     f:SetPoint("BOTTOM", UIParent, "BOTTOM", pos and pos.x or 0, pos and pos.y or 230)
     if f.SetMovable then f:SetMovable(true) end
     if f.SetClampedToScreen then f:SetClampedToScreen(true) end
-    f.label = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    f.label = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormalSmall")
     f.label:SetPoint("BOTTOM", f, "TOP", 0, 2)
     f.buttons = {}
     f.bg = f:CreateTexture(nil, "BACKGROUND")

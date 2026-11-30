@@ -287,6 +287,29 @@ do
     assert(Text({name = "X", kind = "way", detour = 0}):find("Händler am Weg: X", 1, true), "Text am Weg")
     assert(Text({name = "X", kind = "full", detour = 2.4}):find("Taschen voll – Händler: X (+2 min)", 1, true), "Text voll mit Umweg")
 end
+-- Dungeon-Fokus im Kasten (Nutzer 30.11.2026): Zeile mit Klick zum Beenden, Pause, Vorschlag; "Spaeter" ausgeblendet
+do
+    local function Find(rs, text) for _, r in ipairs(rs) do if r.text and r.text:find(text, 1, true) then return r end end end
+    local waiting = {{id = 2, why = "focus"}}
+    local fr = Tr:Rows({steps = plan.steps, focus = {key = "ruins", name = "Ruinen", high = {}}, waiting = waiting})
+    local row = Find(fr, "Dungeon-Fokus: Ruinen")
+    assert(row and row.click and row.tip, "Fokus-Zeile mit Klick (beenden)")
+    assert(not Find(fr, "Später:"), "im Fokus keine wartenden Quests")
+    fr = Tr:Rows({steps = plan.steps, focusPause = {key = "ruins", name = "Ruinen", level = 15}})
+    assert(Find(fr, "weiter ab Stufe 15"), "Pause-Zeile")
+    fr = Tr:Rows({steps = plan.steps, focusOffer = {key = "ruins", name = "Ruinen"}})
+    row = Find(fr, "Vorquest für Ruinen")
+    assert(row and row.click and row.menu, "Vorschlag: Klick an, Rechtsklick nicht mehr fragen")
+    -- zu hohe Quest im Fokus: markiert
+    local s1 = plan.steps[1]
+    local qid
+    for _, a in ipairs(s1.actions or {}) do qid = qid or a.id end
+    if qid then
+        fr = Tr:Rows({steps = plan.steps, focus = {key = "ruins", name = "Ruinen", high = {[qid] = true}}})
+        assert(Find(fr, "(zu hoch)"), "zu hohe Quest markiert")
+    end
+    Tr.focusHigh = nil
+end
 -- Dungeon-Quest/Vorquest am Weg (Nutzer 23.11.2026): nur Hinweis. Geber 11 steht bei .1/.1; 31 = Vorquest zu
 -- Dungeonquest 30 (ab 14), 30 selbst erst ab 15, 32 = lange Weltreihe (kein Hinweis), 33 braucht 32
 do

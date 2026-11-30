@@ -238,21 +238,21 @@ function Q:Build(panel, embedded)
             GameTooltip:Show()
         end,
     })
-    local empty = Text(panel, "GameFontHighlight", 8, -100, leftW - 16, "soft", "Dein Questlog ist leer.")
+    local empty = Text(panel, "GTFont_GameFontHighlight", 8, -100, leftW - 16, "soft", "Dein Questlog ist leer.")
 
     -- rechts: Details der gewaehlten Quest
     local card = CreateFrame("Frame", nil, panel)
     card:SetPoint("TOPLEFT", panel, "TOPLEFT", rightX, -62)
     card:SetSize(rightW, H - 62)
     if ONE.Themes then ONE.Themes:RegisterPanel(card) end
-    local title = Text(card, "GameFontNormalLarge", 14, -12, rightW - 28, "accent")
-    local where = Text(card, "GameFontHighlightSmall", 14, -38, rightW - 28, "soft")
+    local title = Text(card, "GTFont_GameFontNormalLarge", 14, -12, rightW - 28, "accent")
+    local where = Text(card, "GTFont_GameFontHighlightSmall", 14, -38, rightW - 28, "soft")
     local lines = {}
-    for i = 1, 8 do lines[i] = Text(card, "GameFontHighlight", 20, -64 - (i - 1) * 20, rightW - 40, "text") end
-    local hint = Text(card, "GameFontHighlightSmall", 14, -228, rightW - 28, "soft")
+    for i = 1, 8 do lines[i] = Text(card, "GTFont_GameFontHighlight", 20, -64 - (i - 1) * 20, rightW - 40, "text") end
+    local hint = Text(card, "GTFont_GameFontHighlightSmall", 14, -228, rightW - 28, "soft")
     if hint.SetWordWrap then hint:SetWordWrap(true) end
-    local guildHead = Text(card, "GameFontNormal", 14, -262, rightW - 28, "accent", "In der Gilde")
-    local guildText = Text(card, "GameFontHighlightSmall", 14, -282, rightW - 28, "text")
+    local guildHead = Text(card, "GTFont_GameFontNormal", 14, -262, rightW - 28, "accent", "In der Gilde")
+    local guildText = Text(card, "GTFont_GameFontHighlightSmall", 14, -282, rightW - 28, "text")
     if guildText.SetWordWrap then guildText:SetWordWrap(true) end
     if guildText.SetMaxLines then guildText:SetMaxLines(3) end
     -- kleiner Navi-Pfeil (wie ueberall), Ziel im Tooltip

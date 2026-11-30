@@ -365,7 +365,7 @@ Glass.WINDOW = { width = 1100, height = 540, col1X = 10, col1W = 150, col2X = 16
     sideX = 10, sideWidth = 150 }
 
 local function FS(parent, font, layer)
-    local f = parent:CreateFontString(nil, layer or "OVERLAY", font or "GameFontHighlight")
+    local f = parent:CreateFontString(nil, layer or "OVERLAY", font or "GTFont_GameFontHighlight")
     f:SetJustifyH("LEFT")
     if ONE.Fit then ONE.Fit:Line(f) end
     return f
@@ -399,7 +399,7 @@ function Glass:BuildWindow(ui, frame)
     emblem:SetTexture("Interface\\AddOns\\ONE_Core\\Textures\\Common\\Emblem.tga")
     emblem:SetSize(30, 30)
     emblem:SetPoint("LEFT", brand, "LEFT", 0, 0)
-    local name = FS(brand, "GameFontNormalLarge")
+    local name = FS(brand, "GTFont_GameFontNormalLarge")
     name:SetPoint("LEFT", emblem, "RIGHT", 8, 0)
     name:SetText(T("Guild Trip"))
     self.brandLabel = name
@@ -414,10 +414,10 @@ function Glass:BuildWindow(ui, frame)
     divider:SetWidth(1)
     self:OnChange(function() local g = Glass:Palette().glow divider:SetColorTexture(g[1], g[2], g[3], .16) end)
     divider:SetColorTexture(g0[1], g0[2], g0[3], .16)
-    local head = FS(col2, "GameFontNormalLarge")
+    local head = FS(col2, "GTFont_GameFontNormalLarge")
     head:SetPoint("TOPLEFT", col2, "TOPLEFT", 8, -12)
     head:SetWidth(W.col2W - 16)
-    local sub = FS(col2, "GameFontDisableSmall")
+    local sub = FS(col2, "GTFont_GameFontDisableSmall")
     sub:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -4)
     sub:SetWidth(W.col2W - 16)
     self.col1, self.col2, self.colHead, self.colSub = col1, col2, head, sub
@@ -444,7 +444,7 @@ function Glass:NavButton(parent, id, label, atlas, coords)
     orb.icon:SetTexture(atlas)
     if orb.icon.SetTexCoord and coords then orb.icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4]) end
     orb.icon:SetSize(18, 18)
-    local fs = FS(b, "GameFontHighlight")
+    local fs = FS(b, "GTFont_GameFontHighlight")
     fs:SetPoint("LEFT", orb, "RIGHT", 10, 0)
     fs:SetPoint("RIGHT", b, "RIGHT", -6, 0)
     b.SetText = function(_, text) fs:SetText(text) end
@@ -482,7 +482,7 @@ local function Row(parent, h)
     b.bar:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 1, 6)
     b.bar:SetTexture(Glass.tex.round)
     b.bar:Hide()
-    b.label = FS(b, "GameFontHighlight")
+    b.label = FS(b, "GTFont_GameFontHighlight")
     b.label:SetPoint("LEFT", b.dot, "RIGHT", 10, 0)
     b.label:SetPoint("RIGHT", b, "RIGHT", -6, 0)
     b:SetScript("OnEnter", function(self) self.sel.hover = true Glass:Paint(self.sel) end)
@@ -539,7 +539,7 @@ end
 function Glass:ShowGuild(top)
     local col2 = self.col2
     if not self.guildHead then
-        self.guildHead = FS(col2, "GameFontDisableSmall")
+        self.guildHead = FS(col2, "GTFont_GameFontDisableSmall")
         self.guildHead:SetWidth(self.WINDOW.col2W - 20)
     end
     local online = {}
@@ -571,7 +571,7 @@ function Glass:ShowGuild(top)
                 r:SetPoint("RIGHT", col2, "RIGHT", -4, 0)
                 r.dot:SetTexture(Glass.tex.circle)
                 r.dot:SetSize(7, 7)
-                r.label:SetFontObject("GameFontHighlightSmall")
+                r.label:SetFontObject("GTFont_GameFontHighlightSmall")
                 self.guildRows[i] = r
             end
             r:SetPoint("TOP", col2, "TOP", 0, y)
@@ -603,7 +603,7 @@ function Glass:ShowGuild(top)
         end
     end
     if #online == 0 and not self.guildEmpty then
-        self.guildEmpty = FS(col2, "GameFontDisableSmall")
+        self.guildEmpty = FS(col2, "GTFont_GameFontDisableSmall")
         self.guildEmpty:SetWidth(self.WINDOW.col2W - 20)
     end
     if self.guildEmpty then
@@ -649,10 +649,10 @@ end
 
 function Glass:AlphaControl(row, w)
     local sw = math.min(w - 80, 300)
-    local label = FS(row, "GameFontHighlight")
+    local label = FS(row, "GTFont_GameFontHighlight")
     label:SetPoint("TOPLEFT", row, "TOPLEFT", 4, -2)
     label:SetText(T("Deckkraft des Glases"))
-    local value = FS(row, "GameFontHighlight")
+    local value = FS(row, "GTFont_GameFontHighlight")
     value:SetPoint("TOPLEFT", row, "TOPLEFT", sw - 56, -2)
     value:SetWidth(60)
     value:SetJustifyH("RIGHT")

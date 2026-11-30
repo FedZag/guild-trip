@@ -32,7 +32,9 @@ local function Shrink(fs)
         pcall(fs.__fitRawSetFont or fs.SetFont, fs, b[1], b[2], b[3])
         fs.__fitBase = nil
     end
-    if not Truncated(fs) then return end
+    -- Listen (Kit:List): einheitliche Schriftgroesse, lieber kuerzen + Tooltip (Nutzer 30.11.2026: Zeilen in
+    -- verschiedenen Groessen wirkten unruhig und gequetscht)
+    if fs.__fitNoShrink or not Truncated(fs) then return end
     local ok, path, size, flags = pcall(fs.GetFont, fs)
     if not ok or not path or type(size) ~= "number" then return end
     fs.__fitBase = {path, size, flags}
@@ -181,8 +183,9 @@ end
 
 -- Einzeilig: kein Umbruch, notfalls etwas enger, voller Text im Tooltip von `hover`
 -- (Vorgabe: eine unsichtbare Flaeche ueber dem Text; false = kein Tooltip). Liefert fs.
-function Fit:Line(fs, hover)
+function Fit:Line(fs, hover, noShrink)
     if not fs then return fs end
+    if noShrink then fs.__fitNoShrink = true end
     if fs.SetWordWrap then fs:SetWordWrap(false) end
     if fs.SetMaxLines then pcall(fs.SetMaxLines, fs, 1) end
     HookText(fs)

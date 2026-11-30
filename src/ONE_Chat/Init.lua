@@ -43,6 +43,8 @@ ONE:RegisterModule("chat", {
         -- Nachricht des Tages: kam GUILD_MOTD vor uns, beim Einloggen selbst nachsehen
         if C_Timer and C_Timer.After then C_Timer.After(5, function() pcall(Chat.CheckMotd, Chat) end) end
         Chat.listeners[#Chat.listeners + 1] = function(entry, views, update) UI:OnMessage(entry, views, update) end
+        -- Fluestern in der Bildschirmmitte (alle Stile, abschaltbar)
+        Chat.listeners[#Chat.listeners + 1] = function(entry, views, update) if not update then UI:WhisperNotice(entry, views) end end
 
         ONE:RegisterSlash("chat", function() UI:Toggle() end, T("Guild-Trip-Chat öffnen/schließen"))
         ONE:RegisterSlash("leiste", function() if chat.Rail.Active() then chat.Rail:Build() end chat.Rail:Reset() end, T("Chat-Leiste zurück an den linken Rand holen"))

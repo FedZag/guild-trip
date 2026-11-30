@@ -509,7 +509,7 @@ local function NewRow(parent, width, height)
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints(b)
     if hl.SetColorTexture then hl:SetColorTexture(1, 1, 1, .12) end
-    b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.label = b:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
     b.label:SetPoint("LEFT", b, "LEFT", 4, 0)
     if ONE.Themes and ONE.Themes.RegisterText then pcall(ONE.Themes.RegisterText, ONE.Themes, b.label, "text") end
     if b.label.SetJustifyH then b.label:SetJustifyH("LEFT") end
@@ -579,7 +579,7 @@ function Nearby:Frame()
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(f)
     if bg.SetColorTexture then bg:SetColorTexture(0, 0, 0, .55) end
-    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    f.title = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormalSmall")
     f.title:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -4)
     f.rows = {}
     f.bg = bg

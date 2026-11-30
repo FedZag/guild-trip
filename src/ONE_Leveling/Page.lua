@@ -28,7 +28,7 @@ function Page:Build(parent, W, H, getMode)
 
     -- Ziel/Tempo steht in der Kopfzeile des Fensters (G.goalText, statt doppelt "Tagebuch Tagebuch");
     -- die Zeile hier bleibt leer (Spieltest 18.11.2026)
-    local goal = Text(parent, "GameFontHighlightSmall", 4, 0, leftW, "soft")
+    local goal = Text(parent, "GTFont_GameFontHighlightSmall", 4, 0, leftW, "soft")
     goal:Hide()
     local function Selected(item) return state.sel and item and state.sel.key == item.key end
     local listCfg
@@ -86,7 +86,7 @@ function Page:Build(parent, W, H, getMode)
         end,
     })
     Page.COL_TITLE = {guide = "SCHRITT", zones = "GEBIET", skipped = "AUSGELASSEN", abandoned = "ABGEBROCHEN"}
-    local empty = Text(parent, "GameFontHighlight", 8, -70, leftW - 16, "soft")
+    local empty = Text(parent, "GTFont_GameFontHighlight", 8, -70, leftW - 16, "soft")
     if empty.SetWordWrap then empty:SetWordWrap(true) end
 
     -- rechts: Warum?
@@ -94,19 +94,19 @@ function Page:Build(parent, W, H, getMode)
     card:SetPoint("TOPLEFT", parent, "TOPLEFT", rightX, -4)
     card:SetSize(rightW, H - 4)
     if ONE.Themes then ONE.Themes:RegisterPanel(card) end
-    local title = Text(card, "GameFontNormalLarge", 14, -10, rightW - 28, "accent")
-    local sub = Text(card, "GameFontHighlightSmall", 14, -34, rightW - 28, "soft")
+    local title = Text(card, "GTFont_GameFontNormalLarge", 14, -10, rightW - 28, "accent")
+    local sub = Text(card, "GTFont_GameFontHighlightSmall", 14, -34, rightW - 28, "soft")
     local rows = {}
     for i = 1, 6 do
-        local a = Text(card, "GameFontHighlightSmall", 14, -56 - (i - 1) * 17, rightW - 100, "text")
-        local b = Text(card, "GameFontHighlightSmall", rightW - 90, -56 - (i - 1) * 17, 76, "text")
+        local a = Text(card, "GTFont_GameFontHighlightSmall", 14, -56 - (i - 1) * 17, rightW - 100, "text")
+        local b = Text(card, "GTFont_GameFontHighlightSmall", rightW - 90, -56 - (i - 1) * 17, 76, "text")
         b:SetJustifyH("RIGHT")
         rows[i] = {a, b}
     end
-    local verdict = Text(card, "GameFontHighlight", 14, -164, rightW - 28, "text")
+    local verdict = Text(card, "GTFont_GameFontHighlight", 14, -164, rightW - 28, "text")
     if verdict.SetWordWrap then verdict:SetWordWrap(true) end
-    local valueHead = Text(card, "GameFontNormal", 14, -214, rightW - 28, "accent", "Belohnung")
-    local valueText = Text(card, "GameFontHighlightSmall", 14, -232, rightW - 28, "text")
+    local valueHead = Text(card, "GTFont_GameFontNormal", 14, -214, rightW - 28, "accent", "Belohnung")
+    local valueText = Text(card, "GTFont_GameFontHighlightSmall", 14, -232, rightW - 28, "text")
     if valueText.SetWordWrap then valueText:SetWordWrap(true) end
     local go = ONE.Widgets:NaviArrow(card, 22, "BOTTOMLEFT", 16, 16, function()
             if state.abandonedID then G.NaviGiver(state.abandonedID) elseif state.step then G:Navi(state.step) end
@@ -272,7 +272,7 @@ Page.SUBTITLE = {
 local QUALITY = {[0] = "9d9d9d", [1] = "ffffff", [2] = "1eff00", [3] = "0070dd", [4] = "a335ee", [5] = "ff8000"}
 function Page:BuildGear(parent, W, H)
     local Way = lev.Way
-    local head = Text(parent, "GameFontHighlightSmall", 4, 0, W - 8, "soft")
+    local head = Text(parent, "GTFont_GameFontHighlightSmall", 4, 0, W - 8, "soft")
     local plan, stamp, level = nil, 0, nil
     local function Name(id)
         local name = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (GetItemInfo and GetItemInfo(id))
@@ -415,7 +415,7 @@ function Page:BuildGear(parent, W, H)
             C_Timer.After(.3, function() pendingAt = nil if parent:IsVisible() then list:Update() end end)
         else pendingAt = nil list:Update() end
     end)
-    local foot = Text(parent, "GameFontDisableSmall", 4, -(H - 18), W - 8, "soft",
+    local foot = Text(parent, "GTFont_GameFontDisableSmall", 4, -(H - 18), W - 8, "soft",
         "Klick auf eine Zeile: Navi und Anleitung, wie du es bekommst. Bewertet wie im Tooltip „besser für dich“.")
     return function()
         local L = (UnitLevel and UnitLevel("player")) or 1

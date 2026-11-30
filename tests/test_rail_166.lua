@@ -11,6 +11,7 @@ local function Region(kind, parent)
     function r:Show() self.shown = true end
     function r:Hide() self.shown = false end
     function r:SetShown(on) self.shown = on and true or false end
+    function r:SetTextColor(cr, cg, cb) self.r, self.g, self.b = cr, cg, cb end
     function r:IsShown() return self.shown end
     function r:SetScript(e, fn) self.scripts[e] = fn end
     function r:GetScript(e) return self.scripts[e] end
@@ -153,8 +154,22 @@ clock = clock + 1
 Chat:OnEvent("CHAT_MSG_WHISPER", "noch was", "Mira-Forever", "", "", "", "", 0, 0, "", 0, clock, "")
 assert(#R.bubbles == 2, "Fluester-Blasen abschaltbar")
 Chat:Settings().railWhisper = nil
+-- Fluestern auffaelliger (Nutzer 30.11.2026): bleibt stehen, rosa Rand, Brief, rosa Name
+local wb = R.bubbles[2]
+assert(wb.sticky, "Fluester-Blase bleibt stehen")
+assert(wb.letter.shown and wb.name.r == 1 and wb.name.g == .5, "Brief-Symbol und rosa Name")
+assert(not R.bubbles[1].sticky and not R.bubbles[1].letter.shown, "Gilden-Blase normal")
 for i = 1, 5 do Guild("Zeile " .. i) end
-assert(#R.bubbles == R.BUBBLE_MAX, "hoechstens " .. R.BUBBLE_MAX .. " Blasen")
+local rising = 0
+for _, b in ipairs(R.bubbles) do if not b.sticky then rising = rising + 1 end end
+assert(rising == R.BUBBLE_MAX and wb.sticky and wb.shown, "hoechstens " .. R.BUBBLE_MAX .. " aufsteigende, Fluestern bleibt")
+local wbRise = wb.rise
+R:Tick(.1)
+assert(wb.rise == wbRise and wb.sticky, "steht still, waehrend die anderen steigen")
+-- gelesen (Maus drueber): steigt danach auf
+wb.scripts.OnEnter(wb)
+assert(not wb.sticky and (Chat.unread[wb.view] or 0) == 0, "Maus drueber: gelesen, steigt auf")
+R:DropBubble(wb)
 assert(R.bubbles[#R.bubbles].text.text:find("Zeile 5", 1, true), "neueste zuletzt")
 -- unten die neueste, darueber die aelteren; oben blasser
 local low, high = R.bubbles[#R.bubbles], R.bubbles[1]
@@ -332,10 +347,13 @@ R:DropBubble(lb) R:DropBubble(lf)
 clock = clock + 1
 Chat:OnEvent("CHAT_MSG_WHISPER", "hallo", "Mira-Forever", "", "", "", "", 0, 0, "", 0, clock, "")
 local fl = R.bubbles[#R.bubbles]
-assert(not fl.static, "anderes Gespraech: steigt")
+assert(not fl.static and fl.sticky, "anderes Gespraech: Fluestern bleibt erst stehen")
 local function Bottom(b) return b.points[#b.points][5] end
-assert(Bottom(fl) > Bottom(st), "steigende ueber den stehenden")
--- fliessend: Teilschritte, kein Runden auf ganze Pixel (Spieltest "sehr ruckelig")
+assert(Bottom(fl) > Bottom(st), "ueber den stehenden des offenen Reiters")
+-- gelesen (z. B. im Fenster): steigt dann fliessend auf – Teilschritte, kein Runden (Spieltest "sehr ruckelig")
+Chat:MarkRead(fl.view)
+R:Tick(1 / 60)
+assert(not fl.sticky, "gelesen: steigt")
 R:Tick(1 / 60)
 assert(Bottom(fl) ~= math.floor(Bottom(fl)), "Position ohne Runden")
 for _ = 1, 400 do R:Tick(.1) end
@@ -781,4 +799,28 @@ do
     assert(not H.peek, "Schreiben in der Leiste blendet den WoW-Chat aus")
     c.Hider = oldHider
 end
+-- Fluestern in der Bildschirmmitte (Nutzer 30.11.2026), alle Stile; nicht, wenn das Gespraech offen ist
+R.openView = nil
+local we = {kind = "whisper", author = "Mira-Forever", text = "Hast du kurz Zeit?", time = clock}
+assert(UI:WhisperNotice(we, {"w:Mira"}) and UI.notice.shown and UI.notice.title.text:find("Mira flüstert dir", 1, true), "Hinweis in der Mitte")
+UI.notice.scripts.OnUpdate(UI.notice, UI.NOTICE_TIME + 1)
+assert(not UI.notice.shown, "verschwindet nach ein paar Sekunden")
+R.openView = "w:Mira"
+assert(not UI:WhisperNotice(we, {"w:Mira"}), "Gespraech offen: kein Hinweis")
+R.openView = nil
+assert(not UI:WhisperNotice({kind = "whisper", author = "Mira", inform = true, text = "x"}), "eigene Antwort: kein Hinweis")
+Chat:Settings().whisperNotice = false
+assert(not UI:WhisperNotice(we, {"w:Mira"}), "abschaltbar")
+Chat:Settings().whisperNotice = true
+-- deutlicher Fluesterton (WoWs eigener), abschaltbar
+local played
+PlaySound = function(id, ch) played = {id, ch} return true end
+SOUNDKIT = {TELL_MESSAGE = 3081}
+Chat:PlaySound("chatWhisper")
+assert(played and played[1] == 3081, "WoWs Fluesterton")
+played = nil
+Chat:Settings().whisperLoud = false
+Chat:PlaySound("chatWhisper")
+assert(not played, "aus: wieder das leise Pling")
+Chat:Settings().whisperLoud = true
 print("OK test_rail_166")

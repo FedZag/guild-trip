@@ -958,7 +958,17 @@ function G:Replan(follow)
         local hubRes
         local H = lev.Hubs
         local later = self:LaterTable()
-        if H then
+        -- Dungeon-Fokus (Nutzer 30.11.2026): nur die Vorquests und Dungeonquests eines Dungeons; wartet der Rest nur
+        -- auf die Stufe, pausiert er (normale Fuehrung, Zeile im Kasten); nichts mehr zu tun: Fokus endet von selbst
+        local focus, focusPause = self:FocusState(), nil
+        if H and H.Focus and focus then
+            local fd = G.FocusIDs(focus.key)
+            local ok, r = G.Protect(H.Focus, ctx, fd)
+            if ok and r and #r.keys > 0 then hubRes = r
+            elseif ok and r and r.waitLevel then focusPause = {key = focus.key, name = focus.name, level = r.waitLevel}
+            elseif ok then self:EndFocus(true) focus = nil end
+        end
+        if H and not hubRes then
             local ok, r = G.Protect(H.Decide, ctx, self:HubState(), later)
             if ok then hubRes = r elseif ONE.Debug then ONE:Debug("Stützpunkt: " .. tostring(r)) end
         end
@@ -969,6 +979,8 @@ function G:Replan(follow)
             ctx.follow, ctx.followLoops, ctx.routeGates = hubRes.follow, hubRes.loops, hubRes.gates
             ctx.objAhead, ctx.hubCenter = hubRes.ahead, hubRes.hubCenter
             ctx.grindMax = math.min(H.GRIND_XP, (ctx.me.xpMax or 0) * H.GRIND_SHARE)
+            -- Fokus: nur dessen Quests, kein Monster hauen (zu hohe Vorquests bleiben drin, im Kasten markiert)
+            if hubRes.focus then ctx.only, ctx.grindMax = hubRes.only, 0 end
             -- zweimal "Spaeter": abgewaehlt (im Log dann "Nicht im Plan", abbrechen mit Rueckfrage)
             for _, v in pairs(later) do
                 if v >= 2 then
@@ -1007,6 +1019,7 @@ function G:Replan(follow)
             self.plan.offRoute = G.OffRoute(ctx.follow, logIDs, self.plan)
             self.plan.waiting = waitList
             self.plan.hub = {zone = hubRes.zone, at = hubRes.hubAt, round = hubRes.round, ahead = hubRes.ahead, grindTo = hubRes.grindTo}
+            self.plan.focus = hubRes.focus and focus and {key = focus.key, name = focus.name, high = hubRes.high} or nil
             -- Fehlersuche (Spieltest 26.11.2026: Kasten leer in Donnerfels): kein einziger Schritt -> Notiz in den
             -- SavedVariables (ProjectONEDB…leveling.emptyDiag, nach /reload lesbar); der Kasten zeigt einen Hinweis
             if #self.plan.steps == 0 then
@@ -1038,6 +1051,10 @@ function G:Replan(follow)
             G.Phase("Ausrüstung")
             local gh = G.GearHints(self:GearRows(ctx.me.level or 1), ctx.follow, self.plan.gearIn, ctx.done)
             if #gh > 0 then self.plan.gearHint = gh end
+        end
+        if self.plan then
+            self.plan.focusPause = focusPause
+            self.plan.focusOffer = not focus and not focusPause and self:FocusOfferNow() or nil
         end
         -- Arbeitsgebiet je Figur merken (uebersteht Abstecher und /reload)
         if self.plan then
@@ -1115,6 +1132,80 @@ function G.OnQuestRemoved(id)
 end
 function G.OnQuestAccepted(id)
     if type(id) == "number" then G.AbandonStore()[id] = nil end
+    G:NoteFocusOffer(id)
+end
+
+-- ===== Dungeon-Fokus (Nutzer 30.11.2026: "Ja, so bauen") =====
+-- Selbst einschalten (Dungeon-Seite: "Vorquests jetzt machen" oder Hinweis im Kasten nach dem Annehmen einer
+-- Vorquest). Der Kasten zeigt dann nur die Schritte dieses Dungeons (Hubs.Focus). Endet von selbst, wenn nichts mehr
+-- zu tun ist, oder per Klick im Kasten. Je Figur gespeichert.
+local function Who() return Try(UnitName, "player") or "?" end
+local function PerChar(db, field)
+    db[field] = type(db[field]) == "table" and db[field] or {}
+    return db[field]
+end
+function G:FocusState()
+    local f = PerChar(self:DB(), "focus")[Who()]
+    return type(f) == "table" and f.key and f or nil
+end
+-- Vorquests/Dungeonquests aus dem Dungeon-Modul (Model:FocusIDs); ohne Dungeon-Modul nil
+function G.FocusIDs(key)
+    local dg = Dungeons()
+    local M = dg and dg.Model
+    if not (M and M.FocusIDs and key) then return nil end
+    local ok, r = pcall(M.FocusIDs, M, key)
+    return ok and r or nil
+end
+function G:SetFocus(key)
+    local fd = G.FocusIDs(key)
+    if not fd then return false end
+    local db = self:DB()
+    PerChar(db, "focus")[Who()] = {key = key, name = fd.name}
+    PerChar(db, "focusOffer")[Who()] = nil
+    if ONE.Print then ONE:Print(T("Dungeon-Fokus: %s – die Führung zeigt nur noch dessen Vorquests.", fd.name or key)) end
+    self:Later(.1, true)
+    return true
+end
+-- done = true: von selbst (alles erledigt)
+function G:EndFocus(done)
+    local f = self:FocusState()
+    if not f then return end
+    PerChar(self:DB(), "focus")[Who()] = nil
+    if ONE.Print then
+        ONE:Print(done and T("Dungeon-Fokus %s fertig: Vorquests erledigt, Dungeon-Quests im Questlog.", f.name or f.key)
+            or T("Dungeon-Fokus %s beendet – die Führung zeigt wieder alles.", f.name or f.key))
+    end
+    if not done then self:Later(.1, true) end
+end
+-- Hinweis nach dem Annehmen einer Vorquest (kein Popup, keine Automatik): gemerkt, bis man ihn nutzt oder wegklickt
+function G:NoteFocusOffer(id)
+    if type(id) ~= "number" or self:FocusState() then return end
+    local dg = Dungeons()
+    local M = dg and dg.Model
+    if not (M and M.FocusOf) then return end
+    local ok, key, name = pcall(M.FocusOf, M, id)
+    if not (ok and key) then return end
+    local db = self:DB()
+    if PerChar(db, "focusNo")[Who()] and db.focusNo[Who()][key] then return end
+    PerChar(db, "focusOffer")[Who()] = {key = key, name = name, id = id}
+end
+-- noch gueltig? (Dungeon-Quests noch offen: FocusIDs liefert etwas zu tun)
+function G:FocusOfferNow()
+    local o = PerChar(self:DB(), "focusOffer")[Who()]
+    if type(o) ~= "table" or not o.key then return nil end
+    local fd = G.FocusIDs(o.key)
+    if not fd or #fd.quests == 0 then PerChar(self:DB(), "focusOffer")[Who()] = nil return nil end
+    return o
+end
+function G:DismissFocusOffer()
+    local db = self:DB()
+    local o = PerChar(db, "focusOffer")[Who()]
+    if type(o) == "table" and o.key then
+        PerChar(db, "focusNo")[Who()] = type(db.focusNo[Who()]) == "table" and db.focusNo[Who()] or {}
+        db.focusNo[Who()][o.key] = true
+    end
+    db.focusOffer[Who()] = nil
+    self:Later(.1, true)
 end
 -- Wo bekommt man sie wieder? {name, mapID, x, y, zone} aus der Questdatenbank (Questgeber, Gegenstand, Objekt)
 function G.GiverOf(id)

@@ -197,7 +197,7 @@ function Bosses:Build(card, geom)
                 if ONE.Glass and ONE.Glass.RoundIcon then ONE.Glass:RoundIcon(row, row.icon) end
                 cells.item:ClearAllPoints()
                 cells.item:SetPoint("TOPLEFT", row, "TOPLEFT", 36, -3)
-                row.sub = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                row.sub = row:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
                 row.sub:SetPoint("TOPLEFT", row, "TOPLEFT", 36, -19)
                 row.sub:SetWidth(LW - 24 - 8 - 36)
                 row.sub:SetJustifyH("LEFT")

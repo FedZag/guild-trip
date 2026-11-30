@@ -243,6 +243,86 @@ assert(select(2, M:Levels({ids = {5}, level = 9})) == nil and M:LevelText({ids =
 assert(M:Levels({ids = {123456}, level = 9}) == 9, "unbekannt: Wert der Dungeon-Daten")
 GuildTripQuestDB = nil
 assert(M:Levels(qx) == 15)
+-- 8) Vorquests aus der Questdatenbank (Nutzer 30.11.2026: Zorn von Rath'mael ohne Vorquests,
+--    Endlose Qual mit Folgeschritten als "Vorquests")
+GuildTripQuestDB = {titles = {[356] = "Patrouille zur Rückendeckung", [97288] = "Unending Torment", [97289] = "Unending Torment", [97290] = "Unending Torment", [97291] = "Unending Torment", [97292] = "Unending Torment"}, names = {[1495] = "Todeswache Linnea"}, q = {
+    [356] = {11, 6, 178, 0, false, {1495}, {1495}, {}, false, false, 660, 99156, 0, 85},
+    [99156] = {13, 6, 18, 0, {356}, {1495}, {1495}, {}, false, false, 910, 92422, 0, 85},
+    [92422] = {22, 15, 178, 0, {99156}, {251001}, {251001}, {}, false, false, 0, 0, 0, 16611},
+    [97288] = {21, 15, 178, 0, false, {}, {2055}, {}, false, false, 0, 97289, 0, 16611, false, 280438},
+    [97289] = {21, 15, 178, 0, {97288}, {2055}, {271613}, {}, false, false, 1650, 97290, 0, 16611},
+    [97290] = {21, 15, 178, 0, {97289}, {271613}, {2055}, {}, false, false, 1650, 97291, 0, 1497},
+    [97291] = {21, 15, 178, 0, {97290}, {2055}, {2055}, {}, false, false, 1650, 97292, 0, 16611},
+    [97292] = {21, 15, 178, 0, {97291}, {2055}, {2055}, {}, false, false, 1650, 0, 0, 16611},
+}}
+local rath = M:Prereqs({ids = {92422}})
+assert(#rath == 2 and rath[1].ids[1] == 356 and rath[2].ids[1] == 99156, "aelteste zuerst")
+assert(rath[1].name == "Patrouille zur Rückendeckung" and rath[1].giver == "Todeswache Linnea")
+local torment = {ids = {97290}, prereqs = {{ids = {97288}, name = "U"}, {ids = {97289}, name = "U"}, {ids = {97292}, name = "U"}, {ids = {97291}, name = "U"}}}
+local tp = M:Prereqs(torment)
+assert(#tp == 2 and tp[1].ids[1] == 97288 and tp[1].item == 280438 and tp[2].ids[1] == 97289, "nur echte Vorgaenger")
+local fu = M:FollowUps(torment)
+assert(#fu == 2 and fu[1] == 97291 and fu[2] == 97292, "Folgeschritte")
+-- Vorquests der Dungeon-Daten, die die Datenbank nicht kennt, bleiben
+-- Navi zum naechsten offenen Schritt (Nutzer 30.11.2026)
+GuildTripQuestDB.n = {[1495] = {2, 1420, 655, 603}, [2055] = {2, 1458, 488, 691}}
+GuildTripQuestDB.names[2055] = "Apothekermeister Faranell"
+local doneIds, logIds = {}, {}
+local oldQL = C_QuestLog
+C_QuestLog = {IsQuestFlaggedCompleted = function(id) return doneIds[id] == true end,
+    GetLogIndexForQuestID = function(id) return logIds[id] end}
+local rq = {ids = {92422}}
+local st = M:NextStep(rq)
+assert(st and st.prereq.ids[1] == 356 and st.npc == "Todeswache Linnea" and st.map == 1420 and math.abs(st.x - .655) < 1e-9 and not st.turnIn)
+doneIds[356] = true
+st = M:NextStep(rq)
+assert(st and st.prereq.ids[1] == 99156, "Teil 2 als Naechstes")
+logIds[99156] = 4
+st = M:NextStep(rq)
+assert(st and st.turnIn and st.npc == "Todeswache Linnea", "im Log: zum Abgeber")
+doneIds[99156] = true
+assert(M:NextStep(rq) == nil, "alles erledigt: Questgeber der Dungeonquest")
+local ts = M:NextStep({ids = {97290}})
+assert(ts and ts.dungeon and ts.prereq.ids[1] == 97288, "beginnt mit Beute: zum Dungeon")
+doneIds[97288] = true
+ts = M:NextStep({ids = {97290}})
+assert(ts and ts.npc == "Apothekermeister Faranell" and ts.map == 1458)
+C_QuestLog = oldQL
+local extra = M:Prereqs({ids = {92422}, prereqs = {{ids = {777777}, name = "Sonderquest"}}})
+assert(#extra == 3 and extra[3].ids[1] == 777777)
+-- Details: gleichnamige Kette mit "Teil n" statt scheinbar doppelter Eintraege (Nutzer 30.11.2026)
+assert(Select("ruins"))
+local tormentRow
+for _, r in ipairs(All(function(r) return r.kind == "Button" and r.cells and r.cells.tag end)) do
+    if r.shown and r.item and r.item.ids and r.item.ids[1] == 97290 then tormentRow = r end
+end
+if tormentRow then
+    tormentRow.scripts.OnClick(tormentRow, "LeftButton")
+    local text
+    for _, r in ipairs(made) do if r.kind == "FontString" and type(r.text) == "string" and r.text:find("Danach geht die Kette weiter", 1, true) then text = r.text end end
+    assert(text, "Details mit Folgeschritten")
+    assert(text:find("Teil 1 · Stufe 21", 1, true) and text:find("Teil 2 · Stufe 21", 1, true) and text:find("Teil 5 · Stufe 21", 1, true), text)
+    assert(text:find("(Teil 3 von 5)", 1, true), "Kopfzeile nennt den Teil")
+    assert(not text:find("Teil 6", 1, true))
+else
+    print("Hinweis: Endlose Qual nicht in der sichtbaren Liste – Detailpruefung uebersprungen")
+end
+GuildTripQuestDB = nil
+-- 9) Hinweise der Dungeon-Questdaten auf Deutsch, Programmierer-Notizen nie (Nutzer 30.11.2026)
+local QN = d.QuestNote
+for _, dg in ipairs(d.QuestData.dungeons) do for _, q in ipairs(dg.quests) do
+    if q.notes and q.notes ~= "" then
+        assert(d.QuestNotes[q.notes] ~= nil, "Hinweis ohne Uebersetzung: " .. q.notes)
+        local de, en = QN(q.notes, "de"), QN(q.notes, "en")
+        for _, txt in ipairs({de or "", en or ""}) do
+            assert(not txt:find("Core.lua", 1, true) and not txt:find("best-effort", 1, true) and not txt:find("omitted below", 1, true), txt)
+        end
+        if de then assert(de ~= q.notes, "nicht uebersetzt: " .. q.notes) end
+    end
+end end
+assert(QN("Mage only.", "de") == "Nur für Magier." and QN("Mage only.", "en") == "Mage only.")
+assert(QN("5-step in-dungeon/Undercity chain; step order after the first two is best-effort (Wowhead's chain-order data doesn't fully disambiguate steps 3-4).", "de"):find("5 Quests", 1, true))
+assert(QN(nil, "de") == nil and QN("", "de") == nil and QN("Unbekannt.", "de") == "Unbekannt.")
 local script2 = assert(io.open("scripts/import_bosses_classic.py")):read("*a")
 assert(not script2:find("exec(", 1, true) and not script2:find("eval(", 1, true))
 print("OK: Bosse und Beute (4 Forever-Dungeons Dungeon Codex, Classic aus classic-db), Namen, Gegenstaende, Umschalter, Nennung")

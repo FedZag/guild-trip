@@ -47,7 +47,7 @@ local function NewPin(canvas)
     point:SetTexture("Interface\\AddOns\\ONE_Guild\\Textures\\MemberPin.tga")
     point:SetAllPoints()
     pin.icon=point
-    local text=pin:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
+    local text=pin:CreateFontString(nil,"OVERLAY","GTFont_GameFontNormalSmall")
     text:SetPoint("BOTTOM",pin,"TOP",0,3)
     text:SetTextColor(1,0.86,0.58)
     pin.text=text
@@ -354,7 +354,7 @@ function Pins:CreateMapSearch()
     -- Standard: eingeklappt (nur die Titelzeile) – die Karte bleibt frei; Wahl wird gemerkt
     local db=ONE.db and ONE.db.guild
     self.collapsed=not (db and db.mapSearchOpen==true)
-    local title=panel:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    local title=panel:CreateFontString(nil,"OVERLAY","GTFont_GameFontNormal")
     title:SetPoint("TOPLEFT",11,-10)
     title:SetText(T("Guild Trip · Gildenkarte"))
     title:SetTextColor(1,.82,0)
@@ -363,7 +363,7 @@ function Pins:CreateMapSearch()
     local toggle=CreateFrame("Button",nil,panel)
     toggle:SetSize(25,23)
     toggle:SetPoint("TOPRIGHT",-5,-3)
-    local toggleText=toggle:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    local toggleText=toggle:CreateFontString(nil,"OVERLAY","GTFont_GameFontNormal")
     toggleText:SetAllPoints()
     toggleText:SetText(self.collapsed and "+" or "−")
     self.collapseButton=toggle
@@ -399,7 +399,7 @@ function Pins:CreateMapSearch()
     input:SetAllPoints(field)
     input:SetFrameLevel(field:GetFrameLevel()+3)
     input:EnableMouse(true)
-    if GameFontHighlight and input.SetFontObject then input:SetFontObject(GameFontHighlight) end
+    if GameFontHighlight and input.SetFontObject then input:SetFontObject(GTFont_GameFontHighlight) end
     if input.SetTextInsets then input:SetTextInsets(8,8,0,0) end
     input:SetAutoFocus(false)
     input:SetMaxLetters(50)
@@ -413,7 +413,7 @@ function Pins:CreateMapSearch()
     if input.SetTextColor then input:SetTextColor(1,1,1) end
     self.searchBox=input
     self.searchField=field
-    local suggestionLabel=panel:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+    local suggestionLabel=panel:CreateFontString(nil,"OVERLAY","GTFont_GameFontHighlightSmall")
     suggestionLabel:SetPoint("TOPLEFT",11,-74)
     suggestionLabel:SetText("ONLINE · SPIELER SUCHEN")
     suggestionLabel:SetTextColor(.75,.75,.75)
@@ -435,7 +435,7 @@ function Pins:CreateMapSearch()
             if GameTooltip then GameTooltip:Hide() end
         end)
     end
-    local status=panel:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+    local status=panel:CreateFontString(nil,"OVERLAY","GTFont_GameFontHighlightSmall")
     status:SetPoint("TOPLEFT",panel,"TOPLEFT",11,-108)
     status:SetWidth(214)
     status:SetJustifyH("LEFT")

@@ -97,6 +97,36 @@ QR:Restore()
 assert(rf.ItemChooseText.text == "Wählt eine Belohnung:" and rf.h == 100)
 assert(buttons[2].Name.pts[1][2] == "NameFrame" and buttons[2].Name.lines == 2 and not buttons[2].oneTag.shown)
 assert(not chose, "waehlt nie selbst")
+-- Spielbild 30.11.: Knoepfe fest gesetzt -> Satz lief darunter. Jetzt: Textfeld waechst, Knoepfe ruecken nach unten,
+-- an anderen Knoepfen haengende bleiben (wandern mit); zu lange Zeile unter dem Knopf -> nur Preis in Urteilsfarbe
+QR.open = true
+local ct = rf.ItemChooseText
+ct.h = 12
+function ct:GetHeight() return self.h end
+function ct:SetHeight(h) self.h = h end
+function ct:GetBottom() return 500 - self.h end
+buttons[1].pts = {{"TOPLEFT", rf, "TOPLEFT", 0, -30}}
+buttons[2].pts = {{"LEFT", buttons[1], "RIGHT", 2, 0}}
+buttons[3].pts = {{"TOPLEFT", buttons[1], "BOTTOMLEFT", 0, -2}}
+buttons[1].GetTop = function(self) return 500 - 30 + (self.pts[1][5] + 30) end
+for i = 1, 3 do
+    buttons[i].GetWidth = function() return 140 end
+    buttons[i].CreateFontString = function()
+        local fs = FS()
+        function fs:GetStringWidth() return #self.text * 6 end
+        return fs
+    end
+    buttons[i].oneTag = nil
+end
+QR:Apply()
+assert(ct.h == 36, "Textfeld waechst mit: " .. ct.h)
+assert(buttons[1].pts[1][5] < -30 and 500 - 30 + (buttons[1].pts[1][5] + 30) <= ct:GetBottom() - 2, "erster Knopf unter dem Satz")
+assert(buttons[2].pts[1][2] == buttons[1] and buttons[2].pts[1][5] == 0, "angehaengter Knopf unveraendert")
+local short = buttons[1].oneTag.text
+assert(not short:find("Schlechter", 1, true) and short:find("50c", 1, true) and short:find("ff5050", 1, true), short)
+QR:Restore()
+assert(ct.h == 12 and buttons[1].pts[1][5] == -30, "Restore: Hoehe und Lage zurueck")
+QR.open = nil
 -- abgeschaltet: nichts
 ONE.FeatureOn = function() return false end
 QR:Apply()

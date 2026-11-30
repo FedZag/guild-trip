@@ -286,7 +286,7 @@ function Glass:OpenMenu(owner, list, CurrentText, Select, width)
         if not r then
             r = CreateFrame("Button", nil, m)
             r.sel = self:Surface(r, "select")
-            r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            r.text = r:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
             r.text:SetPoint("LEFT", r, "LEFT", 22, 0)
             r.text:SetPoint("RIGHT", r, "RIGHT", -8, 0)
             r.text:SetJustifyH("LEFT")

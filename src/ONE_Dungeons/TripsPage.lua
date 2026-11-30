@@ -54,7 +54,7 @@ function TripsPage:Build(panel)
         end,
         onClick = function(_, trip) state.trip, state.form, state.prep = trip, false, false TripsPage:Refresh() end,
     })
-    local empty = Text(panel, "GameFontHighlight", 16, -98, listW - 32, "soft")
+    local empty = Text(panel, "GTFont_GameFontHighlight", 16, -98, listW - 32, "soft")
     if empty.SetWordWrap then empty:SetWordWrap(true) end
 
     -- Karte
@@ -64,10 +64,10 @@ function TripsPage:Build(panel)
     card:SetSize(CW, H + cardTop)
     if ONE.Themes then ONE.Themes:RegisterPanel(card) end
     local TW = CW - 32
-    local headline = Text(card, "GameFontNormal", 16, -12, TW, "accent")
-    local line1 = Text(card, "GameFontHighlight", 16, -34, TW, "text")
-    local line2 = Text(card, "GameFontHighlight", 16, -54, TW - 26, "soft")
-    local line3 = Text(card, "GameFontHighlight", 16, -74, TW, "text")
+    local headline = Text(card, "GTFont_GameFontNormal", 16, -12, TW, "accent")
+    local line1 = Text(card, "GTFont_GameFontHighlight", 16, -34, TW, "text")
+    local line2 = Text(card, "GTFont_GameFontHighlight", 16, -54, TW - 26, "soft")
+    local line3 = Text(card, "GTFont_GameFontHighlight", 16, -74, TW, "text")
 
     -- Knoepfe: zwei Reihen mit je zwei Knoepfen
     local BW = math.floor((CW - 32 - 10) / 2)
@@ -106,7 +106,7 @@ function TripsPage:Build(panel)
     local prep = CreateFrame("Frame", nil, card)
     prep:SetPoint("TOPLEFT", card, "TOPLEFT", 0, -30)
     prep:SetSize(CW, H + cardTop - 30)
-    local prepInfo = Text(prep, "GameFontHighlight", 16, -4, TW, "soft")
+    local prepInfo = Text(prep, "GTFont_GameFontHighlight", 16, -4, TW, "soft")
     if prepInfo.SetWordWrap then prepInfo:SetWordWrap(true) end
     local QW = 200
     local prepList = ONE.Kit:List(prep, {x = 4, y = -44, width = CW - 8, height = H + cardTop - 30 - 44 - 40, rowHeight = 22,
@@ -144,10 +144,10 @@ function TripsPage:Build(panel)
     end)
 
     -- Teilnehmer (bis zu 8 Zeilen)
-    local whoHead = Text(card, "GameFontNormalSmall", 16, -204, TW, "accent")
+    local whoHead = Text(card, "GTFont_GameFontNormalSmall", 16, -204, TW, "accent")
     local who = {}
     for i = 1, 8 do
-        who[i] = Text(card, "GameFontHighlight", 16, -222 - (i - 1) * 18, TW, "text")
+        who[i] = Text(card, "GTFont_GameFontHighlight", 16, -222 - (i - 1) * 18, TW, "text")
         -- Klickflaeche ueber der Zeile: Namens-Menue (Navi, Fluestern, Einladen …)
         local hit = CreateFrame("Button", nil, card)
         hit:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -220 - (i - 1) * 18)

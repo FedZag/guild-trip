@@ -39,8 +39,8 @@ function Groups:Build(panel)
     local state = {}
     local function Now() return type(GetTime) == "function" and GetTime() or 0 end
 
-    if not self.embedded then Text(panel, "GameFontNormalLarge", 0, -4, 180, "accent", T("Gruppen")) end
-    local intro = Text(panel, "GameFontHighlightSmall", 0, -30, W, "soft",
+    if not self.embedded then Text(panel, "GTFont_GameFontNormalLarge", 0, -4, 180, "accent", T("Gruppen")) end
+    local intro = Text(panel, "GTFont_GameFontHighlightSmall", 0, -30, W, "soft",
         T("Gildeninterner Gruppenfinder – nur für Mitglieder mit Guild Trip."))
     -- Einstellungen rechts oben: zwei Haekchen (an/aus) und die Rolle als Dropdown
     local function Changed() Groups:Refresh() end
@@ -89,7 +89,7 @@ function Groups:Build(panel)
         end,
         onClick = function(_, ad) state.ad = ad Groups:Refresh() end,
     })
-    local empty = Text(panel, "GameFontHighlight", 16, -98, (W) - 32, "soft")
+    local empty = Text(panel, "GTFont_GameFontHighlight", 16, -98, (W) - 32, "soft")
     if empty.SetWordWrap then empty:SetWordWrap(true) end
 
     -- Detailkarte unten
@@ -101,13 +101,13 @@ function Groups:Build(panel)
     if ONE.Themes then ONE.Themes:RegisterPanel(card) end
     -- Buch: Texte volle Breite, Knoepfe in eigener Zeile darunter, Meldungen danach
     local TW = (W - 220)
-    local headline = Text(card, "GameFontNormal", 16, -12, (W - 390), "accent")
+    local headline = Text(card, "GTFont_GameFontNormal", 16, -12, (W - 390), "accent")
     -- Feste Zeilen statt eines umbrechenden Textblocks: nichts kann sich ueberlappen.
-    local info = Text(card, "GameFontHighlight", 16, -34, TW, "text")
-    local noteLine = Text(card, "GameFontHighlight", 16, -54, TW, "soft")
-    local fitLine = Text(card, "GameFontHighlight", 16, -74, TW, "text")
+    local info = Text(card, "GTFont_GameFontHighlight", 16, -34, TW, "text")
+    local noteLine = Text(card, "GTFont_GameFontHighlight", 16, -54, TW, "soft")
+    local fitLine = Text(card, "GTFont_GameFontHighlight", 16, -74, TW, "text")
     for _, fs in ipairs({info, noteLine, fitLine}) do if ONE.Fit then ONE.Fit:Line(fs) end end
-    local appliedHead = Text(card, "GameFontNormalSmall", 16, -98, 300, "accent")
+    local appliedHead = Text(card, "GTFont_GameFontNormalSmall", 16, -98, 300, "accent")
     local BW = 170
     local function BP(right) return "TOPRIGHT", right and -12 or -190, -10 end
     local p1, x1, y1 = BP(false)
@@ -127,7 +127,7 @@ function Groups:Build(panel)
     for i = 1, 3 do
         local y = (-114) - (i - 1) * 28
         local AW = 120
-        local label = Text(card, "GameFontHighlight", 16, y - 4, (W - 300), "text")
+        local label = Text(card, "GTFont_GameFontHighlight", 16, y - 4, (W - 300), "text")
         local invite = ONE.Widgets:Button(card, T("Einladen"), AW, 24, "TOPRIGHT", -(12 + AW + 12), y, function()
             local a = applicants[i].who
             if a and not S:Invite(a.name) then ONE:Print(T("Einladen ging nicht – bitte per Rechtsklick einladen.")) end

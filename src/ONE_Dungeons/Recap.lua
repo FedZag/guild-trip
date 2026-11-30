@@ -212,14 +212,14 @@ function R:Frame()
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(f)
     if bg.SetColorTexture then bg:SetColorTexture(.1, .07, .03, .94) end
-    f.head = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    f.head = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormalSmall")
     f.head:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -8)
     f.head:SetText(T("Dungeon-Rückblick"))
-    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    f.title = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormalLarge")
     f.title:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -24)
     f.title:SetWidth(356)
     if f.title.SetJustifyH then f.title:SetJustifyH("LEFT") end
-    f.body = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.body = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
     f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -50)
     f.body:SetWidth(356)
     if f.body.SetJustifyH then f.body:SetJustifyH("LEFT") end

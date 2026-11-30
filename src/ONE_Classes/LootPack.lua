@@ -12,12 +12,79 @@ classes.LootPack = {
             c4030 = {count = 2, kind = "rare", mapID = 1442, name = "Rachsüchtiges Urtum", x = 0.365, y = 0.7},
         },
     },
+    [11152] = {
+        ilvl = 29,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c2375 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1424,
+                name = "Küstenläufer der Fetzenflossen",
+                x = 0.236,
+                y = 0.686,
+            },
+        },
+    },
+    [11166] = {
+        ilvl = 40,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c2556 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1417,
+                name = "Kopfjäger der Witherbark",
+                x = 0.597,
+                y = 0.714,
+            },
+        },
+    },
+    [11969] = {
+        ilvl = 29,
+        minLevel = 24,
+        q = 2,
+        slot = "INVTYPE_FINGER",
+        sources = {
+            c2344 = {
+                count = 1,
+                kind = "elite",
+                mapID = 1424,
+                name = "Gebirgsjäger von Dun Garok",
+                x = 0.701,
+                y = 0.774,
+            },
+        },
+    },
+    [12053] = {
+        ilvl = 21,
+        minLevel = 16,
+        q = 2,
+        slot = "INVTYPE_FINGER",
+        sources = {
+            c4003 = {count = 1, kind = "normal", mapID = 1442, name = "Geomant der Scherwindmine", x = 0.74, y = 0.596},
+        },
+    },
     [1206] = {
         ilvl = 25,
         minLevel = 0,
         q = 2,
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {
+            c2260 = {count = 1, kind = "normal", mapID = 1424, name = "Schurke des Syndikats", x = 0.657, y = 0.498},
+            c3263 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1413,
+                name = "Geomant der Borstennacken",
+                x = 0.412,
+                y = 0.454,
+            },
+            c4018 = {count = 1, kind = "normal", mapID = 1442, name = "Gehörnter Renner", x = 0.462, y = 0.269},
             c4128 = {count = 1, kind = "normal", mapID = 1413, name = "Fleischreißerpirscher", x = 0.477, y = 0.782},
         },
     },
@@ -158,6 +225,22 @@ classes.LootPack = {
             },
         },
     },
+    [14567] = {
+        ilvl = 23,
+        minLevel = 18,
+        q = 2,
+        slot = "INVTYPE_WAIST",
+        sources = {
+            c3377 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1413,
+                name = "Scharfschütze von Bael'dun",
+                x = 0.494,
+                y = 0.839,
+            },
+        },
+    },
     [14568] = {
         ilvl = 23,
         minLevel = 18,
@@ -165,6 +248,14 @@ classes.LootPack = {
         slot = "INVTYPE_FEET",
         sources = {
             c3376 = {count = 1, kind = "normal", mapID = 1413, name = "Soldat von Bael'dun", x = 0.485, y = 0.837},
+            c3743 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1440,
+                name = "Krieger der Fäulnisklauen",
+                x = 0.569,
+                y = 0.628,
+            },
         },
     },
     [14571] = {
@@ -225,6 +316,15 @@ classes.LootPack = {
             },
         },
     },
+    [14747] = {
+        ilvl = 23,
+        minLevel = 18,
+        q = 2,
+        slot = "INVTYPE_HAND",
+        sources = {
+            c3925 = {count = 1, kind = "normal", mapID = 1440, name = "Rächer der Distelfelle", x = 0.4, y = 0.321},
+        },
+    },
     [15012] = {
         ilvl = 16,
         minLevel = 11,
@@ -265,6 +365,7 @@ classes.LootPack = {
                 x = 0.638,
                 y = 0.479,
             },
+            o35591 = {count = 1, kind = "object", mapID = 1456, x = 0.386, y = 0.605},
         },
     },
     [15222] = {
@@ -283,6 +384,22 @@ classes.LootPack = {
         slot = "INVTYPE_2HWEAPON",
         sources = {
             c11915 = {count = 1, kind = "normal", mapID = 1442, name = "Felsbewahrer der Gogger", x = 0.588, y = 0.903},
+        },
+    },
+    [15284] = {
+        ilvl = 29,
+        minLevel = 24,
+        q = 2,
+        slot = "INVTYPE_RANGED",
+        sources = {c247016 = {count = 1, instance = "Dalaran", mapID = 1416}},
+    },
+    [15285] = {
+        ilvl = 32,
+        minLevel = 27,
+        q = 2,
+        slot = "INVTYPE_RANGED",
+        sources = {
+            c2415 = {count = 1, kind = "normal", mapID = 1416, name = "Aufseherin Belamoore", x = 0.167, y = 0.889},
         },
     },
     [15303] = {
@@ -355,6 +472,22 @@ classes.LootPack = {
             c3244 = {count = 1, kind = "normal", mapID = 1413, name = "Großer Ebenenschreiter", x = 0.491, y = 0.23},
         },
     },
+    [15489] = {
+        ilvl = 16,
+        minLevel = 11,
+        q = 2,
+        slot = "INVTYPE_FEET",
+        sources = {
+            c3260 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1413,
+                name = "Wassersucher der Borstennacken",
+                x = 0.448,
+                y = 0.537,
+            },
+        },
+    },
     [15933] = {
         ilvl = 15,
         minLevel = 10,
@@ -370,6 +503,20 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_HOLDABLE",
         sources = {c3238 = {count = 1, kind = "normal", mapID = 1413, name = "Sturmechse", x = 0.483, y = 0.796}},
+    },
+    [16304] = {
+        ilvl = 20,
+        minLevel = 20,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {c12677 = {count = 1, kind = "normal", mapID = 1440, name = "Schattumbra", x = 0.626, y = 0.502}},
+    },
+    [16408] = {
+        ilvl = 23,
+        minLevel = 23,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {c12759 = {count = 1, kind = "normal", mapID = 1440, name = "Tideress", x = 0.485, y = 0.695}},
     },
     [2073] = {
         ilvl = 15,
@@ -407,6 +554,13 @@ classes.LootPack = {
             c4007 = {count = 1, kind = "normal", mapID = 1442, name = "Kluftmoosgiftspucker", x = 0.618, y = 0.641},
         },
     },
+    [21164] = {
+        ilvl = 35,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {o35591 = {count = 1, kind = "object", mapID = 1443, x = 0.239, y = 0.731}},
+    },
     [248703] = {
         ilvl = 1,
         minLevel = 10,
@@ -415,6 +569,31 @@ classes.LootPack = {
         sources = {
             c1781 = {count = 1, kind = "normal", mapID = 1421, name = "Nebelkrabbler", x = 0.351, y = 0.103},
             c3240 = {count = 1, kind = "normal", mapID = 1413, name = "Sturmschnauze", x = 0.466, y = 0.559},
+        },
+    },
+    [248704] = {
+        ilvl = 1,
+        minLevel = 10,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c2260 = {count = 1, kind = "normal", mapID = 1424, name = "Schurke des Syndikats", x = 0.82, y = 0.436},
+        },
+    },
+    [248705] = {
+        ilvl = 1,
+        minLevel = 10,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {c255066 = {count = 1, instance = "Dalaran", mapID = 1416}},
+    },
+    [248706] = {
+        ilvl = 1,
+        minLevel = 10,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c2384 = {count = 1, kind = "normal", mapID = 1424, name = "Verhungernder Berglöwe", x = 0.514, y = 0.354},
         },
     },
     [249391] = {
@@ -434,6 +613,57 @@ classes.LootPack = {
             o3727 = {count = 1, kind = "object", mapID = 1413, x = 0.452, y = 0.642},
         },
     },
+    [249427] = {
+        ilvl = 25,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {c3242 = {count = 1, kind = "normal", mapID = 1413, name = "Zhevra-Läufer", x = 0.571, y = 0.22}},
+    },
+    [251335] = {
+        ilvl = 25,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c2261 = {count = 1, kind = "normal", mapID = 1424, name = "Wachmann des Syndikats", x = 0.8, y = 0.464},
+        },
+    },
+    [251386] = {
+        ilvl = 35,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c2586 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1417,
+                name = "Straßenräuber des Syndikats",
+                x = 0.287,
+                y = 0.291,
+            },
+        },
+    },
+    [255723] = {
+        ilvl = 31,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c2589 = {count = 1, kind = "normal", mapID = 1417, name = "Söldner des Syndikats", x = 0.307, y = 0.274},
+        },
+    },
+    [262889] = {
+        ilvl = 1,
+        minLevel = 10,
+        q = 3,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c2565 = {count = 1, kind = "normal", mapID = 1417, name = "Riesiger Ebenenkrabbler", x = 0.581, y = 0.653},
+            c4711 = {count = 1, kind = "normal", mapID = 1443, name = "Naga der Zackenkämme", x = 0.376, y = 0.211},
+        },
+    },
     [268415] = {
         ilvl = 5,
         minLevel = 0,
@@ -448,6 +678,48 @@ classes.LootPack = {
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {o657384 = {count = 1, kind = "object", mapID = 1414, x = 0.519, y = 0.547}},
     },
+    [273033] = {
+        ilvl = 31,
+        minLevel = 26,
+        q = 3,
+        slot = "INVTYPE_RANGEDRIGHT",
+        sources = {c247126 = {count = 1, instance = "Dalaran", mapID = 1416}},
+    },
+    [273035] = {
+        ilvl = 32,
+        minLevel = 27,
+        q = 3,
+        slot = "INVTYPE_CHEST",
+        sources = {c245999 = {count = 1, instance = "Dalaran", mapID = 1416}},
+    },
+    [273037] = {
+        ilvl = 34,
+        minLevel = 29,
+        q = 3,
+        slot = "INVTYPE_2HWEAPON",
+        sources = {c246003 = {count = 1, instance = "Dalaran", mapID = 1416}},
+    },
+    [273041] = {
+        ilvl = 33,
+        minLevel = 28,
+        q = 3,
+        slot = "INVTYPE_WAIST",
+        sources = {c246008 = {count = 1, instance = "Dalaran", mapID = 1416}},
+    },
+    [273048] = {
+        ilvl = 33,
+        minLevel = 28,
+        q = 3,
+        slot = "INVTYPE_LEGS",
+        sources = {c246017 = {count = 1, instance = "Dalaran", mapID = 1416}},
+    },
+    [273049] = {
+        ilvl = 35,
+        minLevel = 30,
+        q = 3,
+        slot = "INVTYPE_NECK",
+        sources = {c246020 = {count = 1, instance = "Dalaran", mapID = 1416}},
+    },
     [275724] = {
         ilvl = 10,
         minLevel = 0,
@@ -460,7 +732,10 @@ classes.LootPack = {
         minLevel = 0,
         q = 2,
         slot = "INVTYPE_NON_EQUIP_IGNORE",
-        sources = {o106319 = {count = 1, kind = "object", mapID = 1413, x = 0.465, y = 0.228}},
+        sources = {
+            o106319 = {count = 1, kind = "object", mapID = 1413, x = 0.465, y = 0.228},
+            o2850 = {count = 1, kind = "object", mapID = 1440, x = 0.562, y = 0.632},
+        },
     },
     [2969] = {
         ilvl = 17,
@@ -512,6 +787,15 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_ROBE",
         sources = {c1955 = {count = 1, kind = "normal", mapID = 1421, name = "Seekrabbler", x = 0.781, y = 0.286}},
+    },
+    [2982] = {
+        ilvl = 20,
+        minLevel = 15,
+        q = 2,
+        slot = "INVTYPE_LEGS",
+        sources = {
+            c2261 = {count = 1, kind = "normal", mapID = 1424, name = "Wachmann des Syndikats", x = 0.771, y = 0.433},
+        },
     },
     [2985] = {
         ilvl = 21,
@@ -584,6 +868,22 @@ classes.LootPack = {
             c4005 = {count = 1, kind = "normal", mapID = 1442, name = "Kluftmooskrabbler", x = 0.602, y = 0.761},
         },
     },
+    [3201] = {
+        ilvl = 28,
+        minLevel = 23,
+        q = 2,
+        slot = "INVTYPE_2HWEAPON",
+        sources = {
+            c2344 = {
+                count = 1,
+                kind = "elite",
+                mapID = 1424,
+                name = "Gebirgsjäger von Dun Garok",
+                x = 0.703,
+                y = 0.774,
+            },
+        },
+    },
     [3205] = {
         ilvl = 17,
         minLevel = 12,
@@ -623,6 +923,7 @@ classes.LootPack = {
                 x = 0.524,
                 y = 0.11,
             },
+            c3242 = {count = 1, kind = "normal", mapID = 1413, name = "Zhevra-Läufer", x = 0.575, y = 0.234},
         },
     },
     [3292] = {
@@ -675,6 +976,24 @@ classes.LootPack = {
             },
         },
     },
+    [3611] = {
+        ilvl = 29,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c3925 = {count = 1, kind = "normal", mapID = 1440, name = "Rächer der Distelfelle", x = 0.334, y = 0.389},
+        },
+    },
+    [3647] = {
+        ilvl = 23,
+        minLevel = 18,
+        q = 2,
+        slot = "INVTYPE_WRIST",
+        sources = {
+            c2384 = {count = 1, kind = "normal", mapID = 1424, name = "Verhungernder Berglöwe", x = 0.544, y = 0.325},
+        },
+    },
     [3651] = {
         ilvl = 15,
         minLevel = 10,
@@ -697,6 +1016,22 @@ classes.LootPack = {
                 name = "Kanonier der Südmeerfreibeuter",
                 x = 0.632,
                 y = 0.494,
+            },
+        },
+    },
+    [3870] = {
+        ilvl = 32,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c2586 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1417,
+                name = "Straßenräuber des Syndikats",
+                x = 0.346,
+                y = 0.296,
             },
         },
     },
@@ -753,6 +1088,22 @@ classes.LootPack = {
                 name = "Lehrling der Burning Blade",
                 x = 0.535,
                 y = 0.084,
+            },
+        },
+    },
+    [4414] = {
+        ilvl = 33,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c2345 = {
+                count = 1,
+                kind = "elite",
+                mapID = 1424,
+                name = "Scharfschütze von Dun Garok",
+                x = 0.703,
+                y = 0.774,
             },
         },
     },
@@ -813,6 +1164,14 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_2HWEAPON",
         sources = {
+            c11913 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1442,
+                name = "Zauberhexer der Grimmtotem",
+                x = 0.765,
+                y = 0.867,
+            },
             c1894 = {count = 1, kind = "elite", mapID = 1421, name = "Pyrewood-Wachposten", x = 0.447, y = 0.733},
         },
     },
@@ -834,6 +1193,22 @@ classes.LootPack = {
             c3415 = {count = 1, kind = "normal", mapID = 1413, name = "Savannenjägerin", x = 0.512, y = 0.214},
         },
     },
+    [4633] = {
+        ilvl = 25,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {c255066 = {count = 1, instance = "Dalaran", mapID = 1416}},
+    },
+    [4718] = {
+        ilvl = 35,
+        minLevel = 30,
+        q = 2,
+        slot = "INVTYPE_SHOULDER",
+        sources = {
+            c1151 = {count = 1, kind = "normal", mapID = 1434, name = "Salzwasserkrokilisk", x = 0.259, y = 0.197},
+        },
+    },
     [5069] = {
         ilvl = 12,
         minLevel = 7,
@@ -850,6 +1225,7 @@ classes.LootPack = {
         slot = "INVTYPE_RANGEDRIGHT",
         sources = {
             c1782 = {count = 1, kind = "normal", mapID = 1421, name = "Moonrage-Dunkelseele", x = 0.559, y = 0.459},
+            c3255 = {count = 1, kind = "normal", mapID = 1413, name = "Bluthornkreischer", x = 0.62, y = 0.233},
         },
     },
     [5207] = {
@@ -937,6 +1313,15 @@ classes.LootPack = {
         slot = "INVTYPE_FEET",
         sources = {o75293 = {count = 1, instance = "Höhlen des Wehklagens", kind = "object"}},
     },
+    [6553] = {
+        ilvl = 18,
+        minLevel = 13,
+        q = 2,
+        slot = "INVTYPE_LEGS",
+        sources = {
+            c5863 = {count = 1, kind = "rare", mapID = 1413, name = "Geopriester Gukk'rok", x = 0.431, y = 0.519},
+        },
+    },
     [6557] = {
         ilvl = 16,
         minLevel = 11,
@@ -953,6 +1338,15 @@ classes.LootPack = {
             c1888 = {count = 1, kind = "normal", mapID = 1421, name = "Behüterin von Dalaran", x = 0.642, y = 0.604},
         },
     },
+    [6567] = {
+        ilvl = 25,
+        minLevel = 20,
+        q = 2,
+        slot = "INVTYPE_CHEST",
+        sources = {
+            c5864 = {count = 1, kind = "rare", mapID = 1413, name = "Swinegart-Speerbalg", x = 0.414, y = 0.453},
+        },
+    },
     [6573] = {
         ilvl = 23,
         minLevel = 18,
@@ -962,6 +1356,15 @@ classes.LootPack = {
             c2349 = {count = 1, kind = "normal", mapID = 1424, name = "Riesiger Mooskrabbler", x = 0.374, y = 0.511},
         },
     },
+    [6574] = {
+        ilvl = 22,
+        minLevel = 17,
+        q = 2,
+        slot = "INVTYPE_WRIST",
+        sources = {
+            c2261 = {count = 1, kind = "normal", mapID = 1424, name = "Wachmann des Syndikats", x = 0.777, y = 0.44},
+        },
+    },
     [6578] = {
         ilvl = 23,
         minLevel = 18,
@@ -969,6 +1372,22 @@ classes.LootPack = {
         slot = "INVTYPE_LEGS",
         sources = {
             c2054 = {count = 1, kind = "normal", mapID = 1421, name = "Kränklicher Flüchtling", x = 0.457, y = 0.868},
+        },
+    },
+    [6613] = {
+        ilvl = 28,
+        minLevel = 23,
+        q = 2,
+        slot = "INVTYPE_WRIST",
+        sources = {
+            c2344 = {
+                count = 1,
+                kind = "elite",
+                mapID = 1424,
+                name = "Gebirgsjägerin von Dun Garok",
+                x = 0.701,
+                y = 0.775,
+            },
         },
     },
     [6630] = {
@@ -1000,6 +1419,31 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {c3239 = {count = 1, kind = "normal", mapID = 1413, name = "Donnerkopf", x = 0.455, y = 0.674}},
+    },
+    [7368] = {
+        ilvl = 34,
+        minLevel = 29,
+        q = 2,
+        slot = "INVTYPE_LEGS",
+        sources = {
+            c688 = {count = 1, kind = "normal", mapID = 1434, name = "Steinmagenbasilisk", x = 0.352, y = 0.071},
+        },
+    },
+    [7407] = {
+        ilvl = 35,
+        minLevel = 30,
+        q = 2,
+        slot = "INVTYPE_CHEST",
+        sources = {
+            c2555 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1417,
+                name = "Hexendoktorin der Bleichborken",
+                x = 0.637,
+                y = 0.717,
+            },
+        },
     },
     [774] = {
         ilvl = 7,
@@ -1050,6 +1494,7 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {
+            c1891 = {count = 1, kind = "elite", mapID = 1421, name = "Pyrewood-Behüter", x = 0.468, y = 0.729},
             c3130 = {count = 1, kind = "normal", mapID = 1411, name = "Donnerechse", x = 0.392, y = 0.291},
             c3197 = {
                 count = 1,
@@ -1058,6 +1503,14 @@ classes.LootPack = {
                 name = "Fanatikerin der Burning Blade",
                 x = 0.533,
                 y = 0.077,
+            },
+            c3267 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1413,
+                name = "Wassersucher der Grimmhauer",
+                x = 0.552,
+                y = 0.257,
             },
             c3631 = {count = 1, kind = "elite", mapID = 1414, name = "Deviatdornenpeitscher", x = 0.528, y = 0.546},
             c3632 = {count = 1, kind = "elite", mapID = 1414, name = "Deviatkrabbler", x = 0.521, y = 0.55},
@@ -1070,6 +1523,22 @@ classes.LootPack = {
         slot = "INVTYPE_RANGED",
         sources = {
             c5822 = {count = 1, kind = "rare", mapID = 1411, name = "Höllenwirker Hoohn", x = 0.534, y = 0.078},
+        },
+    },
+    [9405] = {
+        ilvl = 33,
+        minLevel = 28,
+        q = 3,
+        slot = "INVTYPE_WAIST",
+        sources = {
+            c2345 = {
+                count = 1,
+                kind = "elite",
+                mapID = 1424,
+                name = "Scharfschütze von Dun Garok",
+                x = 0.703,
+                y = 0.774,
+            },
         },
     },
     [9747] = {
@@ -1097,6 +1566,56 @@ classes.LootPack = {
         slot = "INVTYPE_FEET",
         sources = {
             c1973 = {count = 1, kind = "normal", mapID = 1421, name = "Wächter von Rabenklaue", x = 0.576, y = 0.716},
+        },
+    },
+    [9811] = {
+        ilvl = 24,
+        minLevel = 19,
+        q = 2,
+        slot = "INVTYPE_WRIST",
+        sources = {
+            c5849 = {count = 1, kind = "rare", mapID = 1413, name = "Buddler Flammenschmied", x = 0.477, y = 0.853},
+        },
+    },
+    [9821] = {
+        ilvl = 30,
+        minLevel = 25,
+        q = 2,
+        slot = "INVTYPE_WRIST",
+        sources = {
+            c2369 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1424,
+                name = "Küstenjäger der Säbelflossen",
+                x = 0.551,
+                y = 0.648,
+            },
+        },
+    },
+    [9833] = {
+        ilvl = 33,
+        minLevel = 28,
+        q = 2,
+        slot = "INVTYPE_LEGS",
+        sources = {
+            c1085 = {count = 1, kind = "normal", mapID = 1434, name = "Alter Schlingendorntiger", x = 0.326, y = 0.21},
+        },
+    },
+    [9869] = {
+        ilvl = 35,
+        minLevel = 30,
+        q = 2,
+        slot = "INVTYPE_WAIST",
+        sources = {
+            c699 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1434,
+                name = "Bestienmeister der Bloodscalp",
+                x = 0.225,
+                y = 0.084,
+            },
         },
     },
 }

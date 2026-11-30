@@ -37,7 +37,7 @@ local function Card(parent, x, y, width, height, title)
     if frame.SetFrameLevel and parent.GetFrameLevel then frame:SetFrameLevel(parent:GetFrameLevel()) end
     if ONE.Themes and type(ONE.Themes.RegisterPanel) == "function" then ONE.Themes:RegisterPanel(frame) end
     if title then
-        frame.title = Text(frame, "GameFontNormal", 12, -10, width - 24, "accent", title)
+        frame.title = Text(frame, "GTFont_GameFontNormal", 12, -10, width - 24, "accent", title)
         if ONE.Themes and ONE.Themes.PanelTitle then ONE.Themes:PanelTitle(frame, frame.title) end
     end
     return frame
@@ -54,11 +54,11 @@ local function NewIcon(parent, size, labelWidth)
     hl:SetAllPoints(b)
     if hl.SetTexture then hl:SetTexture("Interface\\Buttons\\ButtonHilight-Square") end
     if hl.SetBlendMode then hl:SetBlendMode("ADD") end
-    b.key = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+    b.key = b:CreateFontString(nil, "OVERLAY", "GTFont_NumberFontNormalSmall")
     b.key:SetPoint("TOPLEFT", b, "TOPLEFT", 2, -2)
-    b.macro = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+    b.macro = b:CreateFontString(nil, "OVERLAY", "GTFont_NumberFontNormalSmall")
     b.macro:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 2)
-    b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.label = b:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
     b.label:SetPoint("TOP", b, "BOTTOM", 0, -3)
     b.label:SetWidth(labelWidth or (size + 14))
     b.label:SetJustifyH("CENTER")
@@ -93,7 +93,7 @@ end
 local function BarCard(parent, y, height, size, maxSpacing)
     local card = Card(parent, 0, y, LEFT_W, height, "")
     card.icons, card.size, card.maxSpacing = {}, size, maxSpacing
-    card.note = Text(card, "GameFontHighlightSmall", LEFT_W / 2, -12, LEFT_W / 2 - 12, "soft", "", "RIGHT")
+    card.note = Text(card, "GTFont_GameFontHighlightSmall", LEFT_W / 2, -12, LEFT_W / 2 - 12, "soft", "", "RIGHT")
     function card:Set(entries, showKeys)
         local spacing = math.min(self.maxSpacing, math.floor((LEFT_W - 24) / math.max(1, #entries)))
         for i, e in ipairs(entries) do
@@ -160,19 +160,19 @@ function Page:Build(panel)
         BarCard(bv, -264, 84, 34, 64),
     }
     -- Ablauf als Symbolreihe: [Symbol] Stichwort › [Symbol] Stichwort …
-    self.flow = Text(self.bars[1], "GameFontHighlightSmall", 12, -88, LEFT_W - 24, "soft")
+    self.flow = Text(self.bars[1], "GTFont_GameFontHighlightSmall", 12, -88, LEFT_W - 24, "soft")
     self.flowRow = {icons = {}, texts = {}}
 
     -- Rechts: Talent, Lehrer, Werte
     local talent = Card(bv, RIGHT_X, -56, RIGHT_W, 108, "Nächster Talentpunkt")
     self.talentIcon = NewIcon(talent, 36)
     self.talentIcon:SetPoint("TOPLEFT", talent, "TOPLEFT", 12, -36)
-    self.talentName = Text(talent, "GameFontHighlight", 56, -38, RIGHT_W - 68, "text")
+    self.talentName = Text(talent, "GTFont_GameFontHighlight", 56, -38, RIGHT_W - 68, "text")
     -- lange Namen (z. B. „Verbessertes Schattenwort: Schmerz“) einzeilig, voller Name im Tooltip
     if ONE.Fit then ONE.Fit:Line(self.talentName, talent) end
     if self.talentName.SetMaxLines then self.talentName:SetMaxLines(1) end
-    self.talentRank = Text(talent, "GameFontHighlightSmall", 56, -56, RIGHT_W - 68, "soft")
-    self.talentNote = Text(talent, "GameFontHighlightSmall", 12, -84, RIGHT_W - 24, "soft")
+    self.talentRank = Text(talent, "GTFont_GameFontHighlightSmall", 56, -56, RIGHT_W - 68, "soft")
+    self.talentNote = Text(talent, "GTFont_GameFontHighlightSmall", 12, -84, RIGHT_W - 24, "soft")
     -- Einen Punkt nach Plan setzen (mit Rueckfrage); nur sichtbar, wenn ein Punkt frei ist
     self.spendButton = ONE.Widgets:Button(talent, "Nächsten Punkt setzen", 170, 22, "TOPLEFT", 12, -78,
         function() classes.Talents:AskAndSpend(function() Page:Refresh() end) end)
@@ -204,8 +204,8 @@ function Page:Build(panel)
         GameTooltip:Show()
     end)
     trainer:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-    self.trainer = Text(trainer, "GameFontHighlightLarge", 12, -36, RIGHT_W - 24, "text")
-    self.trainerNote = Text(trainer, "GameFontHighlightSmall", 12, -62, RIGHT_W - 24, "soft")
+    self.trainer = Text(trainer, "GTFont_GameFontHighlightLarge", 12, -36, RIGHT_W - 24, "text")
+    self.trainerNote = Text(trainer, "GTFont_GameFontHighlightSmall", 12, -62, RIGHT_W - 24, "soft")
     if ONE.Fit then ONE.Fit:Line(self.trainerNote, trainer) end
 
     local gear = Card(bv, RIGHT_X, -264, RIGHT_W, 84, "Werte")
@@ -222,17 +222,17 @@ function Page:Build(panel)
         GameTooltip:Show()
     end)
     gear:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-    self.stats = Text(gear, "GameFontHighlight", 12, -36, RIGHT_W - 24, "text")
-    self.gearNote = Text(gear, "GameFontHighlightSmall", 12, -62, RIGHT_W - 24, "soft")
+    self.stats = Text(gear, "GTFont_GameFontHighlight", 12, -36, RIGHT_W - 24, "text")
+    self.gearNote = Text(gear, "GTFont_GameFontHighlightSmall", 12, -62, RIGHT_W - 24, "soft")
 
     -- Nicht eingeplante Klassenzauber (bleiben im Zauberbuch, zum Ausprobieren)
-    self.unusedLabel = Text(bv, "GameFontHighlightSmall", 0, -360, 200, "soft", "Im Zauberbuch, nicht eingeplant:")
+    self.unusedLabel = Text(bv, "GTFont_GameFontHighlightSmall", 0, -360, 200, "soft", "Im Zauberbuch, nicht eingeplant:")
     self.unused = {}
     -- Buff-Erinnerung (Zeile ueber den Leisten, nur ausserhalb des Kampfes)
 
 
     -- Unten: Tipp und Knoepfe
-    self.tip = Text(bv, "GameFontHighlight", 0, -398, LEFT_W, "text")
+    self.tip = Text(bv, "GTFont_GameFontHighlight", 0, -398, LEFT_W, "text")
     ONE.Widgets:Button(bv, "Leisten einrichten", 130, 24, "TOPLEFT", RIGHT_X, -392, function() Page:ApplyBars() end)
     ONE.Widgets:Button(bv, "Rückgängig", 104, 24, "TOPLEFT", RIGHT_X + 140, -392, function() Page:UndoBars() end)
 
@@ -254,9 +254,9 @@ local function NewNode(parent)
     b.tex = b:CreateTexture(nil, "ARTWORK")
     b.tex:SetAllPoints(b)
     if b.tex.SetTexCoord then b.tex:SetTexCoord(.07, .93, .07, .93) end
-    b.rank = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+    b.rank = b:CreateFontString(nil, "OVERLAY", "GTFont_NumberFontNormalSmall")
     b.rank:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 2, -2)
-    b.order = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+    b.order = b:CreateFontString(nil, "OVERLAY", "GTFont_NumberFontNormalSmall")
     b.order:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
     b:SetScript("OnEnter", function(self)
         if not GameTooltip or not self.talent then return end
@@ -281,7 +281,7 @@ function Page:BuildTree(parent)
     tv.spend = ONE.Widgets:Button(tv, "Nächsten Punkt setzen", 170, 22, "TOPLEFT", 300, -30,
         function() classes.Talents:AskAndSpend(function() Page:Refresh() end) end)
 
-    tv.legend = Text(tv, "GameFontHighlightSmall", 0, -412, W, "soft",
+    tv.legend = Text(tv, "GTFont_GameFontHighlightSmall", 0, -412, W, "soft",
         "|cff40e040Grün|r = gesetzt · |cffffd100Gold|r = nächster Punkt · Zahl oben links = Reihenfolge im Plan · grau = noch gesperrt",
         "CENTER")
     return tv
@@ -356,7 +356,7 @@ function Page:BuildWeapons(parent)
         end,
     })
     local infoX, infoW = 8, W - 16
-    wv.info = Text(wv, "GameFontHighlightSmall", infoX + (0), (listY - listH - 8), infoW - (0), "soft")
+    wv.info = Text(wv, "GTFont_GameFontHighlightSmall", infoX + (0), (listY - listH - 8), infoW - (0), "soft")
     if wv.info.SetWordWrap then wv.info:SetWordWrap(true) end
     return wv
 end
@@ -400,7 +400,7 @@ function Page:RefreshTree(p, def, build)
     for g = 1, #p.points do starts[g] = x; x = x + widths[g] + TREE.gap end
     -- Ueberschriften
     for g = 1, #p.points do
-        local h = tv.headers[g] or Text(tv, "GameFontNormal", 0, -60, 160, "accent", "", "CENTER")
+        local h = tv.headers[g] or Text(tv, "GTFont_GameFontNormal", 0, -60, 160, "accent", "", "CENTER")
         tv.headers[g] = h
         h:ClearAllPoints()
         h:SetPoint("TOPLEFT", tv, "TOPLEFT", starts[g] + widths[g] / 2 - 80, -60)
@@ -500,7 +500,7 @@ function Page:RenderFlow(flow, bar1)
     end
     local function AddText(text, role)
         textN = textN + 1
-        local fs = row.texts[textN] or Text(card, "GameFontHighlightSmall", 0, 0, 200, role or "soft", "")
+        local fs = row.texts[textN] or Text(card, "GTFont_GameFontHighlightSmall", 0, 0, 200, role or "soft", "")
         row.texts[textN] = fs
         fs:SetWidth(0)
         fs:SetText(text)

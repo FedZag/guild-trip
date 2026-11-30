@@ -8,14 +8,14 @@ local Welcome = {providers = {}, ready = {}, pendingLogin = false, shownAtLogin 
 ONE.Welcome = Welcome
 
 local function AddLabel(parent, text, font, x, y, width)
-    local label = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
+    local label = parent:CreateFontString(nil, "OVERLAY", font or "GTFont_GameFontHighlight")
     label:SetPoint("TOPLEFT", x, y)
     label:SetWidth(width or 520)
     label:SetJustifyH("LEFT")
     label:SetText(text or "")
     if ONE.Themes and ONE.Themes.RegisterText then
-        local role=(font=="GameFontNormalSmall" or font=="GameFontNormal") and "accent"
-            or (font=="GameFontHighlightSmall" and "soft" or "text")
+        local role=(font=="GTFont_GameFontNormalSmall" or font=="GTFont_GameFontNormal") and "accent"
+            or (font=="GTFont_GameFontHighlightSmall" and "soft" or "text")
         ONE.Themes:RegisterText(label,role)
     end
     return label
@@ -190,16 +190,16 @@ end
 -- Bewusst eine Unterseite in der Zentrale, kein zweites Fenster.
 function Welcome:BuildCentralView(panel)
     local view = {}
-    AddLabel(panel, T("Deine Termine heute"), "GameFontNormalLarge", 0, -4, 650)
-    view.heading = AddLabel(panel, "", "GameFontNormal", 0, -36, 650)
-    view.date = AddLabel(panel, "", "GameFontHighlightSmall", 0, -63, 650)
-    AddLabel(panel, T("Deine nächsten Termine heute"), "GameFontNormal", 0, -101, 650)
+    AddLabel(panel, T("Deine Termine heute"), "GTFont_GameFontNormalLarge", 0, -4, 650)
+    view.heading = AddLabel(panel, "", "GTFont_GameFontNormal", 0, -36, 650)
+    view.date = AddLabel(panel, "", "GTFont_GameFontHighlightSmall", 0, -63, 650)
+    AddLabel(panel, T("Deine nächsten Termine heute"), "GTFont_GameFontNormal", 0, -101, 650)
     view.rows = {}
     for i = 1, 6 do
-        view.rows[i] = AddLabel(panel, "", "GameFontHighlight", 6, -130 - (i - 1) * 29, 665)
+        view.rows[i] = AddLabel(panel, "", "GTFont_GameFontHighlight", 6, -130 - (i - 1) * 29, 665)
     end
-    view.summary = AddLabel(panel, "", "GameFontHighlightSmall", 0, -310, 665)
-    AddLabel(panel, T("Blizzard-Weltereignisse folgen in einer späteren Version."), "GameFontDisableSmall", 0, -334, 650)
+    view.summary = AddLabel(panel, "", "GTFont_GameFontHighlightSmall", 0, -310, 665)
+    AddLabel(panel, T("Blizzard-Weltereignisse folgen in einer späteren Version."), "GTFont_GameFontDisableSmall", 0, -334, 650)
     AddButton(panel, T("Kalender öffnen"), 180, 0, -367, function()
         if not ONE.UI:OpenLink("calendar") then
             ONE:Print(T("Das Kalendermodul ist nicht installiert."))
@@ -238,19 +238,19 @@ function Welcome:BuildUI()
     background:SetColorTexture(0.04, 0.08, 0.13, 1)
     frame:SetBackdropColor(0.04, 0.08, 0.13, 1)
     frame:SetBackdropBorderColor(0.28, 0.55, 0.73, 1)
-    local title = AddLabel(frame, "GUILD TRIP  |  TAGESÜBERBLICK", "GameFontNormalSmall", 22, -18, 520)
+    local title = AddLabel(frame, "GUILD TRIP  |  TAGESÜBERBLICK", "GTFont_GameFontNormalSmall", 22, -18, 520)
     self.popup = {}
-    self.popup.heading = AddLabel(frame, "", "GameFontNormalLarge", 22, -49, 510)
-    self.popup.quip = AddLabel(frame, "", "GameFontHighlight", 22, -76, 540)
+    self.popup.heading = AddLabel(frame, "", "GTFont_GameFontNormalLarge", 22, -49, 510)
+    self.popup.quip = AddLabel(frame, "", "GTFont_GameFontHighlight", 22, -76, 540)
     if self.popup.quip.SetWordWrap then self.popup.quip:SetWordWrap(true) end
-    self.popup.date = AddLabel(frame, "", "GameFontHighlightSmall", 22, -108, 510)
-    AddLabel(frame, T("Deine nächsten Termine heute"), "GameFontNormal", 22, -131, 520)
+    self.popup.date = AddLabel(frame, "", "GTFont_GameFontHighlightSmall", 22, -108, 510)
+    AddLabel(frame, T("Deine nächsten Termine heute"), "GTFont_GameFontNormal", 22, -131, 520)
     self.popup.rows = {}
     for i = 1, 6 do
-        self.popup.rows[i] = AddLabel(frame, "", "GameFontHighlight", 26, -158 - (i - 1) * 29, 530)
+        self.popup.rows[i] = AddLabel(frame, "", "GTFont_GameFontHighlight", 26, -158 - (i - 1) * 29, 530)
     end
-    self.popup.summary = AddLabel(frame, "", "GameFontHighlightSmall", 22, -337, 545)
-    AddLabel(frame, T("Blizzard-Weltereignisse folgen in einer späteren Version."), "GameFontDisableSmall", 22, -358, 540)
+    self.popup.summary = AddLabel(frame, "", "GTFont_GameFontHighlightSmall", 22, -337, 545)
+    AddLabel(frame, T("Blizzard-Weltereignisse folgen in einer späteren Version."), "GTFont_GameFontDisableSmall", 22, -358, 540)
     AddButton(frame, T("Kalender öffnen"), 180, 22, -381, function()
         frame:Hide()
         if not ONE.UI:OpenLink("calendar") then

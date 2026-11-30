@@ -129,7 +129,7 @@ end
 
 -- ===== Zahnrad-Fenster =====
 local function FS(parent, font)
-    local fs = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
+    local fs = parent:CreateFontString(nil, "OVERLAY", font or "GTFont_GameFontHighlight")
     fs:SetJustifyH("LEFT")
     return fs
 end
@@ -174,7 +174,7 @@ function WL:Build()
         t:SetHeight(2)
         t:SetColorTexture(.36, .32, .25, 1)
     end
-    p.title = FS(p, "GameFontNormalLarge")
+    p.title = FS(p, "GTFont_GameFontNormalLarge")
     p.title:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -10)
     p.close = ONE.Widgets:Button(p, T("Fertig"), 64, 22, "TOPRIGHT", -8, -7, function() p:Hide() end, "primary")
     p.items = {}
@@ -193,7 +193,7 @@ function WL:Fill(def)
     local y = -40
     local W = p:GetWidth()
     local function Head(text)
-        local h = Keep(FS(p, "GameFontNormal"))
+        local h = Keep(FS(p, "GTFont_GameFontNormal"))
         h:SetPoint("TOPLEFT", p, "TOPLEFT", 12, y)
         h:SetText(T(text))
         y = y - 20
@@ -302,7 +302,7 @@ function WL:Fill(def)
             edge:SetPoint("TOPLEFT", sw, "TOPLEFT", -1, 1)
             edge:SetPoint("BOTTOMRIGHT", sw, "BOTTOMRIGHT", 1, -1)
             edge:SetColorTexture(.6, .6, .6, 1)
-            local t = FS(b, "GameFontHighlightSmall")
+            local t = FS(b, "GTFont_GameFontHighlightSmall")
             t:SetPoint("LEFT", sw, "RIGHT", 6, 0)
             t:SetPoint("RIGHT", b, "RIGHT", -2, 0)
             if ONE.Fit then ONE.Fit:Line(t, b) end

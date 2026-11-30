@@ -9,8 +9,8 @@ ONE.Kit = Kit
 
 -- Stufen in Punkt bei 100 %. Blizzard-Standard zum Vergleich: Small 10, Normal 12.
 Kit.levels = {
-    title   = {size = 21, outline = ""},
-    heading = {size = 16, outline = ""},
+    title   = {size = 21, outline = "", bold = true},
+    heading = {size = 16, outline = "", bold = true},
     body    = {size = 13.5, outline = ""},
     label   = {size = 12, outline = ""},
     small   = {size = 12, outline = ""},
@@ -60,7 +60,12 @@ function Kit:ApplyFont(level)
     if not (font and def and font.SetFont) then return end
     local size = def.size * Settings().fontScale
     -- Buch-Aussehen: alte Druckschrift, etwas groesser, ohne Schatten (Pergament)
-    font:SetFont(BaseFontFile(), size, def.outline)
+    local file = BaseFontFile()
+    if ONE.Fonts and ONE.Fonts.File then
+        file = ONE.Fonts.File(def.bold, file)
+        if ONE.Fonts.Modern() then size = size * ONE.Fonts.SCALE end
+    end
+    font:SetFont(file, size, def.outline)
     if font.SetShadowOffset then font:SetShadowOffset(1, -1) end
     if font.SetShadowColor then font:SetShadowColor(0, 0, 0, .95) end
     -- Grundfarbe Weiss, voll deckend: frisch angelegte Schriftobjekte haben sonst eine
@@ -81,6 +86,7 @@ function Kit:Upgrade(fontString, level)
     if not level and fontString.GetFontObject then
         local ok, object = pcall(fontString.GetFontObject, fontString)
         local name = ok and object and object.GetName and object:GetName()
+        if type(name) == "string" then name = name:gsub("^GTFont_", "") end
         level = name and self.map[name]
     end
     local font = level and self:Font(level)
@@ -94,6 +100,8 @@ function Kit:SetFontScale(scale)
     local s = Settings()
     s.fontScale = scale
     self:ApplyAllFonts()
+    -- auch die Guild-Trip-Kopien der WoW-Vorlagen (Fonts.lua)
+    if ONE.Fonts then for name in pairs(ONE.Fonts.objects) do ONE.Fonts:Apply(name) end end
     if ONE.UI and ONE.UI.Refresh then ONE.UI:Refresh() end
 end
 
@@ -161,7 +169,7 @@ function Stack:LineHeight(level)
     return math.ceil(def.size * 1.3 * Settings().fontScale)
 end
 function Stack:Text(text, level, role, lines)
-    local fs = self.parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local fs = self.parent:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlight")
     fs:SetPoint("TOPLEFT", self.parent, "TOPLEFT", self.x, self.y - self.cursor)
     fs:SetWidth(self.width)
     fs:SetJustifyH("LEFT")
@@ -205,7 +213,7 @@ function Kit:List(parent, opts)
         local head = CreateFrame("Button", nil, box)
         head:SetPoint("TOPLEFT", box, "TOPLEFT", x, 0)
         head:SetSize(col.width, HEADER)
-        local label = head:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        local label = head:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormalSmall")
         label:SetAllPoints(head)
         label:SetJustifyH(col.align or "LEFT")
         label:SetText(ONE.T and ONE.T(col.title or "") or col.title or "")
@@ -252,11 +260,11 @@ function Kit:List(parent, opts)
         end
         row.cells = {}
         for _, col in ipairs(opts.columns) do
-            local cell = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            local cell = row:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlight")
             cell:SetPoint("LEFT", row, "LEFT", col.x + (col.indent or 0), 0)
             cell:SetWidth(col.width - (col.indent or 0))
             cell:SetJustifyH(col.align or "LEFT")
-            if ONE.Fit then ONE.Fit:Line(cell, row) end
+            if ONE.Fit then ONE.Fit:Line(cell, row, true) end   -- gleiche Groesse in allen Zeilen
             row.cells[col.key] = cell
         end
         if row.RegisterForClicks then row:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
@@ -440,7 +448,7 @@ function Kit:Check(parent, opts)
     if not ok or not box then box = CreateFrame("CheckButton", nil, parent) end
     box:SetSize(24, 24)
     box:SetPoint(opts.point or "TOPLEFT", parent, opts.point or "TOPLEFT", opts.x or 0, opts.y or 0)
-    local text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local text = box:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlight")
     if (opts.point or "TOPLEFT"):find("RIGHT") then
         text:SetPoint("RIGHT", box, "LEFT", -2, 0)
         text:SetJustifyH("RIGHT")

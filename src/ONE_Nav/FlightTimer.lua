@@ -121,7 +121,7 @@ function F:Build()
     bar:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
     bar:SetSize(1, 3)
     bar:SetColorTexture(1, .82, 0, .9)
-    local text = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local text = frame:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlight")
     text:SetPoint("CENTER", frame, "CENTER", 0, 1)
     frame.bar, frame.text = bar, text
     frame:SetScript("OnEnter", function(s)

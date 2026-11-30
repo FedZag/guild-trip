@@ -10,6 +10,16 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["0.9.2-alpha"] = {
+        "Neue moderne Schrift (Noto Sans) in allen Guild-Trip-Fenstern – der Rest von WoW bleibt unverändert; zurück zur WoW-Schrift unter Optionen › Darstellung",
+        "Listen mit gleich großer Schrift in allen Zeilen (zu lange Zeilen gekürzt, ganzer Text im Tooltip), mehr Zeilenabstand in längeren Texten",
+        "Dungeons: Vorquests aus der Questdatenbank – ganze Kette mit Geber und Startgegenstand; gleichnamige Teile mit „Teil n“",
+        "Dungeons: Navi führt zum nächsten offenen Schritt (Vorquest-Geber, Abgabe oder Dungeon); Hinweise der Dungeon-Quests auf Deutsch",
+        "Quest-Führung: „Dungeon-Fokus“ – der Kasten zeigt nur Vor- und Dungeonquests eines Dungeons (Knopf auf der Dungeon-Seite)",
+        "Quest-Führung: abgewählte Quests blockieren die Planung nicht mehr (Kasten blieb leer)",
+        "Belohnungsfenster: der Guild-Trip-Hinweis überdeckt die Belohnungen nicht mehr",
+        "Chat: Flüstern auffälliger – Blasen bleiben bis gelesen, rosa mit Brief, rote Zahl und WoWs Flüsterton (abschaltbar)",
+    },
     ["0.9.1-alpha"] = {
         "Quest-Führung: Ruhestein (oder Teleport) und danach Fliegen wird jetzt eingeplant, wenn es schneller ist – vorher rechnete sie nach dem Ruhestein nur mit Laufen",
         "Quest-Führung: Laufwege zwischen Gebieten berücksichtigen Gebirge und Flüsse (Umwege aus dem Wegenetz)",
@@ -246,7 +256,7 @@ function WhatsNew:Build()
     bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, 4)
     bg:SetColorTexture(0.04, 0.08, 0.13, 1)
     local function Label(text, font, x, y, width, role)
-        local fs = f:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
+        local fs = f:CreateFontString(nil, "OVERLAY", font or "GTFont_GameFontHighlight")
         fs:SetPoint("TOPLEFT", f, "TOPLEFT", x, y)
         fs:SetWidth(width or W - 44)
         fs:SetJustifyH("LEFT")
@@ -255,12 +265,12 @@ function WhatsNew:Build()
         if ONE.Themes and ONE.Themes.RegisterText then ONE.Themes:RegisterText(fs, role or "text") end
         return fs
     end
-    local title = Label("GUILD TRIP  |  " .. T("NEU IN %s", ONE.version or ""), "GameFontNormal", 22, -16, W - 70, "accent")
+    local title = Label("GUILD TRIP  |  " .. T("NEU IN %s", ONE.version or ""), "GTFont_GameFontNormal", 22, -16, W - 70, "accent")
     ONE.Widgets:CloseButton(f, "TOPRIGHT", -6, -6, function() f:Hide() end)
 
     local y = -46
     for _, line in ipairs(notes) do
-        local bullet = Label("•  " .. T(line), "GameFontHighlight", 26, y, W - 56)
+        local bullet = Label("•  " .. T(line), "GTFont_GameFontHighlight", 26, y, W - 56)
         local h = bullet.GetStringHeight and bullet:GetStringHeight() or 18
         if type(h) ~= "number" or h < 16 then h = 18 end
         y = y - h - 6
@@ -268,10 +278,10 @@ function WhatsNew:Build()
     f.checks = {}
     if #opts > 0 then
         y = y - 8
-        Label(T("Teilen – damit alle etwas davon haben"), "GameFontNormal", 22, y, W - 44, "accent")
+        Label(T("Teilen – damit alle etwas davon haben"), "GTFont_GameFontNormal", 22, y, W - 44, "accent")
         y = y - 26
         local intro = Label(T("Guild Trip wird besser, wenn deine Gilde zusammenlegt: Ihr seht euch auf der Karte, wisst, wer welches Rezept kann, und die Funde (Lehrer, Händler, Questgeber) landen im Startpaket für alle. Es wird nichts gesendet, solange ein Häkchen fehlt."),
-            "GameFontHighlightSmall", 22, y, W - 44, "soft")
+            "GTFont_GameFontHighlightSmall", 22, y, W - 44, "soft")
         local h = intro.GetStringHeight and intro:GetStringHeight() or 44
         if type(h) ~= "number" or h < 20 then h = 44 end
         y = y - h - 10

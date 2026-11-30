@@ -41,7 +41,7 @@ local function Card(parent, x, y, w, h, title)
     frame:SetSize(w, h)
     if ONE.Themes then ONE.Themes:RegisterPanel(frame) end
     local header = ONE.Geometry:CardHeader(w)
-    local label = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local label = frame:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormal")
     label:SetPoint("TOPLEFT", frame, "TOPLEFT", header.x, header.y)
     label:SetWidth(header.width)
     label:SetJustifyH("LEFT")
@@ -253,7 +253,7 @@ function Page:Build(panel)
     local okSearch, search = pcall(CreateFrame, "EditBox", nil, panel, "SearchBoxTemplate")
     if not okSearch or not search then
         search = CreateFrame("EditBox", nil, panel)
-        if search.SetFontObject and GameFontHighlight then search:SetFontObject(GameFontHighlight) end
+        if search.SetFontObject and GameFontHighlight then search:SetFontObject(GTFont_GameFontHighlight) end
     end
     local searchX = headerViews and 6 or 474
     search:SetSize(math.max(120, (W - 200 - 12) - searchX), 22)

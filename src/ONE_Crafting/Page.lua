@@ -66,7 +66,7 @@ function Page:Build(panel)
     local store = R:Store()
     local state = {}
 
-    local pageTitle = Text(panel, "GameFontNormalLarge", 0, -4, 80, "accent", T("Berufe"))
+    local pageTitle = Text(panel, "GTFont_GameFontNormalLarge", 0, -4, 80, "accent", T("Berufe"))
     -- Rezepte (wer kann was herstellen). Die Lehrer stehen seit 23.11.2026 nur noch in Navi › Lehrer
     -- (Nutzer: "nur navi, aber mit suchfunktion"); hier fuehrt ein Knopf dorthin.
     local rv = CreateFrame("Frame", nil, panel)
@@ -108,7 +108,7 @@ function Page:Build(panel)
         end,
         get = function() return store.filter end, set = function(v) store.filter = v end,
         onChange = function() Page:Refresh() end})
-    local mine = Text(rv, "GameFontHighlightSmall", 0, -30, W, "soft")
+    local mine = Text(rv, "GTFont_GameFontHighlightSmall", 0, -30, W, "soft")
     -- Buch: eigene Berufe rechts unter dem Auswahlfeld (zweizeilig), nicht ueber die Falz
     local okSearch, search = pcall(CreateFrame, "EditBox", nil, rv, "SearchBoxTemplate")
     if not okSearch or not search then search = CreateFrame("EditBox", nil, rv) end
@@ -171,7 +171,7 @@ function Page:Build(panel)
             GameTooltip:Show()
         end,
     })
-    local empty = Text(rv, "GameFontHighlight", 16, -120, leftW - 32, "soft")
+    local empty = Text(rv, "GTFont_GameFontHighlight", 16, -120, leftW - 32, "soft")
     if empty.SetWordWrap then empty:SetWordWrap(true) end
 
     -- Detailkarte rechts
@@ -180,14 +180,14 @@ function Page:Build(panel)
     card:SetSize(rightW, H - 80)
     if ONE.Themes then ONE.Themes:RegisterPanel(card) end
     local inner = rightW - 28
-    local title = Text(card, "GameFontNormal", 14, -12, inner, "accent")
-    local recipe = Text(card, "GameFontHighlightSmall", 14, -32, inner, "soft")
-    local head = Text(card, "GameFontNormalSmall", 14, -56, inner, "accent")
+    local title = Text(card, "GTFont_GameFontNormal", 14, -12, inner, "accent")
+    local recipe = Text(card, "GTFont_GameFontHighlightSmall", 14, -32, inner, "soft")
+    local head = Text(card, "GTFont_GameFontNormalSmall", 14, -56, inner, "accent")
     local rows = {}
     for i = 1, self.rows do
         local y = -74 - (i - 1) * 40
-        local name = Text(card, "GameFontHighlight", 14, y, inner - 86, "text")
-        local info = Text(card, "GameFontHighlightSmall", 14, y - 17, inner - 86, "soft")
+        local name = Text(card, "GTFont_GameFontHighlight", 14, y, inner - 86, "text")
+        local info = Text(card, "GTFont_GameFontHighlightSmall", 14, y - 17, inner - 86, "soft")
         local ask = ONE.Widgets:Button(card, T("Anfragen"), 80, 22, "TOPRIGHT", -10, y + 2, function()
             local c = rows[i].crafter
             if c and state.entry then Page:Ask(state.entry, c) end
@@ -213,7 +213,7 @@ function Page:Build(panel)
         pick:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
         rows[i] = {name = name, info = info, ask = ask, view = view, pick = pick}
     end
-    local more = Text(card, "GameFontDisableSmall", 14, -74 - self.rows * 40, inner, "soft")
+    local more = Text(card, "GTFont_GameFontDisableSmall", 14, -74 - self.rows * 40, inner, "soft")
 
     local function Changed() Page:Refresh() end
     if search.HookScript then search:HookScript("OnTextChanged", Changed) end
@@ -318,7 +318,7 @@ function Page:BuildMissing(mv, W, H)
     local Fd, R, store = crafting.Finder, crafting.Recipes, crafting.Recipes:Store()
     local leftW, cardX = 430, 442
     local state = {}
-    local head = Text(mv, "GameFontHighlightSmall", 0, -30, W - 190, "soft")
+    local head = Text(mv, "GTFont_GameFontHighlightSmall", 0, -30, W - 190, "soft")
     local profDrop = ONE.Kit:Dropdown(mv, {point = "TOPRIGHT", x = 0, y = -2, width = 170,
         options = function()
             local out = {{value = nil, text = T("Alle deine Berufe")}}
@@ -365,21 +365,21 @@ function Page:BuildMissing(mv, W, H)
             GameTooltip:Show()
         end,
     })
-    local empty = Text(mv, "GameFontHighlight", 16, -100, leftW - 32, "soft")
+    local empty = Text(mv, "GTFont_GameFontHighlight", 16, -100, leftW - 32, "soft")
     if empty.SetWordWrap then empty:SetWordWrap(true) end
     local card = CreateFrame("Frame", nil, mv)
     card:SetPoint("TOPLEFT", mv, "TOPLEFT", cardX, -56)
     card:SetSize(W - cardX, H - 56)
     if ONE.Themes then ONE.Themes:RegisterPanel(card) end
     local inner = W - cardX - 28
-    local title = Text(card, "GameFontNormal", 14, -12, inner, "accent")
-    local status = Text(card, "GameFontHighlightSmall", 14, -32, inner, "soft")
-    local whereHead = Text(card, "GameFontNormalSmall", 14, -56, inner, "accent")
+    local title = Text(card, "GTFont_GameFontNormal", 14, -12, inner, "accent")
+    local status = Text(card, "GTFont_GameFontHighlightSmall", 14, -32, inner, "soft")
+    local whereHead = Text(card, "GTFont_GameFontNormalSmall", 14, -56, inner, "accent")
     local rows = {}
     for i = 1, 6 do
         local y = -74 - (i - 1) * 38
-        local what = Text(card, "GameFontHighlight", 14, y, inner - 96, "text")
-        local where = Text(card, "GameFontHighlightSmall", 14, y - 16, inner - 96, "soft")
+        local what = Text(card, "GTFont_GameFontHighlight", 14, y, inner - 96, "text")
+        local where = Text(card, "GTFont_GameFontHighlightSmall", 14, y - 16, inner - 96, "soft")
         local go = ONE.Widgets:Button(card, T("Hinführen"), 90, 22, "TOPRIGHT", -10, y + 2, function()
             local src = rows[i].src
             local navi = ONE.modules and ONE.modules.nav

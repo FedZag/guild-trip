@@ -32,14 +32,14 @@ local UI = {}
 guild.UI = UI
 
 local function Label(parent, text, font, x, y, width)
-    local line = parent:CreateFontString(nil, "OVERLAY", font or "GameFontNormal")
+    local line = parent:CreateFontString(nil, "OVERLAY", font or "GTFont_GameFontNormal")
     line:SetPoint("TOPLEFT", x, y)
     line:SetWidth(width or 630)
     line:SetJustifyH("LEFT")
     line:SetText(text)
     if ONE.Themes and ONE.Themes.RegisterText then
-        local role=(font=="GameFontNormalSmall" or font=="GameFontNormal") and "accent"
-            or (font=="GameFontHighlightSmall" and "soft" or "text")
+        local role=(font=="GTFont_GameFontNormalSmall" or font=="GTFont_GameFontNormal") and "accent"
+            or (font=="GTFont_GameFontHighlightSmall" and "soft" or "text")
         ONE.Themes:RegisterText(line,role)
     end
     return line
@@ -290,15 +290,15 @@ function UI:BuildCalendar(panel)
         selected.year, selected.month, selected.day = now.year, now.month, now.day
         refreshView()
     end)
-    local monthLabel = Label(list, "", "GameFontNormalLarge", GX + 34, -66 + UP, gridRight - GX - 34 - 100)
+    local monthLabel = Label(list, "", "GTFont_GameFontNormalLarge", GX + 34, -66 + UP, gridRight - GX - 34 - 100)
     monthLabel:SetJustifyH("LEFT")
 
     -- Kopfzeile: KW, Mo ... So
-    local kwHead = Label(list, "KW", "GameFontDisableSmall", GX, -92 + UP, KWW)
+    local kwHead = Label(list, "KW", "GTFont_GameFontDisableSmall", GX, -92 + UP, KWW)
     kwHead:SetJustifyH("CENTER")
     for i, name in ipairs(Dates.weekdaysShort) do
         name = T(name)
-        local head = Label(list, name, "GameFontNormalSmall", GX + KWW + (i - 1) * CW, -92 + UP, CW - 2)
+        local head = Label(list, name, "GTFont_GameFontNormalSmall", GX + KWW + (i - 1) * CW, -92 + UP, CW - 2)
         head:SetJustifyH("CENTER")
         if i >= 6 then head:SetTextColor(.85, .7, .45) end
     end
@@ -306,7 +306,7 @@ function UI:BuildCalendar(panel)
     local kwLabels, cells = {}, {}
     for w = 1, 6 do
         local y = TOP - (w - 1) * CH
-        local kw = list:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        local kw = list:CreateFontString(nil, "OVERLAY", "GTFont_GameFontDisableSmall")
         kw:SetPoint("TOPLEFT", list, "TOPLEFT", GX, y - math.floor(CH / 2) + 6)
         kw:SetWidth(KWW)
         kw:SetJustifyH("CENTER")
@@ -325,7 +325,7 @@ function UI:BuildCalendar(panel)
             cell.todayLine:SetPoint("TOPLEFT", cell, "TOPLEFT", 0, 0)
             cell.todayLine:SetSize(CW - 2, 2)
             Paint(cell.todayLine, 1, .82, 0, .9)
-            cell.num = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            cell.num = cell:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
             cell.num:SetPoint("TOPLEFT", cell, "TOPLEFT", 4, -3)
             cell.num:SetWidth(CW - 10)
             cell.num:SetJustifyH("LEFT")
@@ -338,7 +338,7 @@ function UI:BuildCalendar(panel)
                 if icon.SetTexCoord then icon:SetTexCoord(.07, .93, .07, .93) end
                 cell.icons[l] = icon
             end
-            cell.more = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            cell.more = cell:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
             -- "+n" rechts oben neben der Tageszahl (hinter den Symbolen waere es zu eng)
             cell.more:SetPoint("TOPRIGHT", cell, "TOPRIGHT", -3, -3)
             -- duenner Streifen: an diesem Tag laeuft ein WoW-Event
@@ -382,7 +382,7 @@ function UI:BuildCalendar(panel)
     -- "Was steht an": im Buch rechts oben, sonst unten in der rechten Spalte
     local feedTop = -284
     do
-        local head = Label(list, T("Was steht an"), "GameFontNormalSmall", RX, feedTop, RW)
+        local head = Label(list, T("Was steht an"), "GTFont_GameFontNormalSmall", RX, feedTop, RW)
         for i = 1, 3 do
             local b = CreateFrame("Button", nil, list)
             b:SetSize(RW, 16)
@@ -391,7 +391,7 @@ function UI:BuildCalendar(panel)
             b.icon:SetSize(14, 14)
             b.icon:SetPoint("LEFT", b, "LEFT", 0, 0)
             if b.icon.SetTexCoord then b.icon:SetTexCoord(.07, .93, .07, .93) end
-            b.text = Label(b, "", "GameFontHighlightSmall", 20, -1, RW - 20)
+            b.text = Label(b, "", "GTFont_GameFontHighlightSmall", 20, -1, RW - 20)
             if ONE.Fit then ONE.Fit:Line(b.text, b) end
             -- Eintrag mit eigener Oeffnen-Funktion (Termin, Ausflug) direkt dorthin, sonst Seite
             b:SetScript("OnClick", function(self) if self.open then self.open() elseif self.link then ONE.UI:OpenLink(self.link) end end)
@@ -399,8 +399,8 @@ function UI:BuildCalendar(panel)
             feedRows[i] = b
         end
     end
-    local dayTitle = Label(list, "", "GameFontNormal", RX, -66 + D, RW)
-    local daySub = Label(list, "", "GameFontHighlightSmall", RX, -84 + D - (0), RW)
+    local dayTitle = Label(list, "", "GTFont_GameFontNormal", RX, -66 + D, RW)
+    local daySub = Label(list, "", "GTFont_GameFontHighlightSmall", RX, -84 + D - (0), RW)
     local dayEntries = {}
     local TIMEW = 64
     local dayList = ONE.Kit:List(list, {x = RX, y = -102 + D - (0), width = RW, height = 124, rowHeight = 30,
@@ -444,9 +444,9 @@ function UI:BuildCalendar(panel)
         {x=RX,y=-124+D,width=RW,height=100,parentWidth=W,parentHeight=ONE.Geometry.tokens.contentHeight},
         T("Kein Eintrag"),
         T("An diesem Tag steht nichts im Kalender."))
-    Label(list, T("Demnächst"), "GameFontNormalSmall", RX, -196, RW)
+    Label(list, T("Demnächst"), "GTFont_GameFontNormalSmall", RX, -196, RW)
     local upcoming = {}
-    for i = 1, 4 do upcoming[i] = Label(list, "", "GameFontHighlightSmall", RX, (-196) - i * 16, RW) end
+    for i = 1, 4 do upcoming[i] = Label(list, "", "GTFont_GameFontHighlightSmall", RX, (-196) - i * 16, RW) end
     for _, line in ipairs(upcoming) do if ONE.Fit then ONE.Fit:Line(line) end end
 
     -- Eigene Aktionszeile unter der Karte: Status und Schaltflaeche
@@ -504,9 +504,9 @@ function UI:BuildCalendar(panel)
         refreshView()
         ONE.UI:UpdateBackButton()
     end,"secondary","toolbar","left")
-    local detailTitle = Label(detail, "", "GameFontNormalLarge", 0, -50, W)
-    local detailDate = Label(detail, "", "GameFontHighlightSmall", 0, -81, W)
-    Label(detail, T("Beschreibung"), "GameFontNormal", 0, -117, W)
+    local detailTitle = Label(detail, "", "GTFont_GameFontNormalLarge", 0, -50, W)
+    local detailDate = Label(detail, "", "GTFont_GameFontHighlightSmall", 0, -81, W)
+    Label(detail, T("Beschreibung"), "GTFont_GameFontNormal", 0, -117, W)
     Card(detail,0,-141,W,211)
 
     -- Scrollbarer Beschreibungstext, damit auch lange Gildentermine passen.
@@ -516,15 +516,15 @@ function UI:BuildCalendar(panel)
     local child = CreateFrame("Frame", nil, scroll)
     child:SetSize(W-80, 175)
     scroll:SetScrollChild(child)
-    local description = Label(child, "", "GameFontHighlight", 0, 0, W-86)
+    local description = Label(child, "", "GTFont_GameFontHighlight", 0, 0, W-86)
     description:SetJustifyV("TOP")
 
     -- Antworten (15.11.2026): Zusagen / Vielleicht / Absagen direkt hier statt im WoW-Kalender
     -- Buch: oben auf der rechten Seite (nicht ueber die Falz); sonst unter der Beschreibung
     -- eigener Stand links neben den Antwort-Knoepfen
     -- (fehlte bis 0.7.0 ausserhalb des Buchs -> Lua-Fehler beim Oeffnen eines Termins)
-    local answerLine = Label(detail, "", "GameFontHighlightSmall", 12, -369, W - 3 * 128 - 24)
-        or Label(detail, "", "GameFontHighlight", 0, -368, W - 3 * 128 - 8)
+    local answerLine = Label(detail, "", "GTFont_GameFontHighlightSmall", 12, -369, W - 3 * 128 - 24)
+        or Label(detail, "", "GTFont_GameFontHighlight", 0, -368, W - 3 * 128 - 8)
     local answerButtons = {}
     local function Answer(kind)
         local event = selectedEvent
@@ -767,9 +767,9 @@ end
 function UI:BuildGuild(panel)
     local W=ONE.UI.Layout.width
     local H=ONE.Geometry.tokens.contentHeight
-    local title=Label(panel,"","GameFontNormalLarge",0,-4,W)
-    local facts=Label(panel,"","GameFontHighlight",0,-30,W)
-    local motd=Label(panel,"","GameFontHighlightSmall",0,-50,W)
+    local title=Label(panel,"","GTFont_GameFontNormalLarge",0,-4,W)
+    local facts=Label(panel,"","GTFont_GameFontHighlight",0,-30,W)
+    local motd=Label(panel,"","GTFont_GameFontHighlightSmall",0,-50,W)
     if ONE.Fit then ONE.Fit:Line(motd) end
 
     local LW=446
@@ -793,7 +793,7 @@ function UI:BuildGuild(panel)
     local cardY,cardH=-72,H-72-40+lift
     -- Links: Jetzt online
     local left=Card(panel,0,cardY,LW,cardH)
-    local onlineTitle=CardHeader(left,"","GameFontNormal",LW)
+    local onlineTitle=CardHeader(left,"","GTFont_GameFontNormal",LW)
     local listOpts={x=10,y=-44,width=LW-20,height=cardH-54,rowHeight=24,
         columns={
             {key="name",title="NAME",width=NAMEW,indent=22},
@@ -855,11 +855,11 @@ function UI:BuildGuild(panel)
     -- gleicher Hoehe Gebiet und Navi; beide Listen scrollen gemeinsam
     local list2
     local list=ONE.Kit:List(left,listOpts)
-    local noneOnline=Label(left,"","GameFontHighlightSmall",22,-76,LW-44)
+    local noneOnline=Label(left,"","GTFont_GameFontHighlightSmall",22,-76,LW-44)
 
     -- Rechts: Was steht an (im Buch auf der Kalenderseite)
     local right=Card(panel,RX,cardY,RW,cardH)
-    CardHeader(right,T("IN DER GILDE LOS"),"GameFontNormal",RW)
+    CardHeader(right,T("IN DER GILDE LOS"),"GTFont_GameFontNormal",RW)
     local feedRows={}
     for i=1,7 do
         local b=CreateFrame("Button",nil,right)
@@ -869,7 +869,7 @@ function UI:BuildGuild(panel)
         b.icon:SetSize(24,24)
         b.icon:SetPoint("LEFT",b,"LEFT",0,0)
         if b.icon.SetTexCoord then b.icon:SetTexCoord(.07,.93,.07,.93) end
-        b.text=Label(b,"","GameFontHighlightSmall",30,-2,RW-32-30)
+        b.text=Label(b,"","GTFont_GameFontHighlightSmall",30,-2,RW-32-30)
         if b.text.SetMaxLines then b.text:SetMaxLines(2) end
         if b.SetHighlightTexture then pcall(b.SetHighlightTexture,b,"Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD") end
         b:SetScript("OnClick",function(self) if self.open then self.open() elseif self.link then ONE.UI:OpenLink(self.link) end end)
@@ -877,7 +877,7 @@ function UI:BuildGuild(panel)
         feedRows[i]=b
     end
     local quiet=Label(right,T("Gerade steht nichts an. Gildentermine, Gruppengesuche und fällige Lehrerbesuche erscheinen hier."),
-        "GameFontHighlightSmall",16,-50,RW-32)
+        "GTFont_GameFontHighlightSmall",16,-50,RW-32)
 
     -- Unten: schmale Knopfleiste und Haekchen fuer die Position
     local by=-(H-30)-lift
@@ -964,8 +964,8 @@ end
 -- per Klick auf die Spaltenkoepfe und Scrollleiste statt Blaettern.
 function UI:BuildGuildMembers(panel)
     local W=ONE.UI.Layout.width
-    local title=Label(panel,T("Gildenmitglieder"),"GameFontNormalLarge",0,-4,W)
-    local summary=Label(panel,"","GameFontHighlightSmall",0,-30,W)
+    local title=Label(panel,T("Gildenmitglieder"),"GTFont_GameFontNormalLarge",0,-4,W)
+    local summary=Label(panel,"","GTFont_GameFontHighlightSmall",0,-30,W)
     -- 0.6.8 Symbolleiste: Titel/Zahlen in der Kopfzeile, Seite rueckt hoch, Liste wird laenger
     local lift=0
     if ONE.UI.LiftPage and ONE.UI:LiftPage(panel,46) then lift=46 ONE.UI:RetireButtons(title,summary) end
@@ -973,7 +973,7 @@ function UI:BuildGuildMembers(panel)
     local okSearch,search=pcall(CreateFrame,"EditBox",nil,panel,"SearchBoxTemplate")
     if not okSearch or not search then
         search=CreateFrame("EditBox",nil,panel)
-        if search.SetFontObject and GameFontHighlight then search:SetFontObject(GameFontHighlight) end
+        if search.SetFontObject and GameFontHighlight then search:SetFontObject(GTFont_GameFontHighlight) end
     end
     search:SetSize(220,22)
     search:SetPoint("TOPLEFT",panel,"TOPLEFT",6,-54)
@@ -983,7 +983,7 @@ function UI:BuildGuildMembers(panel)
     if not okCheck or not check then check=CreateFrame("CheckButton",nil,panel) end
     check:SetSize(24,24)
     check:SetPoint("TOPLEFT",panel,"TOPLEFT",240,-53)
-    local checkLabel=Label(panel,T("Nur online"),"GameFontHighlight",268,-58,110)
+    local checkLabel=Label(panel,T("Nur online"),"GTFont_GameFontHighlight",268,-58,110)
     ONE.Widgets:Button(panel,"Blizzard-Gildenverwaltung",210,24,"TOPRIGHT",0,-53,function()
         if guild.Roster then guild.Roster:OpenNativeGuildUI() end
     end)
@@ -1076,8 +1076,8 @@ function UI:BuildReminderSettings(panel, W)
     local narrow = W < 420
     local d1 = narrow and -24 or 0
     local d2 = d1 + (narrow and -30 or 0)
-    Label(panel, T("Wähle bis zu acht Zeitpunkte (0 = Terminbeginn, maximal 1440 Minuten)."), "GameFontHighlightSmall", 4, -2, W - 8)
-    local feedback = Label(panel, "", "GameFontHighlightSmall", 4, narrow and (-124 + d2 - 8 * 30 - 26) or -298, W - 8)
+    Label(panel, T("Wähle bis zu acht Zeitpunkte (0 = Terminbeginn, maximal 1440 Minuten)."), "GTFont_GameFontHighlightSmall", 4, -2, W - 8)
+    local feedback = Label(panel, "", "GTFont_GameFontHighlightSmall", 4, narrow and (-124 + d2 - 8 * 30 - 26) or -298, W - 8)
     local refreshView
     local function AddValue(value)
         local success, err = guild.Reminders:AddThreshold(value)
@@ -1086,7 +1086,7 @@ function UI:BuildReminderSettings(panel, W)
         return success
     end
 
-    Label(panel, T("Schnellauswahl:"), "GameFontHighlight", 4, -30, 110)
+    Label(panel, T("Schnellauswahl:"), "GTFont_GameFontHighlight", 4, -30, 110)
     local quickCols = narrow and ONE.Geometry:Columns(W, {1, 1, 1, 1, 1}, 4, 0) or ONE.Geometry:Columns(W - 116, {1, 1, 1, 1, 1}, 6, 116)
     for i, minutes in ipairs({60, 30, 15, 5, 0}) do
         Button(panel, tostring(minutes) .. (narrow and "" or " Min."), quickCols[i].width, quickCols[i].x, -24 + d1 + (narrow and -22 or 0), function()
@@ -1094,7 +1094,7 @@ function UI:BuildReminderSettings(panel, W)
         end)
     end
 
-    Label(panel, T("Eigene Minuten:"), "GameFontHighlight", 4, -66 + d1, 110)
+    Label(panel, T("Eigene Minuten:"), "GTFont_GameFontHighlight", 4, -66 + d1, 110)
     local entry = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
     entry:SetSize(70, 26)
     entry:SetPoint("TOPLEFT", 122, -60 + d1)
@@ -1122,7 +1122,7 @@ function UI:BuildReminderSettings(panel, W)
         refreshView()
     end)
 
-    Label(panel, T("Aktive Erinnerungen (anklicken zum Entfernen):"), "GameFontHighlight", 4, -102 + d2, W - 8)
+    Label(panel, T("Aktive Erinnerungen (anklicken zum Entfernen):"), "GTFont_GameFontHighlight", 4, -102 + d2, W - 8)
     local rows = {}
     local thresholdCols = narrow and {{x = 0, width = W}, {x = 0, width = W}} or ONE.Geometry:Columns(W, {1, 1}, 10)
     for i = 1, 8 do
@@ -1137,7 +1137,7 @@ function UI:BuildReminderSettings(panel, W)
             end
         end)
     end
-    local summary = Label(panel, "", "GameFontHighlightSmall", 4, narrow and -124 + d2 - 8 * 30 - 4 or -276, W - 8)
+    local summary = Label(panel, "", "GTFont_GameFontHighlightSmall", 4, narrow and -124 + d2 - 8 * 30 - 4 or -276, W - 8)
     refreshView = function()
         local values = guild.Reminders:GetThresholds()
         for i, button in ipairs(rows) do

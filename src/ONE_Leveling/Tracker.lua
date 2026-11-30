@@ -25,20 +25,20 @@ Tr.PRESETS = {
     guildtrip = {maxNext = 3, bg = "dark"},
     -- wie die WoW-Questverfolgung: ohne Kasten, ohne Ueberschriften und Bloecke, Ziele eingerueckt
     wow = {maxNext = 3, bg = "none", noLabels = true, noBlocks = true, nextLines = {nxTitle = true, nxWho = true},
-        style = {now = {"GameFontNormal", 17, 10}, who = {"GameFontHighlightSmall", 14, 22}, where = {"GameFontHighlightSmall", 13, 22},
-            eta = {"GameFontHighlightSmall", 13, 22}, obj = {"GameFontHighlightSmall", 14, 22}, obj2 = {"GameFontHighlightSmall", 14, 22},
-            nxTitle = {"GameFontNormal", 16, 10}, nxWho = {"GameFontHighlightSmall", 13, 22}, nxGap = {"GameFontHighlightSmall", 6, 10},
-            gap = {"GameFontHighlightSmall", 10, 10}}},
+        style = {now = {"GTFont_GameFontNormal", 17, 10}, who = {"GTFont_GameFontHighlightSmall", 14, 22}, where = {"GTFont_GameFontHighlightSmall", 13, 22},
+            eta = {"GTFont_GameFontHighlightSmall", 13, 22}, obj = {"GTFont_GameFontHighlightSmall", 14, 22}, obj2 = {"GTFont_GameFontHighlightSmall", 14, 22},
+            nxTitle = {"GTFont_GameFontNormal", 16, 10}, nxWho = {"GTFont_GameFontHighlightSmall", 13, 22}, nxGap = {"GTFont_GameFontHighlightSmall", 6, 10},
+            gap = {"GTFont_GameFontHighlightSmall", 10, 10}}},
     -- dicht: kleinere Schrift, mehr naechste Schritte (nur der Name je Schritt)
     compact = {maxNext = 6, bg = "glassLight", nextLines = {nxTitle = true},
-        style = {now = {"GameFontNormal", 16, 14}, who = {"GameFontHighlightSmall", 13, 14}, where = {"GameFontHighlightSmall", 12, 14},
-            eta = {"GameFontHighlightSmall", 13, 14}, label = {"GameFontNormalSmall", 13, 10}, zone = {"GameFontNormalSmall", 13, 10},
-            zoneSub = {"GameFontHighlightSmall", 12, 10}, nxTitle = {"GameFontHighlightSmall", 14, 14}, nxGap = {"GameFontHighlightSmall", 1, 10},
-            obj = {"GameFontHighlightSmall", 13, 24}, obj2 = {"GameFontHighlightSmall", 14, 14}, gap = {"GameFontHighlightSmall", 4, 10}}},
+        style = {now = {"GTFont_GameFontNormal", 16, 14}, who = {"GTFont_GameFontHighlightSmall", 13, 14}, where = {"GTFont_GameFontHighlightSmall", 12, 14},
+            eta = {"GTFont_GameFontHighlightSmall", 13, 14}, label = {"GTFont_GameFontNormalSmall", 13, 10}, zone = {"GTFont_GameFontNormalSmall", 13, 10},
+            zoneSub = {"GTFont_GameFontHighlightSmall", 12, 10}, nxTitle = {"GTFont_GameFontHighlightSmall", 14, 14}, nxGap = {"GTFont_GameFontHighlightSmall", 1, 10},
+            obj = {"GTFont_GameFontHighlightSmall", 13, 24}, obj2 = {"GTFont_GameFontHighlightSmall", 14, 14}, gap = {"GTFont_GameFontHighlightSmall", 4, 10}}},
     -- nur der naechste Schritt und seine Ziele, kein Kasten
     minimal = {maxNext = 0, bg = "none", noLabels = true, noBlocks = true, noZone = true,
-        style = {now = {"GameFontNormal", 17, 6}, who = {"GameFontHighlightSmall", 14, 6}, where = {"GameFontHighlightSmall", 13, 6},
-            eta = {"GameFontHighlightSmall", 13, 6}, obj = {"GameFontHighlightSmall", 14, 14}, obj2 = {"GameFontHighlightSmall", 14, 6}}},
+        style = {now = {"GTFont_GameFontNormal", 17, 6}, who = {"GTFont_GameFontHighlightSmall", 14, 6}, where = {"GTFont_GameFontHighlightSmall", 13, 6},
+            eta = {"GTFont_GameFontHighlightSmall", 13, 6}, obj = {"GTFont_GameFontHighlightSmall", 14, 14}, obj2 = {"GTFont_GameFontHighlightSmall", 14, 6}}},
 }
 Tr.LOOK = {
     id = "tracker", title = "Quest-Führung: Aussehen", key = "trackerLook",
@@ -172,7 +172,7 @@ function Tr:Create()
         t:SetColorTexture(.36, .32, .25, 1)
         f.border[i] = t
     end
-    f.head = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    f.head = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormalSmall")
     f.head:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -7)
     f.head:SetText(T("QUEST-FÜHRUNG"))
     -- Zahnrad: Einstellungen
@@ -193,7 +193,7 @@ function Tr:Create()
     f.gear = gear
     f.arrow = ONE.Widgets:NaviArrow(f, 18, "TOPRIGHT", -28, -3, function() if Tr.step then G:Navi(Tr.step) end end,
         function() return T("Navi zum nächsten Schritt"), Tr.step and G:StepText(Tr.step, true) or "" end)
-    f.dist = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.dist = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
     f.dist:SetPoint("RIGHT", f.arrow, "LEFT", -4, 0)
     -- Zahnrad nur beim Drueberfahren; Rechtsklick -> Menue (Quest-Seite, Einstellungen, Aussehen) – 22.11.2026
     if ONE.WindowLook and ONE.WindowLook.Attach then
@@ -278,7 +278,7 @@ end
 function Tr:Line(i)
     local fs = self.lines[i]
     if not fs then
-        fs = self.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        fs = self.frame:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
         fs:SetJustifyH("LEFT")
         -- einzeilig, notfalls etwas enger; voller Text im Tooltip der Zeile (Tr:Hit)
         if ONE.Fit then ONE.Fit:Line(fs, false) end
@@ -312,7 +312,7 @@ function Tr:Stroke(fs, on)
     if not s then
         s = {}
         for k in ipairs(Tr.STROKE) do
-            local c = self.frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+            local c = self.frame:CreateFontString(nil, "ARTWORK", "GTFont_GameFontHighlightSmall")
             if c.SetDrawLayer then c:SetDrawLayer("ARTWORK", 7) end
             if c.SetShadowOffset then c:SetShadowOffset(0, 0) end
             if c.SetMaxLines then c:SetMaxLines(1) end
@@ -470,6 +470,27 @@ function Tr:Rows(plan, budget)
         if sub then rows[#rows + 1] = {text = sub, kind = "zoneSub"} end
         rows[#rows + 1] = {kind = "nxGap"}
     end
+    -- Dungeon-Fokus (Nutzer 30.11.2026): Zeile oben, Klick beendet ihn; Pause (Rest erst ab Stufe X); Vorschlag nach
+    -- dem Annehmen einer Vorquest (Klick: Fokus an, Rechtsklick: nicht mehr fragen)
+    Tr.focusHigh = plan.focus and plan.focus.high or nil
+    if plan.focus then
+        rows[#rows + 1] = {text = Tr.Code("hint") .. T("Dungeon-Fokus: %s", plan.focus.name or "?") .. "|r  |cffaaaaaa" .. T("(Klick: beenden)") .. "|r",
+            kind = "who", block = "ask", click = function() G:EndFocus() end,
+            tip = T("Die Führung zeigt nur die Vorquests und Dungeon-Quests dieses Dungeons, alles andere wartet. Rot markiert: Quest liegt deutlich über deiner Stufe. Der Fokus endet von selbst, wenn alle Vorquests abgegeben und die Dungeon-Quests im Questlog sind. Klicken: jetzt beenden.")}
+        rows[#rows + 1] = {kind = "nxGap"}
+    elseif plan.focusPause then
+        local fp = plan.focusPause
+        rows[#rows + 1] = {text = Tr.Code("hint") .. T("Dungeon-Fokus %s: weiter ab Stufe %d", fp.name or "?", fp.level or 0) .. "|r",
+            kind = "who", block = "ask", click = function() G:EndFocus() end,
+            tip = T("Die übrigen Schritte gehen erst ab dieser Stufe – bis dahin führt dich die normale Quest-Führung. Klicken: Fokus beenden.")}
+        rows[#rows + 1] = {kind = "nxGap"}
+    elseif plan.focusOffer then
+        local fo = plan.focusOffer
+        rows[#rows + 1] = {text = Tr.Code("hint") .. T("Vorquest für %s – nur darauf konzentrieren?", fo.name or "?") .. "|r",
+            kind = "who", block = "ask", click = function() G:SetFocus(fo.key) end, menu = function() G:DismissFocusOffer() end,
+            tip = T("Klicken: Die Führung zeigt nur noch die Vorquests und Dungeon-Quests dieses Dungeons, mit dem kürzesten Weg. Rechtsklick: nicht mehr fragen.")}
+        rows[#rows + 1] = {kind = "nxGap"}
+    end
     -- Frage zur sehr empfohlenen Reihe (Schlafsack): jetzt mit Vorrang oder weiter schnell leveln?
     local rq = G.RecQuestion and G:RecQuestion(plan)
     if rq then
@@ -507,7 +528,8 @@ function Tr:Rows(plan, budget)
             local tip = Tr.StepTip(plan, 1)
             for _, a in ipairs(s1.actions) do
                 local nav = {step = s1, qid = a.id}
-                rows[#rows + 1] = {text = Tr.Code("title") .. G.Title(a.id) .. "|r", kind = "obj2", nav = nav, block = "now", tip = tip}
+                local high = Tr.focusHigh and Tr.focusHigh[a.id] and (" |cffff4040" .. T("(zu hoch)") .. "|r") or ""
+                rows[#rows + 1] = {text = Tr.Code("title") .. G.Title(a.id) .. "|r" .. high, kind = "obj2", nav = nav, block = "now", tip = tip}
                 for _, o in ipairs(Tr.Objectives(a.id)) do
                     rows[#rows + 1] = {text = (o.done and "|cff808080" or "") .. o.text .. (o.done and "|r" or ""), kind = "obj",
                         nav = nav, block = "now", tip = tip}
@@ -693,7 +715,8 @@ function Tr:Rows(plan, budget)
     end
     -- SPAETER (Stuetzpunkt-Fuehrung 26.11.2026): Quests im Log, die mit Absicht warten – zu hoch oder Ziel in einem
     -- anderen Gebiet. Eine Zeile, Gruende im Mouseover (kein Abbrechen-Vorschlag: sie kommen von selbst dran)
-    local wait = (preset.maxNext ~= 0) and plan.waiting or {}
+    -- (Dungeon-Fokus: alles andere bleibt ausgeblendet – auch die wartenden Quests)
+    local wait = (preset.maxNext ~= 0 and not plan.focus) and plan.waiting or {}
     if #wait > 0 then
         if #offRows == 0 then offRows[1] = {kind = "gap"} end
         local lines = {T("Angenommen, kommt später dran:")}
@@ -823,7 +846,10 @@ function Tr.NowTitle(step)
     local icon, names = nil, {}
     for _, a in ipairs(step.actions or {}) do
         icon = icon or G.ICON[a.kind] or G.ICON.obj
-        names[#names + 1] = G.LevelTitle(a.id)
+        local name = G.LevelTitle(a.id)
+        -- Dungeon-Fokus: zu hohe Vorquest deutlich markiert (bleibt trotzdem drin)
+        if Tr.focusHigh and Tr.focusHigh[a.id] then name = name .. " |cffff4040" .. T("(zu hoch)") .. "|r" end
+        names[#names + 1] = name
     end
     return (icon and (icon .. " ") or "") .. table.concat(names, "  ·  ")
 end
@@ -1144,24 +1170,24 @@ end
 -- weiss/hellgrau. Lesbar auf hellem Boden ohne Rahmen durch den schwarzen Rand (Tr:Stroke), nicht durch
 -- Sonderfarben (Nutzer 19.11.2026: keine Farbe passt zum Spiel)
 Tr.STYLE = {
-    now = {"GameFontNormalLarge", 1, .82, 0, 21, 14},
-    who = {"GameFontHighlight", 1, 1, 1, 16, 14},
-    where = {"GameFontHighlightSmall", .85, .85, .85, 14, 14},
-    eta = {"GameFontHighlightSmall", .85, .85, .85, 15, 14},
-    zone = {"GameFontNormalSmall", 1, .82, 0, 14, 10},
-    zoneSub = {"GameFontHighlightSmall", .8, .8, .8, 13, 10},
-    nxTitle = {"GameFontHighlight", 1, .82, 0, 16, 14},
-    nxWho = {"GameFontHighlightSmall", .9, .9, .9, 13, 14},
-    nxWhere = {"GameFontHighlightSmall", .75, .75, .75, 14, 14},
-    nxGap = {"GameFontHighlightSmall", 0, 0, 0, 4, 10},
-    obj = {"GameFontHighlightSmall", .9, .9, .9, 14, 28},
-    obj2 = {"GameFontHighlight", 1, 1, 1, 16, 14},
-    next = {"GameFontHighlightSmall", .9, .9, .9, 15, 10},
-    label = {"GameFontNormalSmall", 1, .82, 0, 15, 10},
-    log = {"GameFontHighlightSmall", .9, .9, .9, 15, 10},
-    dim = {"GameFontHighlightSmall", .6, .6, .6, 15, 10},
-    foot = {"GameFontDisableSmall", .6, .6, .6, 14, 10},
-    gap = {"GameFontHighlightSmall", 0, 0, 0, 6, 10},
+    now = {"GTFont_GameFontNormalLarge", 1, .82, 0, 21, 14},
+    who = {"GTFont_GameFontHighlight", 1, 1, 1, 16, 14},
+    where = {"GTFont_GameFontHighlightSmall", .85, .85, .85, 14, 14},
+    eta = {"GTFont_GameFontHighlightSmall", .85, .85, .85, 15, 14},
+    zone = {"GTFont_GameFontNormalSmall", 1, .82, 0, 14, 10},
+    zoneSub = {"GTFont_GameFontHighlightSmall", .8, .8, .8, 13, 10},
+    nxTitle = {"GTFont_GameFontHighlight", 1, .82, 0, 16, 14},
+    nxWho = {"GTFont_GameFontHighlightSmall", .9, .9, .9, 13, 14},
+    nxWhere = {"GTFont_GameFontHighlightSmall", .75, .75, .75, 14, 14},
+    nxGap = {"GTFont_GameFontHighlightSmall", 0, 0, 0, 4, 10},
+    obj = {"GTFont_GameFontHighlightSmall", .9, .9, .9, 14, 28},
+    obj2 = {"GTFont_GameFontHighlight", 1, 1, 1, 16, 14},
+    next = {"GTFont_GameFontHighlightSmall", .9, .9, .9, 15, 10},
+    label = {"GTFont_GameFontNormalSmall", 1, .82, 0, 15, 10},
+    log = {"GTFont_GameFontHighlightSmall", .9, .9, .9, 15, 10},
+    dim = {"GTFont_GameFontHighlightSmall", .6, .6, .6, 15, 10},
+    foot = {"GTFont_GameFontDisableSmall", .6, .6, .6, 14, 10},
+    gap = {"GTFont_GameFontHighlightSmall", 0, 0, 0, 6, 10},
 }
 
 -- Farbe je Zeilenart (Rollen in Tr.LOOK, frei waehlbar ueber das Zahnrad)
@@ -1181,7 +1207,7 @@ function Tr:Right(i)
     self.rights = self.rights or {}
     local fs = self.rights[i]
     if not fs then
-        fs = self.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        fs = self.frame:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
         fs:SetJustifyH("RIGHT")
         if fs.SetShadowOffset then fs:SetShadowOffset(1, -1) fs:SetShadowColor(0, 0, 0, 1) end
         self.rights[i] = fs

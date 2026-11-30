@@ -13,7 +13,7 @@ local TAIL_TEX = "Interface\\AddOns\\ONE_Chat\\Textures\\BubbleTail"
 local TAIL_RING_TEX = "Interface\\AddOns\\ONE_Chat\\Textures\\BubbleTailRing"
 local BUBBLE_R = 10
 local R = {bubbles = {}, icons = {},
-    BUBBLE_MAX = 6, BUBBLE_W = 300, COLUMN_W = 400, RISE_H = 420, BUBBLE_GAP = 28, REPLAY = 10, STATIC_MAX = 10, SCROLL_MAX = 100, SCROLL_STEP = 3, INPUT_CLOSE = 3, ANIM = .25,
+    BUBBLE_MAX = 6, BUBBLE_W = 300, COLUMN_W = 400, RISE_H = 420, BUBBLE_GAP = 28, REPLAY = 10, STATIC_MAX = 10, SCROLL_MAX = 100, SCROLL_STEP = 3, STICKY_MAX = 4, INPUT_CLOSE = 3, ANIM = .25,
     ICON = 28, GAP = 12, WIDTH = 38, QUICK_W = 380, QUICK_H = 54, SNAP = 60, EDGE = 2}
 chat.Rail = R
 local function M() return chat.Messenger end
@@ -245,7 +245,7 @@ local function IconPath(list)
     end
 end
 local function Text(parent, font)
-    local fs = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
+    local fs = parent:CreateFontString(nil, "OVERLAY", font or "GTFont_GameFontHighlight")
     fs:SetJustifyH("LEFT")
     return fs
 end
@@ -331,7 +331,7 @@ function R:NewIcon()
     b.av = b:CreateTexture(nil, "ARTWORK")
     b.av:SetAllPoints(b)
     b.av:SetTexture(ONE.Glass and ONE.Glass.tex.circle or "Interface\\Buttons\\WHITE8X8")
-    b.letter = Text(b, "GameFontNormal")
+    b.letter = Text(b, "GTFont_GameFontNormal")
     b.letter:SetPoint("CENTER", b, "CENTER", 0, 0)
     b.letter:SetJustifyH("CENTER")
     b.glass = m.GlassAvatar(b, b.av, 2)
@@ -355,10 +355,10 @@ function R:NewIcon()
     b.online:SetVertexColor(.30, .90, .35)
     b.online:Hide()
     -- kleine Zahl unten rechts (Freunde online)
-    b.sub = Text(b, "GameFontHighlightSmall")
+    b.sub = Text(b, "GTFont_GameFontHighlightSmall")
     b.sub:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 4, -3)
     b.sub:Hide()
-    b.count = Text(b, "GameFontHighlightSmall")
+    b.count = Text(b, "GTFont_GameFontHighlightSmall")
     b.count:SetPoint("CENTER", b.badge, "CENTER", 0, 0)
     b.count:SetJustifyH("CENTER")
     if ONE.Fit then ONE.Fit:Line(b.count, false) end
@@ -540,8 +540,11 @@ function R:Update()
                 b.sel:SetShown(isActive)
                 local unread = c.unread or 0
                 if unread > 0 then
-                    if c.muted then b.badge:SetVertexColor(.38, .38, .4) else b.badge:SetVertexColor(gl[1] * .8, gl[2] * .8, gl[3] * .8) end
-                    local dark = not c.muted and p.onGlow and p.onGlow[1] < .5
+                    -- Fluestern: rote Zahl (Nutzer 30.11.2026: auffaelliger), sonst Leuchtfarbe
+                    if c.muted then b.badge:SetVertexColor(.38, .38, .4)
+                    elseif c.whisper then b.badge:SetVertexColor(.85, .15, .15)
+                    else b.badge:SetVertexColor(gl[1] * .8, gl[2] * .8, gl[3] * .8) end
+                    local dark = not c.muted and not c.whisper and p.onGlow and p.onGlow[1] < .5
                     b.count:SetText((dark and "|cff111111" or "|cffffffff") .. tostring(math.min(unread, 99)) .. "|r")
                     b.badge:SetWidth(unread > 9 and 22 or 16)
                     b.badge:Show() b.count:Show()
@@ -748,7 +751,7 @@ function R:BuildBubbleHost()
     dt:SetSize(20, 20)
     dt:SetPoint("CENTER", down, "CENTER", 0, -1)
     dt:SetTexture("Interface\\Buttons\\UI-ScrollBar-ScrollDownButton-Up")
-    down.count = Text(down, "GameFontHighlightSmall")
+    down.count = Text(down, "GTFont_GameFontHighlightSmall")
     down.count:SetPoint("LEFT", down, "RIGHT", 4, 0)
     down:SetScript("OnClick", function() R:ToNewest() end)
     down:SetScript("OnEnter", function(btn)
@@ -790,13 +793,20 @@ function R:NewBubble()
         if rg.SetSnapToPixelGrid then pcall(rg.SetSnapToPixelGrid, rg, false) end
         if rg.SetTexelSnappingBias then pcall(rg.SetTexelSnappingBias, rg, 0) end
     end
-    b.name = Text(b, "GameFontNormalSmall")
+    b.name = Text(b, "GTFont_GameFontNormalSmall")
     b.name:SetPoint("TOPLEFT", b, "TOPLEFT", 12, -8)
     if ONE.Fit then ONE.Fit:Line(b.name, false) end
-    b.text = Text(b, "GameFontHighlight")
+    b.text = Text(b, "GTFont_GameFontHighlight")
     b.text:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -3)
     -- Uhrzeit unten rechts wie im Fenster (Spieltest 23.11.2026: "keine Zeiten in den Blasen")
-    b.time = Text(b, "GameFontDisableSmall")
+    -- Brief-Symbol oben rechts bei empfangenem Fluestern
+    b.letter = b:CreateTexture(nil, "OVERLAY")
+    b.letter:SetSize(16, 16)
+    b.letter:SetPoint("TOPRIGHT", b, "TOPRIGHT", -8, -6)
+    b.letter:SetTexture("Interface\\Icons\\INV_Letter_15")
+    if b.letter.SetTexCoord then b.letter:SetTexCoord(.08, .92, .08, .92) end
+    b.letter:Hide()
+    b.time = Text(b, "GTFont_GameFontDisableSmall")
     b.time:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -10, 5)
     b.time:SetJustifyH("RIGHT")
     if ONE.Fit then ONE.Fit:Line(b.time, false) end
@@ -809,7 +819,11 @@ function R:NewBubble()
     -- (Nutzer 23.11.2026: "einfach nur über einen geposteten Link fürs Gear drüberhovern"). Echte Link-Ereignisse
     -- kommen in Forever bei eigenen Rahmen nicht zuverlaessig an (Spieltest 22.11.) -> ganze Blase zaehlt,
     -- bei mehreren Links blaettert das Mausrad.
-    b:SetScript("OnEnter", function(btn) R:BubbleTip(btn) end)
+    b:SetScript("OnEnter", function(btn)
+        -- Maus auf einer stehenden Fluester-Blase: gesehen (gelesen), sie steigt danach auf
+        if btn.sticky and btn.view then Chat:MarkRead(btn.view) R.Release(btn) R:Update() end
+        R:BubbleTip(btn)
+    end)
     b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     if b.EnableMouseWheel then b:EnableMouseWheel(true) end
     b:SetScript("OnMouseWheel", function(btn, delta)
@@ -874,7 +888,7 @@ function R.BubbleHead(entry, view)
         local c = k and type(k.color) == "table" and k.color or {1, 1, .45}
         return k and T(k.label) or T("System"), c[1] or 1, c[2] or 1, c[3] or .45
     end
-    if entry.kind == "whisper" and not out then name = T("%s flüstert", who)
+    if entry.kind == "whisper" and not out then name, r, g, b = T("%s flüstert", who), 1, .5, 1
     elseif entry.kind == "whisper" then name = T("Du an %s", Chat.Short(m.ViewTitle(view)))
     elseif view ~= R.ActiveView() or view == "all" then
         local k = Chat.kindByKey and Chat.kindByKey[entry.kind]
@@ -918,6 +932,9 @@ function R:AddBubble(entry, view, static)
     self:PaintBubble(b, entry)
     b.rise = 0
     b.static = static and true or false
+    -- Fluestern (Nutzer 30.11.2026: "bekomme sie manchmal gar nicht richtig mit"): bleibt unten stehen, bis es
+    -- gelesen ist (Maus drueber, Klick, Gespraech offen) – dann steigt es wie die anderen auf
+    b.sticky = not static and entry.kind == "whisper" and not entry.inform and not entry.auto or false
     b:SetAlpha(1)
     b:Show()
     table.insert(self.bubbles, b)
@@ -930,10 +947,10 @@ function R:AddBubble(entry, view, static)
         end
     else
         -- aeltere weiter nach oben schieben, damit die neue unten Platz hat
-        local need = (b:GetHeight() or 40) + 6
+        local need = b.sticky and 0 or (b:GetHeight() or 40) + 6
         for i = #self.bubbles - 1, 1, -1 do
             local o = self.bubbles[i]
-            if not o.static then
+            if not o.static and not o.sticky then
                 if (o.rise or 0) < need then o.rise = need end
                 need = o.rise + (o:GetHeight() or 40) + 6
             end
@@ -941,7 +958,12 @@ function R:AddBubble(entry, view, static)
         local n = 0
         for i = #self.bubbles, 1, -1 do
             local o = self.bubbles[i]
-            if not o.static then n = n + 1 if n > self.BUBBLE_MAX then self:DropBubble(o) end end
+            if not o.static and not o.sticky then n = n + 1 if n > self.BUBBLE_MAX then self:DropBubble(o) end end
+        end
+        local st = 0
+        for i = #self.bubbles, 1, -1 do
+            local o = self.bubbles[i]
+            if o.sticky then st = st + 1 if st > self.STICKY_MAX then self:DropBubble(o) end end
         end
     end
     self:LayoutBubbles()
@@ -953,6 +975,14 @@ function R:PaintBubble(b, entry)
     local p = m:Palette()
     local out = b.out
     local cr, cg, cb, ca, er, eg, eb, ea = m.BubbleColor(p, out, entry.failed, entry.kind)
+    -- empfangenes Fluestern: kraeftiger rosa Rand und leicht rosa Flaeche (Nutzer 30.11.2026: auffaelliger)
+    local whisperIn = entry.kind == "whisper" and not out and not entry.auto
+    if whisperIn then
+        er, eg, eb, ea = 1, .45, 1, 1
+        cr, cg, cb = cr * .6 + .4 * .55, cg * .6 + .4 * .2, cb * .6 + .4 * .55
+        ca = math.max(ca or .8, .85)
+    end
+    if b.letter then b.letter:SetShown(whisperIn) end
     -- Zipfel aussen oben: empfangene links (Ecke 1), eigene rechts (Ecke 3)
     local ci = out and 3 or 1
     b.alphaFill = ca
@@ -985,6 +1015,13 @@ function R:PaintBubble(b, entry)
     b.sheen:SetPoint("TOPRIGHT", b, "TOPRIGHT", -(BUBBLE_R - 2), -1)
     b.sheen:SetHeight(math.max(6, math.floor((b:GetHeight() or 40) * .45)))
     b.sheen:SetVertexColor(1, 1, 1, out and .06 or .04)
+end
+-- stehende Fluester-Blase loslassen: steigt ab ihrer Stelle wie die anderen auf
+function R.Release(b)
+    if not b.sticky then return end
+    b.sticky = false
+    b.rise = 0
+    R:LayoutBubbles()
 end
 function R:DropBubble(b)
     for i, x in ipairs(self.bubbles) do if x == b then table.remove(self.bubbles, i) break end end
@@ -1040,7 +1077,17 @@ function R:LayoutBubbles()
     end
     for i = #self.bubbles, 1, -1 do
         local b = self.bubbles[i]
-        if not b.static then
+        if b.sticky then
+            b:ClearAllPoints()
+            if b.out then b:SetPoint(pr, self.host, pr, 0, sign * y)
+            else b:SetPoint(pl, self.host, pl, 0, sign * y) end
+            b:SetAlpha(1)
+            y = y + (b:GetHeight() or 40) + 6
+        end
+    end
+    for i = #self.bubbles, 1, -1 do
+        local b = self.bubbles[i]
+        if not b.static and not b.sticky then
             b:ClearAllPoints()
             -- ohne Runden: fliessend statt in Pixel-Spruengen (Spieltest 23.11.2026: "sehr ruckelig")
             if b.out then b:SetPoint(pr, self.host, pr, 0, sign * (y + (b.rise or 0)))
@@ -1117,7 +1164,7 @@ function R:BuildQuick()
     local to = CreateFrame("Button", nil, q)
     to:SetPoint("TOPLEFT", q, "TOPLEFT", 8, -3)
     to:SetSize(self.QUICK_W - 16, 14)
-    to.text = Text(to, "GameFontNormalSmall")
+    to.text = Text(to, "GTFont_GameFontNormalSmall")
     to.text:SetAllPoints(to)
     if ONE.Fit then ONE.Fit:Line(to.text, false) end
     to:SetScript("OnClick", function(btn) R:TargetMenu(btn) end)
@@ -1447,12 +1494,13 @@ function R:Tick(elapsed)
     if #self.bubbles > 0 then
         -- Maus auf einer Blase: alle halten an
         local hold = false
-        for _, b in ipairs(self.bubbles) do if not b.static and Over(b) then hold = true end end
+        for _, b in ipairs(self.bubbles) do if not b.static and not b.sticky and Over(b) then hold = true end end
         if not hold then
             local step = R.RiseSpeed() * math.min(elapsed, .1)
             for i = #self.bubbles, 1, -1 do
                 local b = self.bubbles[i]
-                if b and not b.static then
+                if b and b.sticky and (Chat.unread[b.view] or 0) == 0 then R.Release(b) end
+                if b and not b.static and not b.sticky then
                     b.rise = (b.rise or 0) + step
                     if R.RiseAlpha(b.rise, b:GetHeight()) <= 0 then self:DropBubble(b) end
                 end

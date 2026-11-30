@@ -74,7 +74,7 @@ function C:BuildMap()
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(f)
     bg:SetColorTexture(0, 0, 0, .55)
-    local text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local text = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
     text:SetPoint("CENTER", f, "CENTER", 0, 0)
     f.text = text
     local acc = 0
@@ -106,7 +106,7 @@ function C:BuildMinimap()
     f:SetSize(70, 14)
     f:SetPoint("BOTTOM", mm, "BOTTOM", 0, 8)
     if f.SetFrameLevel and mm.GetFrameLevel then f:SetFrameLevel((mm:GetFrameLevel() or 1) + 5) end
-    local text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local text = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
     text:SetPoint("CENTER", f, "CENTER", 0, 0)
     if text.SetShadowOffset then text:SetShadowOffset(1, -1) end
     f.text = text

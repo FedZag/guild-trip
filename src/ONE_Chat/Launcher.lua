@@ -34,7 +34,7 @@ function Launcher:Build()
     badgeBg:SetSize(16, 16)
     badgeBg:SetPoint("TOPRIGHT", b, "TOPRIGHT", 5, 4)
     badgeBg:SetTexture("Interface\\Common\\Indicator-Red")
-    local badge = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local badge = b:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
     badge:SetPoint("CENTER", badgeBg, "CENTER", 0, 0)
     b.badgeBg, b.badge = badgeBg, badge
 

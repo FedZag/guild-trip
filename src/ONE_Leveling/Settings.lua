@@ -76,12 +76,12 @@ local function BuildScale(row, w)
     local bx, by = 210, -2
     if (w or 500) < 380 then bx, by = 0, -24 end
     local function Step(d) S:Set("trackerScale", (G:DB().trackerScale or Tr.SCALE) + d) end
-    local label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local label = row:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlight")
     label:SetPoint("TOPLEFT", row, "TOPLEFT", 4, -6)
     label:SetText(T("Schriftgröße im Kasten"))
     if ONE.Themes then ONE.Themes:RegisterText(label, "text") end
     row.smaller = ONE.Widgets:Button(row, "A −", 44, 22, "TOPLEFT", bx, by, function() Step(-.05) end)
-    local value = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local value = row:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlight")
     value:SetPoint("TOPLEFT", row, "TOPLEFT", bx + 50, by - 4)
     value:SetWidth(48)
     value:SetJustifyH("CENTER")

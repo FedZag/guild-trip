@@ -161,12 +161,12 @@ function BugReport:CreateFrame()
 
     local title = rawget(frame, "TitleText")
     if type(title) ~= "table" then
-        title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        title = frame:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormal")
         title:SetPoint("TOP", 0, -6)
     end
     title:SetText(T("Guild Trip – Fehler melden"))
 
-    local hint = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local hint = frame:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
     hint:SetPoint("TOPLEFT", 14, -32)
     hint:SetPoint("TOPRIGHT", -14, -32)
     hint:SetJustifyH("LEFT")
@@ -180,7 +180,7 @@ function BugReport:CreateFrame()
     local edit = CreateFrame("EditBox", nil, scroll)
     edit:SetMultiLine(true)
     edit:SetAutoFocus(false)
-    edit:SetFontObject(ChatFontNormal or GameFontHighlightSmall)
+    edit:SetFontObject(GTFont_ChatFontNormal or GTFont_GameFontHighlightSmall)
     edit:SetWidth(500)
     edit:SetScript("OnEscapePressed", function() frame:Hide() end)
     -- Der Bericht bleibt unveraendert; Tippen setzt ihn zurueck, damit nichts verloren geht.

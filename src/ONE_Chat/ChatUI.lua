@@ -180,7 +180,7 @@ function UI:BuildFrame(look)
     background:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, 4)
     background:SetColorTexture(.04, .05, .07, .92)
     -- Glas: Titel in der Ueberschrift-Farbe des Chats (eigene Farben moeglich), nicht ueber das Thema
-    local title = Text(f, "GameFontNormal", "accent", glass)
+    local title = Text(f, "GTFont_GameFontNormal", "accent", glass)
     title:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -10)
     title:SetText(T("Guild Trip Chat"))
     self.title = title
@@ -280,7 +280,7 @@ function UI:BuildFrame(look)
     head:SetPoint("TOPLEFT", list, "TOPRIGHT", modern and 10 or 10, modern and -2 or 0)
     head:SetPoint("TOPRIGHT", tabBar, "BOTTOMRIGHT", 0, -6 - (modern and 2 or 0))
     head:SetHeight(modern and 40 or HEAD_H)
-    self.headText = Text(head, modern and "GameFontNormalLarge" or "GameFontNormal", "accent")
+    self.headText = Text(head, modern and "GTFont_GameFontNormalLarge" or "GTFont_GameFontNormal", "accent")
     self.headText:SetPoint("LEFT", head, "LEFT", 4, 0)
     -- Fluestern: Gespraech schliessen (frueher "×" in der breiten Liste)
     -- Symbol statt "×" (die Spielschrift kennt "×" nicht, Spielbild 19.11.2026)
@@ -314,7 +314,7 @@ function UI:BuildFrame(look)
         self.headShield:SetSize(18, 18)
         self.headShield:SetPoint("LEFT", head, "LEFT", 6, 0)
         self.headShield:SetTexture(TEX .. "Shield")
-        self.headContext = Text(head, "GameFontHighlightSmall", "soft")
+        self.headContext = Text(head, "GTFont_GameFontHighlightSmall", "soft")
         self.headContext:SetPoint("LEFT", self.headText, "RIGHT", 10, -1)
         self.headInvite = ONE.Widgets:Button(head, T("Einladen"), 78, 22, "RIGHT", -70, 0, function()
             UI:RunPlayerAction("invite")
@@ -333,7 +333,7 @@ function UI:BuildFrame(look)
     log:SetFading(false)
     log:SetMaxLines(Chat.maxLines)
     log:SetJustifyH("LEFT")
-    if log.SetFontObject then log:SetFontObject(ChatFontNormal or GameFontHighlight) end
+    if log.SetFontObject then log:SetFontObject(GTFont_ChatFontNormal or GTFont_GameFontHighlight) end
     log:SetHyperlinksEnabled(true)
     log:EnableMouseWheel(true)
     log:SetScript("OnMouseWheel", function(self, delta)
@@ -402,7 +402,7 @@ function UI:BuildFrame(look)
         if type(t) == "table" and t.Hide then t:Hide() end
     end
     if box.SetTextInsets then box:SetTextInsets(8, 8, 0, 0) end
-    local placeholder = Text(f, "GameFontHighlightSmall", "soft")
+    local placeholder = Text(f, "GTFont_GameFontHighlightSmall", "soft")
     placeholder:SetPoint("LEFT", box, "LEFT", 10, 0)
     placeholder:SetText(T("Nachricht schreiben …"))
     self.placeholderDefault = true
@@ -666,7 +666,7 @@ local function Decorate(b)
     b.pill:SetTexture(TEX .. "Pill")
     b.pill:SetSize(18, 12)
     b.pill:Hide()
-    b.badge = Text(b, "GameFontNormalSmall", "accent", true)
+    b.badge = Text(b, "GTFont_GameFontNormalSmall", "accent", true)
     b.badge:SetPoint("CENTER", b.pill, "CENTER", 0, 0)
     b.badge:SetJustifyH("CENTER")
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -720,7 +720,7 @@ local function NewTab(bar)
     b.sq = b:CreateTexture(nil, "ARTWORK")
     b.sq:SetSize(9, 9)
     b.sq:SetPoint("LEFT", b, "LEFT", 7, 0)
-    b.text = Text(b, "GameFontHighlightSmall", "text", true)
+    b.text = Text(b, "GTFont_GameFontHighlightSmall", "text", true)
     b.text:SetPoint("LEFT", b.sq, "RIGHT", 6, 0)
     if ONE.Fit then ONE.Fit:Line(b.text, b) end
     b.pill:SetPoint("TOPRIGHT", b, "TOPRIGHT", 2, 3)
@@ -733,7 +733,7 @@ local function NewSmall(parent, label)
     b.hl = b:CreateTexture(nil, "HIGHLIGHT")
     b.hl:SetAllPoints(b)
     b.hl:SetColorTexture(1, 1, 1, .08)
-    b.text = Text(b, "GameFontNormal", "accent", true)
+    b.text = Text(b, "GTFont_GameFontNormal", "accent", true)
     b.text:SetPoint("CENTER", b, "CENTER", 0, 0)
     b.text:SetJustifyH("CENTER")
     b.text:SetText("|cffffd100" .. label .. "|r")
@@ -866,7 +866,7 @@ local function NewRow(list)
     b.icon:SetSize(ICON - 4, ICON - 2)
     b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
     b.icon:SetTexture(TEX .. "Shield")
-    b.letter = Text(b, "GameFontNormal", "text", true)
+    b.letter = Text(b, "GTFont_GameFontNormal", "text", true)
     b.letter:SetPoint("CENTER", b, "CENTER", 0, 1)
     b.letter:SetJustifyH("CENTER")
     b.online = b:CreateTexture(nil, "OVERLAY")
@@ -1284,7 +1284,7 @@ function UI:Render()
     local buf = Chat:Buffer(view)
     for _, entry in ipairs(buf) do self:AddLine(entry, showKind) end
     if not self.empty then
-        self.empty = Text(self.frame, "GameFontHighlight", "soft")
+        self.empty = Text(self.frame, "GTFont_GameFontHighlight", "soft")
         self.empty:SetPoint("CENTER", log, "CENTER", 0, 0)
         self.empty:SetJustifyH("CENTER")
     end
@@ -1464,6 +1464,52 @@ function UI:Toggle()
 end
 
 -- Neue Nachricht: sichtbare Ansicht ergaenzen, Liste/Zaehler auffrischen, Hinweise
+-- ===== Fluestern in der Bildschirmmitte (Nutzer 30.11.2026: "flüsternachrichten … bekomme sie manchmal gar nicht
+-- richtig mit") – gilt fuer alle Chat-Stile. Eigener Rahmen (kein Blizzard-Fenster anfassen), oben in der Mitte,
+-- verblasst nach ein paar Sekunden. Nicht, wenn das Gespraech gerade offen ist. Einstellung "whisperNotice".
+UI.NOTICE_TIME = 5
+function UI.WhisperSeen(view)
+    if Chat.visible and Chat.current == view then return true end
+    local R = chat.Rail
+    if R and R.Active and R.Active() and (R.openView == view or R.previewView == view) then return true end
+    return false
+end
+function UI:WhisperNotice(entry, views)
+    if not (type(entry) == "table" and entry.kind == "whisper") or entry.inform or entry.auto then return false end
+    if Chat:Settings().whisperNotice == false then return false end
+    local view = Chat.WhisperView(entry.author or "")
+    if UI.WhisperSeen(view) then return false end
+    local f = self.notice
+    if not f then
+        f = CreateFrame("Frame", nil, UIParent)
+        f:SetSize(600, 50)
+        f:SetPoint("TOP", UIParent, "TOP", 0, -170)
+        f:SetFrameStrata("HIGH")
+        if f.EnableMouse then f:EnableMouse(false) end
+        f.title = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormalLarge")
+        f.title:SetPoint("TOP", f, "TOP", 0, 0)
+        f.text = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlight")
+        f.text:SetPoint("TOP", f.title, "BOTTOM", 0, -4)
+        f.text:SetWidth(560)
+        if f.text.SetMaxLines then pcall(f.text.SetMaxLines, f.text, 2) end
+        f:SetScript("OnUpdate", function(frame, elapsed)
+            frame.left = (frame.left or 0) - elapsed
+            if frame.left <= 0 then frame:Hide() return end
+            frame:SetAlpha(math.min(1, frame.left))
+        end)
+        self.notice = f
+    end
+    local who = Chat.IsBN(entry.author or "") and (entry.author:match("^[^#]+") or entry.author) or Chat.Short(entry.author or "")
+    f.title:SetText("|TInterface\\Icons\\INV_Letter_15:18:18|t |cffff80ff" .. T("%s flüstert dir", who) .. "|r")
+    local M = chat.Messenger
+    local text = tostring(entry.text or "")
+    f.text:SetText(M and M.Show and M.Show(text, 13) or text)
+    f.left = UI.NOTICE_TIME
+    f:SetAlpha(1)
+    f:Show()
+    return true
+end
+
 function UI:OnMessage(entry, views, update)
     local shown = self.frame and self.frame:IsShown()
     -- nur Haken/zugestellt an einer schon gezeigten Nachricht: neu zeichnen, keine zweite Zeile, kein Ton

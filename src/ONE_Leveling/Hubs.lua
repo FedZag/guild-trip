@@ -331,10 +331,16 @@ function H.Decide(ctx, state, later)
     -- Quests sammeln: im Log (alles, was die DB kennt) + annehmbar (Mindeststufe erreicht, nicht grau)
     local Q2 = {}
     local logCount = 0
+    -- von dir abgewaehlt (Rechtsklick im Kasten, override "no"): plant der Planer nie – also auch hier nie Arbeit, sonst
+    -- haelt der Stuetzpunkt an ihr fest und der Kasten bleibt leer (Spieltest 30.11.2026: Quest 1090 im
+    -- Steinkrallengebirge abgewaehlt, Geber hinter einer Hoehle voller Gegner -> "Gerade kein naechster Schritt")
+    local skip = ctx.override or {}
     for id, e in pairs(Q.q) do Slice()
         local log = inLog(id)
         if log then logCount = logCount + 1 end
-        if log and not done(id) then
+        if skip[id] == "no" then
+            -- nichts
+        elseif log and not done(id) then
             Q2[#Q2 + 1] = {id = id, e = e, log = true, complete = complete(id)}
         elseif not done(id) and (later[id] or 0) < 2 and Basic(P, Q, R, id, e) and not P.IsDrop(e)
             and (e[2] or 0) <= L + H.AHEAD_MAX and e[1] > grey and P.Fits(id, e, me, done, inLog)
@@ -848,3 +854,168 @@ function H.Decide(ctx, state, later)
     return res
 end
 
+
+-- ===== Dungeon-Fokus (Nutzer 30.11.2026: "Ja, so bauen") =====
+-- Nur die Schritte eines Dungeons: Vorquests annehmen, erledigen, abgeben, dazu die Dungeonquests annehmen.
+-- Reihenfolge wie eine Runde (H.Order2: kuerzester Weg, Kette in der richtigen Folge); Reisen macht der Planer.
+-- Zu hohe Vorquests bleiben drin (res.high, im Kasten markiert). focus = {prereqs = {{id, …}, …}, quests = {{id, …}, …}}
+-- Rueckgabe wie H.Decide (follow, keys, …) plus res.focus = true, res.high = {[id] = true}, res.only = {[id] = true};
+-- #res.keys == 0: nichts mehr zu tun (Fokus fertig)
+H.FOCUS_AHEAD = 60
+function H.Focus(ctx, focus)
+    local P = Planner()
+    local Q, R = Data()
+    if not (P and Q and ctx and ctx.me and ctx.world and type(focus) == "table") then return nil end
+    local me, world = ctx.me, ctx.world
+    local L = me.level or 1
+    local done = ctx.done or function() return false end
+    local inLog = ctx.inLog or function() return false end
+    local complete = ctx.complete or function() return false end
+    local dz = R.dz or {}
+    local here
+    if me.mapID then
+        local c, wx, wy = world(me.mapID, me.x or .5, me.y or .5)
+        if c then here = {c, wx, wy, me.mapID} end
+    end
+    local res = {focus = true, ahead = H.FOCUS_AHEAD, follow = {}, loops = {}, gates = {}, waiting = {}, keys = {},
+        level = L, high = {}, only = {}}
+    local function AnyDone(ids) for _, id in ipairs(ids) do if done(id) then return true end end return false end
+    -- je Gruppe eine Quest: die im Log, sonst die erste, die zu mir passt (Volk/Klasse/Beruf); passt keine: nil
+    local function Pick(ids)
+        for _, id in ipairs(ids) do if inLog(id) then return id end end
+        for _, id in ipairs(ids) do
+            local e = Q.q[id]
+            if e and P.Fits(id, e, me, done, inLog) then return id end
+        end
+        return nil
+    end
+    local set, list = {}, {}
+    res.blocked = {}
+    local function Want(ids, dungeonQuest)
+        if type(ids) ~= "table" or #ids == 0 or AnyDone(ids) then return end
+        local id = Pick(ids)
+        -- passt nicht zu mir (z. B. nur fuer Untote): gesperrt – und damit alles, was in der Kette danach kommt
+        if not id then for _, x in ipairs(ids) do res.blocked[x] = true end return end
+        if Q.q[id] and not set[id] then
+            set[id] = dungeonQuest and "dungeon" or "pre"
+            list[#list + 1] = id
+        end
+    end
+    for _, ids in ipairs(focus.prereqs or {}) do Want(ids, false) end
+    for _, ids in ipairs(focus.quests or {}) do Want(ids, true) end
+    -- Start durch Beute (kein Questgeber, z. B. "Endlose Qual" Teil 1 aus dem Dungeon) und nicht im Log: geht erst,
+    -- wenn man den Gegenstand hat – sie und alles, was in der Kette danach kommt, ist jetzt nicht machbar (res.blocked)
+    local changed = true
+    while changed do
+        changed = false
+        for _, id in ipairs(list) do
+            if not res.blocked[id] and not inLog(id) then
+                local e = Q.q[id]
+                -- (Mindeststufe noch nicht erreicht: annehmen geht noch nicht – wie gesperrt, s. res.waitLevel)
+                local stop = P.IsDrop(e) or #(e[6] or {}) == 0 or (e[2] or 0) > L
+                -- "alle" (e[9]): eine gesperrte reicht; "eine von" (e[5]): gesperrt, wenn keine erledigt und keine
+                -- andere frei ist
+                for _, p in ipairs(type(e[9]) == "table" and e[9] or {}) do
+                    if res.blocked[math.abs(p)] then stop = true end
+                end
+                if type(e[5]) == "table" and #e[5] > 0 then
+                    local free, hit = false, false
+                    for _, p in ipairs(e[5]) do
+                        p = math.abs(p)
+                        if done(p) or inLog(p) or not res.blocked[p] then free = true else hit = true end
+                    end
+                    if hit and not free then stop = true end
+                end
+                if stop then res.blocked[id] = true changed = true end
+            end
+        end
+    end
+    -- Wartet nur auf die Stufe (Kette davor frei): ab welcher Stufe es weitergeht (Fokus pausiert bis dahin)
+    for _, id in ipairs(list) do
+        local e = Q.q[id]
+        if res.blocked[id] and (e[2] or 0) > L and not P.IsDrop(e) and #(e[6] or {}) > 0 then
+            local free = true
+            for _, k in ipairs({5, 9}) do
+                for _, p in ipairs(type(e[k]) == "table" and e[k] or {}) do
+                    p = math.abs(p)
+                    if set[p] and not done(p) then free = false end
+                end
+            end
+            if free then res.waitLevel = math.min(res.waitLevel or 99, e[2]) end
+        end
+    end
+    do
+        local keep = {}
+        for _, id in ipairs(list) do if not res.blocked[id] then keep[#keep + 1] = id end end
+        list = keep
+    end
+    local stops, byKey = {}, {}
+    local function Add(key, kind, id, w, pre)
+        if not w or byKey[key] then return end
+        local s = {key = key, kind = kind, id = id, w = w, pre = pre}
+        byKey[key] = s
+        stops[#stops + 1] = s
+    end
+    for _, id in ipairs(list) do
+        local e = Q.q[id]
+        local log, fin = inLog(id), complete(id)
+        local pre = {}
+        -- Vorquests in der Kette (e[5] "eine von", e[9] "alle"), soweit im Fokus: erst deren Abgabe
+        for _, k in ipairs({5, 9}) do
+            for _, p in ipairs(type(e[k]) == "table" and e[k] or {}) do
+                p = math.abs(p)
+                if set[p] and not done(p) then pre[#pre + 1] = "turnin:" .. p end
+            end
+        end
+        res.only[id] = true
+        if (e[1] or 0) > L + H.AHEAD or (not log and (e[2] or 0) > L) then res.high[id] = true end
+        local inDungeon = dz[e[14] or 0] ~= nil
+        local g
+        if not log then
+            -- Start durch Beute (kein Geber in den Daten): nicht planbar, bis sie im Log ist
+            if not P.IsDrop(e) then
+                g = Nearest(Q, e[6], here, world)
+                Add("accept:" .. id, "accept", id, g, pre)
+            end
+        end
+        if set[id] == "pre" and (log or byKey["accept:" .. id]) then
+            local after = log and {} or {"accept:" .. id}
+            local o
+            if not fin and not inDungeon and #(e[8] or {}) > 0 then
+                local nodes = e[8]
+                if log and ctx.targets then
+                    local ok, r = pcall(ctx.targets, id)
+                    if ok and type(r) == "table" and #r > 0 then nodes = r end
+                end
+                o = Nearest(Q, nodes, g or here, world)
+                Add("obj:" .. id, "obj", id, o, after)
+                if o then after = {"obj:" .. id} end
+            end
+            -- Abgabe: fertig, oder ohne Ziele (Botengang); Ziel im Dungeon: erst nach dem Lauf (fertig im Log)
+            if fin or (not inDungeon and (o or #(e[8] or {}) == 0)) then
+                Add("turnin:" .. id, "turnin", id, Nearest(Q, e[7], o or g or here, world), after)
+            end
+        elseif set[id] == "dungeon" and log and fin then
+            Add("turnin:" .. id, "turnin", id, Nearest(Q, e[7], here, world), {})
+        end
+    end
+    -- Bedingungen auf Halte, die es nicht gibt (Beute-Quest, keine Daten): weglassen
+    for _, s in ipairs(stops) do
+        local keep = {}
+        for _, k in ipairs(s.pre or {}) do if byKey[k] then keep[#keep + 1] = k end end
+        s.pre = keep
+    end
+    local path = #stops > 0 and H.Order2(stops, here or stops[1].w) or {}
+    for i, s in ipairs(path) do
+        res.follow[s.key] = i
+        res.loops[s.key] = 1
+        res.keys[#res.keys + 1] = s.key
+    end
+    res.path = path
+    -- alles andere im Log wartet (kein "Nicht im Plan"): Fokus
+    for id in pairs(Q.q) do
+        if inLog(id) and not res.only[id] then res.waiting[id] = "focus" end
+    end
+    if here then res.zone = here[4] end
+    return res
+end
