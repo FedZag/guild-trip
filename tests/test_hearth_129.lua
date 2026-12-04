@@ -105,4 +105,18 @@ ONE.db.leveling.home = {}
 bind = "Orgrimmar"
 H:Learn()
 assert(H:Home() == nil, "anderer Bindeort: nichts raten")
+-- 6) neuer Client (Forever, Spieltest 01.12.2026): kein altes GetItemCount, nur C_Item.GetItemCount – Ruhestein wird
+-- trotzdem gefunden; ganz ohne beides: Taschen durchzaehlen
+local oldCount = GetItemCount
+GetItemCount = nil
+C_Item = {GetItemCount = function(id) return id == 6948 and 1 or 0 end}
+cdStart, cdDur = 0, 0
+assert(H.Ready() == true, "C_Item.GetItemCount: Ruhestein bereit")
+C_Item = nil
+C_Container = {GetContainerNumSlots = function(bag) return bag == 0 and 16 or 0 end,
+    GetContainerItemID = function(bag, slot) return (bag == 0 and slot == 3) and 6948 or nil end,
+    GetContainerItemInfo = function() return {stackCount = 1} end}
+assert(H.ItemCount(6948) == 1 and H.ItemCount(17031) == 0, "Taschen durchgezaehlt")
+assert(H.Ready() == true, "ohne Zaehl-Funktion: Ruhestein in der Tasche gefunden")
+C_Container, GetItemCount = nil, oldCount
 print("OK test_hearth_129")

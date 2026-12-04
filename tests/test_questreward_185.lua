@@ -89,16 +89,6 @@ local chose = false
 GetQuestReward = function() chose = true end
 c.Player = {Read = function() return p end}
 QR.touched = {}
-QR:Apply()
-assert(buttons[2].oneTag.text:find("Nimm das", 1, true) and buttons[2].Name.lines == 1)
-assert(buttons[3].oneCoin.shown, "Muenze an der Gold-Belohnung")
-assert(rf.ItemChooseText.text:find("Nimm Geistteil", 1, true) and rf.h == 124, rf.h)
-QR:Restore()
-assert(rf.ItemChooseText.text == "Wählt eine Belohnung:" and rf.h == 100)
-assert(buttons[2].Name.pts[1][2] == "NameFrame" and buttons[2].Name.lines == 2 and not buttons[2].oneTag.shown)
-assert(not chose, "waehlt nie selbst")
--- Spielbild 30.11.: Knoepfe fest gesetzt -> Satz lief darunter. Jetzt: Textfeld waechst, Knoepfe ruecken nach unten,
--- an anderen Knoepfen haengende bleiben (wandern mit); zu lange Zeile unter dem Knopf -> nur Preis in Urteilsfarbe
 QR.open = true
 local ct = rf.ItemChooseText
 ct.h = 12
@@ -114,21 +104,56 @@ for i = 1, 3 do
     buttons[i].CreateFontString = function()
         local fs = FS()
         function fs:GetStringWidth() return #self.text * 6 end
+        function fs:SetTextColor(r) self.color = r end
+        function fs:SetShadowColor() end
         return fs
     end
-    buttons[i].oneTag = nil
 end
 QR:Apply()
-assert(ct.h == 36, "Textfeld waechst mit: " .. ct.h)
-assert(buttons[1].pts[1][5] < -30 and 500 - 30 + (buttons[1].pts[1][5] + 30) <= ct:GetBottom() - 2, "erster Knopf unter dem Satz")
+-- im Pergament: Satz unter "Waehlt eine Belohnung", dunkles Gruen statt Hellgruen
+assert(ct.text:find("Nimm Geistteil", 1, true) and ct.text:find("1f6b1f", 1, true) and not ct.text:find("40ff40", 1, true), ct.text)
+assert(ct.h == 36 and rf.h > 124, "Textfeld und Rahmen wachsen: " .. ct.h .. "/" .. rf.h)
+assert(buttons[1].pts[1][5] < -30 and 500 - 30 + (buttons[1].pts[1][5] + 30) <= ct:GetBottom() - 2, "Knoepfe unter dem Satz")
 assert(buttons[2].pts[1][2] == buttons[1] and buttons[2].pts[1][5] == 0, "angehaengter Knopf unveraendert")
+assert(buttons[2].Name.lines == 1, "Name einzeilig")
+assert(buttons[2].oneCheck and buttons[2].oneCheck.shown, "Haken an der Empfehlung")
+assert(buttons[3].oneCoin and buttons[3].oneCoin.shown, "Muenze an der Gold-Belohnung")
+assert(buttons[1].oneTag.color and buttons[1].oneTag.color < .3, "Zeile dunkel auf Pergament")
 local short = buttons[1].oneTag.text
-assert(not short:find("Schlechter", 1, true) and short:find("50c", 1, true) and short:find("ff5050", 1, true), short)
+assert(not short:find("Schlechter", 1, true) and short:find("50c", 1, true) and short:find("9b1c1c", 1, true), short)
+-- Blizzard baut neu auf (setzt Text/Hoehe zurueck) -> nichts doppelt, Hoehe nicht zweimal abgezogen
+ct.text, ct.h, rf.h = "Wählt eine Belohnung:", 12, 100
+buttons[1].pts = {{"TOPLEFT", rf, "TOPLEFT", 0, -30}}
+QR:Apply()
+local _, count = ct.text:gsub("Nimm Geistteil", "")
+assert(count == 1 and rf.h > 124, "nach Neuaufbau genau einmal: " .. count .. "/" .. rf.h)
 QR:Restore()
-assert(ct.h == 12 and buttons[1].pts[1][5] == -30, "Restore: Hoehe und Lage zurueck")
-QR.open = nil
+assert(ct.text == "Wählt eine Belohnung:" and ct.h == 12 and rf.h == 100, "Restore: " .. rf.h)
+assert(buttons[1].pts[1][5] == -30, "Knopf zurueck")
+assert(buttons[2].Name.pts[1][2] == "NameFrame" and buttons[2].Name.lines == 2 and not buttons[2].oneTag.shown)
+assert(not buttons[2].oneCheck.shown and not buttons[3].oneCoin.shown)
+assert(not chose, "waehlt nie selbst")
 -- abgeschaltet: nichts
 ONE.FeatureOn = function() return false end
 QR:Apply()
-assert(rf.ItemChooseText.text == "Wählt eine Belohnung:")
+assert(ct.text == "Wählt eine Belohnung:")
+-- Nachhaken an Blizzards Aufbau: nur Abgabe-Fenster, nur wenn offen
+local hooked
+hooksecurefunc = function(name, fn) if name == "QuestInfo_Display" then hooked = fn end end
+QuestInfo_Display = function() end
+QuestFrameRewardPanel = {}
+CreateFrame = function() return {RegisterEvent = function() end, SetScript = function() end} end
+QR.frame = nil
+QR:Initialize()
+assert(hooked, "an QuestInfo_Display nachgehakt")
+local applied = 0
+local realApply = QR.Apply
+QR.Apply = function() applied = applied + 1 end
+QR.open = true
+hooked(nil, QuestFrameRewardPanel)
+hooked(nil, {})            -- Questlog: nicht
+QR.open = nil
+hooked(nil, QuestFrameRewardPanel)
+assert(applied == 1, "nur Abgabe-Fenster: " .. applied)
+QR.Apply = realApply
 print("OK test_questreward_185")

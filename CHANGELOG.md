@@ -4,7 +4,31 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
-## 0.9.2-alpha (gebaut 30.11.2026)
+## 0.9.3-alpha (gebaut 04.12.2026)
+
+```
+## 0.9.3-alpha
+
+**English**
+- Greeting at login: a short melody of its own for your class and “Welcome back, name!” in your class colour (can be turned off under Options › Sounds, /trip begruessung to listen).
+- Feedback from the game: /trip feedback sends bugs, wishes and ideas straight to the developer (in the developer's guild).
+- Navi arrow: “Guild nearby” also recognises guild members by their name plate – even without Guild Trip; your own name no longer shows.
+- Quest guide: hearthstone and teleport runes are recognised correctly in the new game client.
+- Reward window: hints fit the parchment look again.
+- Chat: quest links from Questie become real quest links; in the side bar a click on a bubble with a link opens the link directly.
+
+**Deutsch**
+- Begrüßung beim Einloggen: eine eigene, kurze Melodie zu deiner Klasse und „Willkommen zurück, Name!“ in Klassenfarbe (abschaltbar unter Optionen › Klänge, /trip begruessung zum Probehören).
+- Rückmeldung aus dem Spiel: /trip feedback schickt Fehler, Wünsche und Ideen direkt an den Entwickler (in dessen Gilde).
+- Navi-Pfeil: „Gilde in der Nähe“ erkennt Gildenmitglieder auch an der Namensplakette – auch ohne Guild Trip; dein eigener Name steht nicht mehr dabei.
+- Quest-Führung: Ruhestein und Teleport-Runen werden im neuen Spielclient richtig erkannt.
+- Belohnungsfenster: Hinweise wieder passend im Pergament-Look.
+- Chat: Quest-Links aus Questie werden echte Quest-Links; in der Randleiste öffnet ein Klick auf eine Blase mit Link direkt den Link.
+```
+
+---
+
+## 0.9.2-alpha (veröffentlicht 30.11.2026)
 
 ```
 ## 0.9.2-alpha

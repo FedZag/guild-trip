@@ -10,6 +10,14 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["0.9.3-alpha"] = {
+        "Begrüßung beim Einloggen: eine eigene, kurze Melodie zu deiner Klasse und „Willkommen zurück, Name!“ in Klassenfarbe (abschaltbar unter Optionen › Klänge, /trip begruessung zum Probehören)",
+        "Rückmeldung aus dem Spiel: /trip feedback schickt Fehler, Wünsche und Ideen direkt an den Entwickler (in dessen Gilde)",
+        "Navi-Pfeil: „Gilde in der Nähe“ erkennt Gildenmitglieder auch an der Namensplakette – auch ohne Guild Trip; dein eigener Name steht nicht mehr dabei",
+        "Quest-Führung: Ruhestein und Teleport-Runen werden im neuen Spielclient richtig erkannt",
+        "Belohnungsfenster: Hinweise wieder passend im Pergament-Look",
+        "Chat: Quest-Links aus Questie werden echte Quest-Links; in der Randleiste öffnet ein Klick auf eine Blase mit Link direkt den Link",
+    },
     ["0.9.2-alpha"] = {
         "Neue moderne Schrift (Noto Sans) in allen Guild-Trip-Fenstern – der Rest von WoW bleibt unverändert; zurück zur WoW-Schrift unter Optionen › Darstellung",
         "Listen mit gleich großer Schrift in allen Zeilen (zu lange Zeilen gekürzt, ganzer Text im Tooltip), mehr Zeilenabstand in längeren Texten",
@@ -275,6 +283,16 @@ function WhatsNew:Build()
         if type(h) ~= "number" or h < 16 then h = 18 end
         y = y - h - 6
     end
+    -- Rueckmeldung (Nutzer 30.11.2026: die CurseForge-Beschreibung liest kaum jemand – das Fenster sieht jeder)
+    y = y - 4
+    local fb = Label(T("Fehler, Wünsche, Ideen? Jede Rückmeldung hilft: |cffffd100/trip feedback|r schickt sie direkt an den Entwickler (nur in der Gilde des Entwicklers) – oder schreib einen Kommentar auf CurseForge."),
+        "GTFont_GameFontHighlightSmall", 22, y, W - 44 - 170, "soft")
+    ONE.Widgets:Button(f, T("Rückmeldung schreiben"), 160, 24, "TOPRIGHT", -22, y + 2, function()
+        if ONE.Feedback then ONE.Feedback:Open() end
+    end)
+    local fh = fb.GetStringHeight and fb:GetStringHeight() or 30
+    if type(fh) ~= "number" or fh < 26 then fh = 30 end
+    y = y - fh - 10
     f.checks = {}
     if #opts > 0 then
         y = y - 8

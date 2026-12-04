@@ -98,9 +98,34 @@ function H:Learn()
     end
 end
 
+-- Anzahl eines Gegenstands im Gepaeck (Ruhestein, Teleport-Runen). Forever laeuft auf dem neuen Client: dort heisst es
+-- C_Item.GetItemCount, das alte GetItemCount gibt es nicht mehr (Spieltest 01.12.2026: Ruhestein nach Sonnenfels wurde
+-- nie vorgeschlagen – das Addon fand keinen Ruhestein, Magier-Teleports keine Runen). Notfalls Taschen durchzaehlen.
+function H.ItemCount(itemID)
+    local ci = rawget(_G, "C_Item")
+    local n = Call(ci and ci.GetItemCount, itemID)
+    if type(n) ~= "number" then n = Call(rawget(_G, "GetItemCount"), itemID) end
+    if type(n) == "number" then return n end
+    local cc = rawget(_G, "C_Container")
+    if not (cc and cc.GetContainerNumSlots and cc.GetContainerItemID) then return nil end
+    local total, any = 0, false
+    for bag = 0, 4 do
+        local slots = Call(cc.GetContainerNumSlots, bag)
+        if type(slots) == "number" then
+            any = true
+            for slot = 1, slots do
+                if Call(cc.GetContainerItemID, bag, slot) == itemID then
+                    local info = cc.GetContainerItemInfo and Call(cc.GetContainerItemInfo, bag, slot)
+                    total = total + (type(info) == "table" and tonumber(info.stackCount) or 1)
+                end
+            end
+        end
+    end
+    return any and total or nil
+end
 -- Ruhestein bereit? true | Restsekunden | nil (keiner im Gepaeck)
 function H.Ready()
-    local count = Call(rawget(_G, "GetItemCount"), H.ITEM)
+    local count = H.ItemCount(H.ITEM)
     if type(count) ~= "number" or count < 1 then return nil end
     local cd = rawget(_G, "C_Container") and C_Container.GetItemCooldown or rawget(_G, "GetItemCooldown")
     local start, duration = Call(cd, H.ITEM)

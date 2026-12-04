@@ -1,7 +1,6 @@
 -- Guild Trip: Hinweise im Belohnungsfenster beim Quest-Abgeben (Wunsch 28.11.2026).
--- Unter dem Namen jeder waehlbaren Belohnung eine kurze Zeile: besser/schlechter fuer dich,
--- nicht nutzbar ... und was sie beim Haendler bringt. Ueber den Belohnungen ein Satz:
--- welche du nehmen solltest und warum – oder, wenn du nichts davon brauchst, welche am meisten Gold bringt.
+-- Im Pergament: unter "Belohnung waehlen" ein Satz, welche du nehmen solltest und warum – oder welche am meisten
+-- Gold bringt; unter jedem Belohnungsnamen besser/schlechter/nicht nutzbar + Preis (dunkle Farben).
 -- Waehlt NIE selbst aus (Quest-Belohnungen nie automatisch). Bewertung = Gear:Judge (wie im Tooltip).
 local _, classes = ...
 local ONE = _G.ProjectONE
@@ -60,21 +59,24 @@ end
 -- Kurze Zeile unter dem Namen
 -- zweiter Wert = kurze Fassung fuer schmale Knoepfe: nur der Preis, in der Farbe des Urteils
 -- (Spielbild 30.11.2026: "Schlechter · 8s 92c" brach unter den Knopf um)
-local VERDICT_COLOR = {better = "40ff40", new = "40ff40", worse = "ff5050", same = "bbbbbb", cannot = "9d9d9d"}
+-- dunkle Farben fuer das helle Pergament (Spielbild 02.12.: helles Gelb/Gruen schlecht lesbar)
+local C = {green = "1f6b1f", red = "9b1c1c", grey = "5c4c3c", gold = "7a5200"}
+QR.COLORS = C
+local VERDICT_COLOR = {better = C.green, new = C.green, worse = C.red, same = C.grey, cannot = C.grey}
 function QR.Tag(e, isBest, isGold)
     local v = e.r and e.r.verdict
     local text
-    if isBest then text = "|cff40ff40" .. T("Nimm das") .. "|r"
-    elseif v == "better" or v == "new" then text = "|cff40ff40" .. T("Besser für dich") .. "|r"
-    elseif v == "worse" then text = "|cffff5050" .. T("Schlechter") .. "|r"
-    elseif v == "same" then text = "|cffbbbbbb" .. T("Etwa gleich") .. "|r"
-    elseif v == "cannot" then text = "|cff9d9d9d" .. T("Nicht nutzbar") .. "|r"
+    if isBest then text = "|cff" .. C.green .. T("Nimm das") .. "|r"
+    elseif v == "better" or v == "new" then text = "|cff" .. C.green .. T("Besser für dich") .. "|r"
+    elseif v == "worse" then text = "|cff" .. C.red .. T("Schlechter") .. "|r"
+    elseif v == "same" then text = "|cff" .. C.grey .. T("Etwa gleich") .. "|r"
+    elseif v == "cannot" then text = "|cff" .. C.grey .. T("Nicht nutzbar") .. "|r"
     end
     local short = text
     if e.sell and e.sell > 0 then
         local plain = QR.Money(e.sell) .. (e.ah and (" " .. T("AH")) or "")
-        local m = isGold and ("|cffffd100" .. plain .. "|r") or plain
-        local color = isBest and "40ff40" or VERDICT_COLOR[v or ""]
+        local m = isGold and ("|cff" .. C.gold .. plain .. "|r") or plain
+        local color = isBest and C.green or VERDICT_COLOR[v or ""]
         short = color and ("|cff" .. color .. plain .. "|r") or m
         text = text and (text .. " · " .. m) or m
     end
@@ -99,13 +101,13 @@ function QR.Summary(ev)
         if why then text = text .. ": " .. why end
         if best.r.partnerName then text = text .. " " .. T("(zusammen mit %s aus deiner Tasche)", best.r.partnerName) end
         if best.learn then text = text .. ". " .. T("%s musst du erst beim Waffenmeister lernen", T(best.learn.name)) end
-        lines[1] = "|cff40ff40" .. text .. "|r"
+        lines[1] = "|cff" .. C.green .. text .. "|r"
         if gold and ev.gold ~= ev.best then
-            lines[2] = "|cffbbbbbb" .. T("Am meisten Gold: %s (%s)", gold.name or "?", QR.Money(gold.sell)
+            lines[2] = "|cff" .. C.grey .. T("Am meisten Gold: %s (%s)", gold.name or "?", QR.Money(gold.sell)
                 .. (gold.ah and (" " .. T("im Auktionshaus")) or "")) .. "|r"
         end
     elseif gold then
-        lines[1] = "|cffffd100" .. (gold.ah
+        lines[1] = "|cff" .. C.gold .. (gold.ah
             and T("Guild Trip: Nichts davon ist besser für dich – %s bringt im Auktionshaus am meisten (ca. %s nach Gebühr)", gold.name or "?", QR.Money(gold.sell))
             or T("Guild Trip: Nichts davon ist besser für dich – %s bringt beim Händler am meisten (%s)", gold.name or "?", QR.Money(gold.sell))) .. "|r"
     end
@@ -114,6 +116,10 @@ function QR.Summary(ev)
 end
 
 -- ---------------------------------------------------------------- Anzeige
+-- Im Pergament (Nutzer 02.12.2026: "gerne gleich gut leserlich im pergament mit drin"). Blizzard baut das
+-- Belohnungs-Layout NACH dem Ereignis noch einmal auf – fruehere Eingriffe (0.9.1/0.9.2) wurden ueberschrieben
+-- (Satz unter den Knoepfen, Namen umgebrochen). Darum jetzt NACH Blizzards Aufbau: Nachhaken an
+-- QuestInfo_Display (nur fuer das Abgabe-Fenster), dazu weiter das Ereignis als Rueckfall.
 
 local function Button(i)
     local frame = rawget(_G, "QuestInfoFrame")
@@ -130,31 +136,49 @@ local function ChooseText()
     return rf and rf.ItemChooseText or rawget(_G, "QuestInfoItemChooseText"), rf
 end
 
--- veraenderte Knoepfe wieder wie Blizzard sie gebaut hat (die Knoepfe teilt sich auch das Questlog)
+-- alles wieder wie Blizzard es gebaut hat (die Knoepfe teilt sich auch das Questlog)
 function QR:Restore()
     for b in pairs(self.touched or {}) do
         if b.oneTag then b.oneTag:Hide() end
         if b.oneCoin then b.oneCoin:Hide() end
+        if b.oneCheck then b.oneCheck:Hide() end
         if b.oneName and b.Name then
             b.Name:ClearAllPoints()
             for _, pt in ipairs(b.oneName.points) do b.Name:SetPoint(unpack(pt)) end
             if b.Name.SetMaxLines and b.oneName.lines then b.Name:SetMaxLines(b.oneName.lines) end
+            b.oneName = nil
         end
     end
     self.touched = {}
-    local ct, rf = ChooseText()
-    if ct and self.chooseOrig then pcall(ct.SetText, ct, self.chooseOrig) end
-    if ct and self.chooseHeight and ct.SetHeight then pcall(ct.SetHeight, ct, self.chooseHeight) end
     for _, m in ipairs(self.moved or {}) do
         m.b:ClearAllPoints()
         for _, pt in ipairs(m.points) do m.b:SetPoint(unpack(pt)) end
     end
-    self.chooseHeight, self.moved = nil, nil
-    if rf and self.addedHeight and rf.GetHeight then pcall(rf.SetHeight, rf, rf:GetHeight() - self.addedHeight) end
-    self.chooseOrig, self.addedHeight = nil, nil
+    -- nur zuruecknehmen, was noch von uns ist (hat Blizzard neu aufgebaut, steht dort schon das Original)
+    local ct, rf = ChooseText()
+    if ct and self.chooseOrig and ct.GetText and ct:GetText() == self.chooseSet then
+        pcall(ct.SetText, ct, self.chooseOrig)
+        if self.chooseHeight and ct.SetHeight then pcall(ct.SetHeight, ct, self.chooseHeight) end
+    end
+    if rf and self.addedHeight and rf.GetHeight and rf:GetHeight() == self.rfSet then
+        pcall(rf.SetHeight, rf, rf:GetHeight() - self.addedHeight)
+    end
+    self.chooseOrig, self.chooseSet, self.chooseHeight, self.addedHeight, self.rfSet, self.moved = nil, nil, nil, nil, nil, nil
 end
 
-function QR:Decorate(b, tag, isGold, short)
+local function Mark(b, key, texture, point)
+    if not b[key] then
+        b[key] = b:CreateTexture(nil, "OVERLAY", nil, 7)
+        b[key]:SetSize(16, 16)
+        b[key]:SetTexture(texture)
+    end
+    local icon = b.Icon or (b.GetName and b:GetName() and rawget(_G, b:GetName() .. "IconTexture"))
+    b[key]:ClearAllPoints()
+    b[key]:SetPoint(point, icon or b, point, point:find("LEFT") and -3 or 3, 3)
+    b[key]:Show()
+end
+
+function QR:Decorate(b, tag, isGold, short, isBest)
     if not (b and b.CreateFontString) then return end
     self.touched[b] = true
     local name = b.Name or (b.GetName and b:GetName() and rawget(_G, b:GetName() .. "Name"))
@@ -165,44 +189,85 @@ function QR:Decorate(b, tag, isGold, short)
         b.oneName = {points = pts, lines = name.GetMaxLines and name:GetMaxLines() or nil}
     end
     if not b.oneTag then
-        b.oneTag = b:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormalSmall")
+        b.oneTag = b:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
         b.oneTag:SetJustifyH("LEFT")
+        -- dunkel auf Pergament, ohne Schatten
+        if b.oneTag.SetTextColor then b.oneTag:SetTextColor(.18, .12, .06) end
+        if b.oneTag.SetShadowColor then b.oneTag:SetShadowColor(0, 0, 0, 0) end
+        if ONE.Fit and ONE.Fit.Line then pcall(ONE.Fit.Line, ONE.Fit, b.oneTag)
+        elseif b.oneTag.SetMaxLines then b.oneTag:SetMaxLines(1) end
     end
     local icon = b.Icon or (b.GetName and b:GetName() and rawget(_G, b:GetName() .. "IconTexture"))
     if name then
         -- Name auf eine Zeile oben, darunter unsere Zeile (voller Name steht im Tooltip)
         name:ClearAllPoints()
         if icon then name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, -2) else name:SetPoint("TOPLEFT", b, "TOPLEFT", 48, -2) end
+        name:SetPoint("RIGHT", b, "RIGHT", -4, 0)
         if name.SetMaxLines then name:SetMaxLines(1) end
         b.oneTag:ClearAllPoints()
         b.oneTag:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -3)
-        b.oneTag:SetPoint("RIGHT", b, "RIGHT", -2, 0)
+        b.oneTag:SetPoint("RIGHT", b, "RIGHT", -4, 0)
     else
+        b.oneTag:ClearAllPoints()
         b.oneTag:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 48, 3)
     end
-    if not b.oneTagFit then
-        b.oneTagFit = true
-        if ONE.Fit and ONE.Fit.Line then pcall(ONE.Fit.Line, ONE.Fit, b.oneTag)
-        elseif b.oneTag.SetMaxLines then b.oneTag:SetMaxLines(1) end
-    end
     b.oneTag:SetText(tag or "")
-    -- passt die Zeile nicht neben das Symbol: kurze Fassung (nur Preis in Urteilsfarbe)
+    -- passt die Zeile nicht: kurze Fassung (nur Preis in Urteilsfarbe)
     local room = b.GetWidth and (b:GetWidth() or 0) - 50 or 0
     if short and room > 0 and b.oneTag.GetStringWidth and (b.oneTag:GetStringWidth() or 0) > room then
         b.oneTag:SetText(short)
     end
     b.oneTag:SetShown(tag ~= nil)
-    if isGold then
-        if not b.oneCoin then
-            b.oneCoin = b:CreateTexture(nil, "OVERLAY", nil, 7)
-            b.oneCoin:SetSize(14, 14)
-            b.oneCoin:SetTexture("Interface\\MoneyFrame\\UI-GoldIcon")
+    if isBest then Mark(b, "oneCheck", "Interface\\RaidFrame\\ReadyCheck-Ready", "TOPRIGHT")
+    elseif b.oneCheck then b.oneCheck:Hide() end
+    if isGold then Mark(b, "oneCoin", "Interface\\MoneyFrame\\UI-GoldIcon", "TOPLEFT")
+    elseif b.oneCoin then b.oneCoin:Hide() end
+end
+
+-- Satz unter "Belohnung waehlen"; Textfeld waechst mit, Knoepfe darunter
+function QR:PlaceSummary(text, n)
+    local ct, rf = ChooseText()
+    if not (text and ct and ct.GetText and ct.SetText) then return end
+    local orig = ct:GetText() or ""
+    local h0 = ct.GetStringHeight and ct:GetStringHeight() or 0
+    self.chooseOrig = orig
+    self.chooseSet = orig .. "\n" .. text
+    ct:SetText(self.chooseSet)
+    local h1 = ct.GetStringHeight and ct:GetStringHeight() or h0
+    if ct.GetHeight and ct.SetHeight and h1 > h0 then
+        self.chooseHeight = ct:GetHeight()
+        ct:SetHeight(math.max(self.chooseHeight or 0, h1))
+    end
+    if rf and rf.GetHeight and rf.SetHeight and h1 > h0 then
+        self.addedHeight = h1 - h0
+        rf:SetHeight(rf:GetHeight() + self.addedHeight)
+        self.rfSet = rf:GetHeight()
+    end
+    -- haengen die Knoepfe nicht am Text, alle um die Ueberlappung nach unten schieben
+    -- (Knoepfe, die an einem anderen Belohnungs-Knopf haengen, wandern von selbst mit)
+    local list, isChoice = {}, {}
+    for i = 1, n do local b = Button(i) if b then list[#list + 1] = b isChoice[b] = true end end
+    local bottom = ct.GetBottom and ct:GetBottom()
+    local top = list[1] and list[1].GetTop and list[1]:GetTop()
+    if not (top and bottom and top > bottom - 2) then return end
+    local delta = top - bottom + 5
+    self.moved = {}
+    for _, b in ipairs(list) do
+        local pts, own = {}, true
+        for k = 1, (b.GetNumPoints and b:GetNumPoints() or 0) do
+            pts[k] = {b:GetPoint(k)}
+            if isChoice[pts[k][2]] then own = false end
         end
-        b.oneCoin:ClearAllPoints()
-        b.oneCoin:SetPoint("TOPLEFT", icon or b, "TOPLEFT", -3, 3)
-        b.oneCoin:Show()
-    elseif b.oneCoin then
-        b.oneCoin:Hide()
+        if own and #pts > 0 and b.ClearAllPoints then
+            self.moved[#self.moved + 1] = {b = b, points = pts}
+            b:ClearAllPoints()
+            for _, pt in ipairs(pts) do b:SetPoint(pt[1], pt[2], pt[3], pt[4] or 0, (pt[5] or 0) - delta) end
+        end
+    end
+    if rf and rf.GetHeight and rf.SetHeight then
+        self.addedHeight = (self.addedHeight or 0) + delta
+        rf:SetHeight(rf:GetHeight() + delta)
+        self.rfSet = rf:GetHeight()
     end
 end
 
@@ -223,58 +288,9 @@ function QR:Apply(try)
     local ev = QR.Evaluate(choices, p, def, build)
     for i, e in ipairs(ev.list) do
         local tag, short = QR.Tag(e, ev.best == i, ev.gold == i and n > 1)
-        self:Decorate(Button(i), tag, ev.gold == i, short)
+        self:Decorate(Button(i), tag, ev.gold == i, short, ev.best == i)
     end
-    local text = QR.Summary(ev)
-    -- der Satz kommt unter "Waehle eine Belohnung"; die Knoepfe haengen daran und ruecken mit
-    local ct, rf = ChooseText()
-    if text and ct and ct.GetText and ct.SetText then
-        local orig = ct:GetText() or ""
-        local h0 = ct.GetStringHeight and ct:GetStringHeight() or 0
-        self.chooseOrig = orig
-        ct:SetText(orig .. "\n" .. text)
-        local h1 = ct.GetStringHeight and ct:GetStringHeight() or h0
-        -- Textfeld selbst mitwachsen lassen (hatte feste Hoehe: Satz lief UNTER die Knoepfe, Spielbild 30.11.)
-        if ct.GetHeight and ct.SetHeight and h1 > h0 then
-            self.chooseHeight = ct:GetHeight()
-            ct:SetHeight(math.max(self.chooseHeight or 0, h1))
-        end
-        if rf and rf.GetHeight and rf.SetHeight and h1 > h0 then
-            self.addedHeight = h1 - h0
-            rf:SetHeight(rf:GetHeight() + self.addedHeight)
-        end
-        -- haengen die Knoepfe nicht am Text (Blizzard setzt sie fest), alle um die Ueberlappung nach unten
-        -- schieben; Knoepfe, die an einem anderen Belohnungs-Knopf haengen, wandern von selbst mit
-        local function Fix()
-            if not (QR.open and ct.GetBottom) then return end
-            local list, isChoice = {}, {}
-            for i = 1, n do local b = Button(i) if b then list[#list + 1] = b isChoice[b] = true end end
-            local bottom = ct:GetBottom()
-            local top = list[1] and list[1].GetTop and list[1]:GetTop()
-            if not (top and bottom and top > bottom - 2) then return end
-            local delta = top - bottom + 5
-            QR.moved = {}
-            for _, b in ipairs(list) do
-                local pts, own = {}, true
-                for k = 1, (b.GetNumPoints and b:GetNumPoints() or 0) do
-                    pts[k] = {b:GetPoint(k)}
-                    if isChoice[pts[k][2]] then own = false end
-                end
-                if own and #pts > 0 and b.ClearAllPoints then
-                    QR.moved[#QR.moved + 1] = {b = b, points = pts}
-                    b:ClearAllPoints()
-                    for _, pt in ipairs(pts) do
-                        b:SetPoint(pt[1], pt[2], pt[3], pt[4] or 0, (pt[5] or 0) - delta)
-                    end
-                end
-            end
-            if rf and rf.GetHeight and rf.SetHeight then
-                QR.addedHeight = (QR.addedHeight or 0) + delta
-                rf:SetHeight(rf:GetHeight() + delta)
-            end
-        end
-        if C_Timer and C_Timer.After then C_Timer.After(0, Fix) else Fix() end
-    end
+    self:PlaceSummary(QR.Summary(ev), n)
     -- Gegenstaende noch nicht geladen: gleich noch einmal (hoechstens 3x)
     if ev.missing and (try or 0) < 3 and C_Timer and C_Timer.After then
         C_Timer.After(.5, function() if QR.open then QR:Apply((try or 0) + 1) end end)
@@ -288,11 +304,17 @@ function QR:Initialize()
     self.frame = f
     pcall(f.RegisterEvent, f, "QUEST_COMPLETE")
     pcall(f.RegisterEvent, f, "QUEST_FINISHED")
+    local function Go() if QR.open then pcall(QR.Apply, QR) end end
+    -- nach JEDEM Aufbau durch Blizzard noch einmal (nur das Abgabe-Fenster, nicht das Questlog)
+    if type(hooksecurefunc) == "function" and type(rawget(_G, "QuestInfo_Display")) == "function" then
+        hooksecurefunc("QuestInfo_Display", function(_, parent)
+            local panel = rawget(_G, "QuestFrameRewardPanel")
+            if QR.open and (parent == nil or panel == nil or parent == panel) then Go() end
+        end)
+    end
     f:SetScript("OnEvent", function(_, event)
         if event == "QUEST_FINISHED" then QR.open = nil pcall(QR.Restore, QR) return end
         QR.open = true
-        -- nach Blizzards Aufbau des Fensters (gleiches Ereignis, Reihenfolge unbekannt)
-        local function Go() if QR.open then pcall(QR.Apply, QR) end end
         if C_Timer and C_Timer.After then C_Timer.After(0, Go) else Go() end
     end)
 end

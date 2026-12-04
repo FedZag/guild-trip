@@ -773,3 +773,29 @@ EN["Quest-Führung: „Dungeon-Fokus“ – der Kasten zeigt nur Vor- und Dungeo
 EN["Quest-Führung: abgewählte Quests blockieren die Planung nicht mehr (Kasten blieb leer)"] = "Quest guide: deselected quests no longer block planning (the box stayed empty)"
 EN["Belohnungsfenster: der Guild-Trip-Hinweis überdeckt die Belohnungen nicht mehr"] = "Reward window: the Guild Trip hint no longer covers the rewards"
 EN["Chat: Flüstern auffälliger – Blasen bleiben bis gelesen, rosa mit Brief, rote Zahl und WoWs Flüsterton (abschaltbar)"] = "Chat: whispers stand out more – bubbles stay until read, pink with a letter, red count and WoW's whisper sound (can be turned off)"
+
+-- Rueckmeldung (30.11.2026)
+EN["Fehler, Wünsche, Ideen? Jede Rückmeldung hilft: |cffffd100/trip feedback|r schickt sie direkt an den Entwickler (nur in der Gilde des Entwicklers) – oder schreib einen Kommentar auf CurseForge."] = "Bugs, wishes, ideas? Every bit of feedback helps: |cffffd100/trip feedback|r sends it straight to the developer (only in the developer's guild) – or leave a comment on CurseForge."
+EN["Rückmeldung schreiben"] = "Write feedback"
+EN["Guild Trip – Rückmeldung"] = "Guild Trip – Feedback"
+EN["Fehler, Wunsch oder Idee? Ein paar Sätze reichen. Die Nachricht geht mit deinem Namen an den Guild-Trip-Entwickler, sobald der Entwickler in deiner Gilde online ist. Andere Gilden: bitte als Kommentar auf CurseForge."] = "Bug, wish or idea? A few sentences are enough. The message goes with your name to the Guild Trip developer as soon as the developer is online in your guild. Other guilds: please leave a comment on CurseForge."
+EN["Senden"] = EN["Senden"] or "Send"
+EN["Abbrechen"] = EN["Abbrechen"] or "Cancel"
+EN["Danke! Deine Rückmeldung ist unterwegs zum Guild-Trip-Entwickler."] = "Thanks! Your feedback is on its way to the Guild Trip developer."
+EN["Danke! Gerade ist kein Guild-Trip-Entwickler in deiner Gilde online – die Rückmeldung wird geschickt, sobald der Entwickler da ist."] = "Thanks! No Guild Trip developer is online in your guild right now – your feedback will be sent as soon as the developer is."
+EN["Deine Rückmeldung ist beim Guild-Trip-Entwickler angekommen. Danke!"] = "Your feedback reached the Guild Trip developer. Thanks!"
+EN["Rückmeldung an den Guild-Trip-Entwickler schreiben"] = "Write feedback to the Guild Trip developer"
+-- Begruessung (02.12.2026)
+EN["Begrüßung mit Klassen-Melodie beim Einloggen"] = "Greeting with class melody at login"
+EN["Beim Einloggen spielt Guild Trip eine kurze, eigene Melodie zu deiner Klasse und begrüßt dich mit Namen. Nicht bei /reload."] = "At login Guild Trip plays a short melody of its own for your class and greets you by name. Not on /reload."
+EN["Willkommen, %s!"] = "Welcome, %s!"
+EN["Willkommen zurück, %s!"] = "Welcome back, %s!"
+EN["Begrüßung mit Klassen-Melodie abspielen"] = "Play the greeting with class melody"
+
+-- Neu in 0.9.3
+EN["Begrüßung beim Einloggen: eine eigene, kurze Melodie zu deiner Klasse und „Willkommen zurück, Name!“ in Klassenfarbe (abschaltbar unter Optionen › Klänge, /trip begruessung zum Probehören)"] = "Greeting at login: a short melody of its own for your class and “Welcome back, name!” in your class colour (can be turned off under Options › Sounds, /trip begruessung to listen)"
+EN["Rückmeldung aus dem Spiel: /trip feedback schickt Fehler, Wünsche und Ideen direkt an den Entwickler (in dessen Gilde)"] = "Feedback from the game: /trip feedback sends bugs, wishes and ideas straight to the developer (in the developer's guild)"
+EN["Navi-Pfeil: „Gilde in der Nähe“ erkennt Gildenmitglieder auch an der Namensplakette – auch ohne Guild Trip; dein eigener Name steht nicht mehr dabei"] = "Navi arrow: “Guild nearby” also recognises guild members by their name plate – even without Guild Trip; your own name no longer shows"
+EN["Quest-Führung: Ruhestein und Teleport-Runen werden im neuen Spielclient richtig erkannt"] = "Quest guide: hearthstone and teleport runes are recognised correctly in the new game client"
+EN["Belohnungsfenster: Hinweise wieder passend im Pergament-Look"] = "Reward window: hints fit the parchment look again"
+EN["Chat: Quest-Links aus Questie werden echte Quest-Links; in der Randleiste öffnet ein Klick auf eine Blase mit Link direkt den Link"] = "Chat: quest links from Questie become real quest links; in the side bar a click on a bubble with a link opens the link directly"

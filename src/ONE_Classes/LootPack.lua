@@ -69,6 +69,15 @@ classes.LootPack = {
             c4003 = {count = 1, kind = "normal", mapID = 1442, name = "Geomant der Scherwindmine", x = 0.74, y = 0.596},
         },
     },
+    [12054] = {
+        ilvl = 24,
+        minLevel = 19,
+        q = 2,
+        slot = "INVTYPE_FINGER",
+        sources = {
+            c4093 = {count = 1, kind = "normal", mapID = 1441, name = "Zänker der Galak", x = 0.42, y = 0.38},
+        },
+    },
     [1206] = {
         ilvl = 25,
         minLevel = 0,
@@ -115,6 +124,13 @@ classes.LootPack = {
             c3637 = {count = 1, instance = "Höhlen des Wehklagens"},
             c3840 = {count = 1, instance = "Höhlen des Wehklagens"},
         },
+    },
+    [12989] = {
+        ilvl = 22,
+        minLevel = 20,
+        q = 3,
+        slot = "INVTYPE_2HWEAPON",
+        sources = {c657 = {count = 1, instance = "Todesminen"}},
     },
     [14025] = {
         ilvl = 17,
@@ -190,6 +206,15 @@ classes.LootPack = {
                 x = 0.396,
                 y = 0.162,
             },
+        },
+    },
+    [14179] = {
+        ilvl = 24,
+        minLevel = 19,
+        q = 2,
+        slot = "INVTYPE_CLOAK",
+        sources = {
+            c3925 = {count = 1, kind = "normal", mapID = 1440, name = "Rächer der Distelfelle", x = 0.399, y = 0.32},
         },
     },
     [14185] = {
@@ -325,6 +350,13 @@ classes.LootPack = {
             c3925 = {count = 1, kind = "normal", mapID = 1440, name = "Rächer der Distelfelle", x = 0.4, y = 0.321},
         },
     },
+    [14903] = {
+        ilvl = 40,
+        minLevel = 40,
+        q = 2,
+        slot = "INVTYPE_WRIST",
+        sources = {c4685 = {count = 1, kind = "normal", mapID = 1443, name = "Leyjäger", x = 0.787, y = 0.766}},
+    },
     [15012] = {
         ilvl = 16,
         minLevel = 11,
@@ -375,6 +407,24 @@ classes.LootPack = {
         slot = "INVTYPE_WEAPONMAINHAND",
         sources = {
             c1954 = {count = 1, kind = "normal", mapID = 1421, name = "Alter Seeschleicher", x = 0.727, y = 0.356},
+        },
+    },
+    [15225] = {
+        ilvl = 33,
+        minLevel = 28,
+        q = 2,
+        slot = "INVTYPE_WEAPONMAINHAND",
+        sources = {
+            c4150 = {count = 1, kind = "normal", mapID = 1441, name = "Salzsteinstarrer", x = 0.784, y = 0.832},
+        },
+    },
+    [15233] = {
+        ilvl = 39,
+        minLevel = 34,
+        q = 2,
+        slot = "INVTYPE_WEAPONMAINHAND",
+        sources = {
+            c263343 = {count = 1, kind = "normal", mapID = 2548, name = "Tiefebenenbussard", x = 0.669, y = 0.56},
         },
     },
     [15268] = {
@@ -488,6 +538,15 @@ classes.LootPack = {
             },
         },
     },
+    [15894] = {
+        ilvl = 25,
+        minLevel = 20,
+        q = 2,
+        slot = "INVTYPE_SHIELD",
+        sources = {
+            c6167 = {count = 1, kind = "normal", mapID = 1442, name = "Schimärenmatriarchin", x = 0.344, y = 0.743},
+        },
+    },
     [15933] = {
         ilvl = 15,
         minLevel = 10,
@@ -561,6 +620,13 @@ classes.LootPack = {
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {o35591 = {count = 1, kind = "object", mapID = 1443, x = 0.239, y = 0.731}},
     },
+    [248702] = {
+        ilvl = 1,
+        minLevel = 10,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {c1953 = {count = 1, kind = "normal", mapID = 1421, name = "Seeschleicher", x = 0.727, y = 0.361}},
+    },
     [248703] = {
         ilvl = 1,
         minLevel = 10,
@@ -610,6 +676,7 @@ classes.LootPack = {
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {
             o1619 = {count = 1, instance = "Höhlen des Wehklagens", kind = "object"},
+            o1622 = {count = 1, kind = "object", mapID = 1441, x = 0.42, y = 0.37},
             o3727 = {count = 1, kind = "object", mapID = 1413, x = 0.452, y = 0.642},
         },
     },
@@ -645,6 +712,13 @@ classes.LootPack = {
             },
         },
     },
+    [253906] = {
+        ilvl = 20,
+        minLevel = 1,
+        q = 3,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {c647 = {count = 1, instance = "Todesminen"}},
+    },
     [255723] = {
         ilvl = 31,
         minLevel = 0,
@@ -677,6 +751,55 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {o657384 = {count = 1, kind = "object", mapID = 1414, x = 0.519, y = 0.547}},
+    },
+    [271201] = {
+        ilvl = 20,
+        minLevel = 15,
+        q = 3,
+        slot = "INVTYPE_WAIST",
+        sources = {c250483 = {count = 1, instance = "Ruinen von Lordaeron"}},
+    },
+    [271204] = {
+        ilvl = 20,
+        minLevel = 15,
+        q = 3,
+        slot = "INVTYPE_WEAPON",
+        sources = {c250660 = {count = 1, instance = "Ruinen von Lordaeron"}},
+    },
+    [271205] = {
+        ilvl = 20,
+        minLevel = 15,
+        q = 3,
+        slot = "INVTYPE_CHEST",
+        sources = {c250660 = {count = 1, instance = "Ruinen von Lordaeron"}},
+    },
+    [271208] = {
+        ilvl = 22,
+        minLevel = 17,
+        q = 3,
+        slot = "INVTYPE_HAND",
+        sources = {c250631 = {count = 1, instance = "Ruinen von Lordaeron"}},
+    },
+    [271212] = {
+        ilvl = 22,
+        minLevel = 17,
+        q = 3,
+        slot = "INVTYPE_CHEST",
+        sources = {c256035 = {count = 1, instance = "Ruinen von Lordaeron"}},
+    },
+    [271214] = {
+        ilvl = 24,
+        minLevel = 19,
+        q = 3,
+        slot = "INVTYPE_FEET",
+        sources = {c250657 = {count = 1, instance = "Ruinen von Lordaeron"}},
+    },
+    [271217] = {
+        ilvl = 21,
+        minLevel = 16,
+        q = 3,
+        slot = "INVTYPE_2HWEAPON",
+        sources = {c256097 = {count = 2, instance = "Ruinen von Lordaeron"}},
     },
     [273033] = {
         ilvl = 31,
@@ -720,6 +843,13 @@ classes.LootPack = {
         slot = "INVTYPE_NECK",
         sources = {c246020 = {count = 1, instance = "Dalaran", mapID = 1416}},
     },
+    [273297] = {
+        ilvl = 23,
+        minLevel = 18,
+        q = 3,
+        slot = "INVTYPE_WEAPONMAINHAND",
+        sources = {c1763 = {count = 1, instance = "Todesminen"}},
+    },
     [275724] = {
         ilvl = 10,
         minLevel = 0,
@@ -736,6 +866,20 @@ classes.LootPack = {
             o106319 = {count = 1, kind = "object", mapID = 1413, x = 0.465, y = 0.228},
             o2850 = {count = 1, kind = "object", mapID = 1440, x = 0.562, y = 0.632},
         },
+    },
+    [286979] = {
+        ilvl = 22,
+        minLevel = 17,
+        q = 3,
+        slot = "INVTYPE_HAND",
+        sources = {c250627 = {count = 1, instance = "Ruinen von Lordaeron"}},
+    },
+    [2882] = {
+        ilvl = 25,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {c256040 = {count = 1, instance = "Ruinen von Lordaeron"}},
     },
     [2969] = {
         ilvl = 17,
@@ -815,6 +959,13 @@ classes.LootPack = {
             c1889 = {count = 1, kind = "normal", mapID = 1421, name = "Hexerin von Dalaran", x = 0.645, y = 0.585},
         },
     },
+    [2989] = {
+        ilvl = 21,
+        minLevel = 16,
+        q = 2,
+        slot = "INVTYPE_CHEST",
+        sources = {c639 = {count = 1, instance = "Todesminen"}},
+    },
     [3036] = {
         ilvl = 15,
         minLevel = 10,
@@ -828,6 +979,13 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_RANGED",
         sources = {c5761 = {count = 1, instance = "Höhlen des Wehklagens"}},
+    },
+    [3040] = {
+        ilvl = 19,
+        minLevel = 14,
+        q = 2,
+        slot = "INVTYPE_RANGEDRIGHT",
+        sources = {c657 = {count = 1, instance = "Todesminen"}},
     },
     [3184] = {
         ilvl = 20,
@@ -907,6 +1065,7 @@ classes.LootPack = {
                 x = 0.601,
                 y = 0.721,
             },
+            c647 = {count = 1, instance = "Todesminen"},
         },
     },
     [3291] = {
@@ -1107,6 +1266,15 @@ classes.LootPack = {
             },
         },
     },
+    [4562] = {
+        ilvl = 10,
+        minLevel = 5,
+        q = 2,
+        slot = "INVTYPE_2HWEAPON",
+        sources = {
+            c1529 = {count = 1, kind = "normal", mapID = 1420, name = "Blutender Schrecken", x = 0.767, y = 0.609},
+        },
+    },
     [4564] = {
         ilvl = 13,
         minLevel = 8,
@@ -1200,6 +1368,15 @@ classes.LootPack = {
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {c255066 = {count = 1, instance = "Dalaran", mapID = 1416}},
     },
+    [4636] = {
+        ilvl = 35,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c2762 = {count = 1, kind = "normal", mapID = 1417, name = "Donnernder Verbannter", x = 0.539, y = 0.512},
+        },
+    },
     [4718] = {
         ilvl = 35,
         minLevel = 30,
@@ -1227,6 +1404,20 @@ classes.LootPack = {
             c1782 = {count = 1, kind = "normal", mapID = 1421, name = "Moonrage-Dunkelseele", x = 0.559, y = 0.459},
             c3255 = {count = 1, kind = "normal", mapID = 1413, name = "Bluthornkreischer", x = 0.62, y = 0.233},
         },
+    },
+    [5191] = {
+        ilvl = 24,
+        minLevel = 19,
+        q = 3,
+        slot = "INVTYPE_WEAPON",
+        sources = {c639 = {count = 1, instance = "Todesminen"}},
+    },
+    [5200] = {
+        ilvl = 22,
+        minLevel = 17,
+        q = 3,
+        slot = "INVTYPE_2HWEAPON",
+        sources = {c647 = {count = 1, instance = "Todesminen"}},
     },
     [5207] = {
         ilvl = 20,
@@ -1281,12 +1472,26 @@ classes.LootPack = {
             c1782 = {count = 1, kind = "normal", mapID = 1421, name = "Moonrage-Dunkelseele", x = 0.561, y = 0.484},
         },
     },
+    [6348] = {
+        ilvl = 20,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {o75293 = {count = 1, instance = "Ruinen von Lordaeron", kind = "object"}},
+    },
     [6461] = {
         ilvl = 25,
         minLevel = 20,
         q = 3,
         slot = "INVTYPE_SHOULDER",
         sources = {c3654 = {count = 1, instance = "Höhlen des Wehklagens"}},
+    },
+    [6540] = {
+        ilvl = 18,
+        minLevel = 13,
+        q = 2,
+        slot = "INVTYPE_LEGS",
+        sources = {c1731 = {count = 1, instance = "Todesminen"}},
     },
     [6543] = {
         ilvl = 15,
@@ -1305,6 +1510,13 @@ classes.LootPack = {
         sources = {
             c1888 = {count = 1, kind = "normal", mapID = 1421, name = "Behüterin von Dalaran", x = 0.639, y = 0.574},
         },
+    },
+    [6548] = {
+        ilvl = 16,
+        minLevel = 11,
+        q = 2,
+        slot = "INVTYPE_WAIST",
+        sources = {c250484 = {count = 1, instance = "Ruinen von Lordaeron"}},
     },
     [6551] = {
         ilvl = 17,
@@ -1328,6 +1540,13 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_FEET",
         sources = {o75293 = {count = 1, instance = "Höhlen des Wehklagens", kind = "object"}},
+    },
+    [6558] = {
+        ilvl = 15,
+        minLevel = 10,
+        q = 2,
+        slot = "INVTYPE_WAIST",
+        sources = {c1953 = {count = 1, kind = "normal", mapID = 1421, name = "Seeschleicher", x = 0.727, y = 0.361}},
     },
     [6565] = {
         ilvl = 22,
@@ -1568,6 +1787,13 @@ classes.LootPack = {
             c1973 = {count = 1, kind = "normal", mapID = 1421, name = "Wächter von Rabenklaue", x = 0.576, y = 0.716},
         },
     },
+    [9777] = {
+        ilvl = 19,
+        minLevel = 14,
+        q = 2,
+        slot = "INVTYPE_WRIST",
+        sources = {c1732 = {count = 1, instance = "Todesminen"}},
+    },
     [9811] = {
         ilvl = 24,
         minLevel = 19,
@@ -1576,6 +1802,13 @@ classes.LootPack = {
         sources = {
             c5849 = {count = 1, kind = "rare", mapID = 1413, name = "Buddler Flammenschmied", x = 0.477, y = 0.853},
         },
+    },
+    [9812] = {
+        ilvl = 22,
+        minLevel = 17,
+        q = 2,
+        slot = "INVTYPE_CLOAK",
+        sources = {c636 = {count = 1, instance = "Todesminen"}},
     },
     [9821] = {
         ilvl = 30,

@@ -237,7 +237,9 @@ local function FactionBit(faction) return faction == "Alliance" and 1 or faction
 function G.Ports(classFile, faction)
     local out = {}
     for _, t in ipairs(lev.TELEPORTS or {}) do
-        local runes = t[11] and (Try(rawget(_G, "GetItemCount"), t[11]) or 0)
+        -- (Teleport-Runen zaehlen wie der Ruhestein: neuer Client, Hearth.ItemCount)
+        local count = lev.Hearth and lev.Hearth.ItemCount
+        local runes = t[11] and ((count and count(t[11])) or Try(rawget(_G, "GetItemCount"), t[11]) or 0)
         if t[2] == classFile and (t[3] == 0 or t[3] == FactionBit(faction)) and G.Knows(t[1]) and (not runes or runes > 0) then
             local name = Try(rawget(_G, "GetSpellInfo"), t[1])
             local cs = rawget(_G, "C_Spell")
@@ -1055,6 +1057,23 @@ function G:Replan(follow)
         if self.plan then
             self.plan.focusPause = focusPause
             self.plan.focusOffer = not focus and not focusPause and self:FocusOfferNow() or nil
+            -- Momentaufnahme der letzten Planung (nach /reload in den SavedVariables lesbar, Spieltest 01.12.2026:
+            -- "wuerde sich der Ruhestein jetzt nicht lohnen?" – ohne Ort und Ruhestein-Zustand nicht nachvollziehbar)
+            local me, steps = ctx.me, {}
+            for i = 1, math.min(5, #self.plan.steps) do
+                local st = self.plan.steps[i]
+                local acts = {}
+                for _, a in ipairs(st.actions or {}) do acts[#acts + 1] = tostring(a.kind) .. ":" .. tostring(a.id) end
+                steps[i] = tostring(st.kind) .. (st.via and ("/" .. tostring(st.via.kind) .. (st.via.port and ("=" .. tostring(st.via.port)) or "")) or "")
+                    .. (#acts > 0 and (" " .. table.concat(acts, ",")) or "") .. (st.walk and string.format(" %.1fmin", st.walk) or "")
+            end
+            local okD, when = pcall(date, "%Y-%m-%d %H:%M:%S")
+            local home = ctx.home
+            self:DB().lastPlan = {at = okD and when or nil, level = me.level, map = me.mapID, x = me.x, y = me.y,
+                home = home and home.place or nil, homeAt = home and {home[1], home[2], home[3]} or nil,
+                hearthIn = ctx.hearthIn, hearthCount = lev.Hearth and lev.Hearth.ItemCount(lev.Hearth.ITEM) or nil,
+                ports = ctx.ports and #ctx.ports or 0, focus = focus and focus.key or nil, steps = steps,
+                zone = hubRes and hubRes.zone or nil, version = ONE.version}
         end
         -- Arbeitsgebiet je Figur merken (uebersteht Abstecher und /reload)
         if self.plan then

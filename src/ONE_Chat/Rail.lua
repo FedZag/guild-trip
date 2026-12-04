@@ -813,6 +813,8 @@ function R:NewBubble()
     if b.text.SetWordWrap then b.text:SetWordWrap(true) end
     b:SetScript("OnClick", function(btn, button)
         if button == "RightButton" then R:DropBubble(btn) return end
+        -- Blase mit Link: Klick oeffnet den Link, nicht das Fenster (Nutzer 2.12.2026) – wie im Fenster
+        if R:ClickLink(btn) then return end
         R:OpenWindow(btn.view)
     end)
     -- Drueberfahren: steht ein Gegenstand (Zauber, Quest …) in der Nachricht, gleich dessen Tooltip zeigen
@@ -837,6 +839,29 @@ function R:NewBubble()
     end)
     return b
 end
+-- Link einer Blase oeffnen (der gerade im Tooltip gezeigte, sonst der erste anklickbare); Umschalt: ins Eingabefeld.
+-- true = erledigt. Spieler-Links zaehlen nicht (Name -> Fenster wie bisher).
+function R.ClickLinks(entry)
+    local m = M()
+    local out = {}
+    for _, l in ipairs(m.LinksIn(m.Marked(entry and entry.text or ""))) do
+        if not l.link:find("^player") then out[#out + 1] = l end
+    end
+    return out
+end
+function R:ClickLink(btn)
+    local e = btn.entry
+    if not e then return false end
+    local links = R.ClickLinks(e)
+    if #links == 0 then return false end
+    local want = btn.links and btn.links[btn.linkIndex or 1]
+    local l = links[1]
+    if want then for _, x in ipairs(links) do if x.link == want.link then l = x end end end
+    local shift = type(IsShiftKeyDown) == "function" and IsShiftKeyDown()
+    if shift and UI.ShiftLink and UI.ShiftLink(l.link, l.full, "LeftButton", btn) then return true end
+    if UI.OpenLink then UI.OpenLink(l.link, l.full, "LeftButton", btn, e.author) end
+    return true
+end
 -- Links mit Tooltip: gemeinsam mit dem Fenster (Messenger.TipLinks)
 function R.TipLinks(text) return M().TipLinks(text) end
 function R:BubbleTip(btn)
@@ -849,7 +874,7 @@ function R:BubbleTip(btn)
             GameTooltip:AddLine(btn.static and T("Umschalt+Mausrad: nächster Link (%d/%d)", btn.linkIndex or 1, #links)
                 or T("Mausrad: nächster Link (%d/%d)", btn.linkIndex or 1, #links), .6, .6, .6, true)
         end
-        GameTooltip:AddLine(T("Klick: Gespräch öffnen"), .6, .6, .6, true)
+        GameTooltip:AddLine(T("Klick: Link öffnen – Gespräch: Klick aufs Symbol"), .6, .6, .6, true)
         GameTooltip:Show()
         return
     end

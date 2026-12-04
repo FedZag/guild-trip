@@ -26,6 +26,31 @@ peers = {
 assert(C.Text() == "Gilde in der Nähe: Mira 120 m, Tom 340 m", tostring(C.Text()))
 for i = 1, 4 do peers[#peers + 1] = {name = "N" .. i, mapID = 1, x = .1, y = .1 + i / 10000} end
 assert(C.Text():find("N1 1 m, N2 2 m, N3 3 m, +3", 1, true), C.Text())
+-- sich selbst nie (Spielbild 01.12.2026: eigener Name stand als "Gilde in der Naehe")
+UnitName = function() return "Selbst" end
+peers = {{name = "Selbst-Realm", mapID = 1, x = .1, y = .1}, {name = "Mira", mapID = 1, x = .1, y = .112}}
+assert(C.Text() == "Gilde in der Nähe: Mira 120 m", tostring(C.Text()))
+peers = {{name = "Selbst Realm", mapID = 1, x = .1, y = .1}}
+assert(C.Text() == nil, "auch mit Leerzeichen-Realm nicht")
+-- Gildenmitglied an der Namensplakette (ohne Guild Trip / ohne Teilen): Name ohne Entfernung
+local plates = {nameplate3 = "Ohnegt", nameplate5 = "Fremder", nameplate7 = "Selbst"}
+local guildies = {nameplate3 = true, nameplate7 = true}
+UnitExists = function(u) return plates[u] ~= nil end
+UnitIsPlayer = function(u) return plates[u] ~= nil end
+UnitIsUnit = function(u, o) return o == "player" and plates[u] == "Selbst" end
+UnitIsInMyGuild = function(u) return guildies[u] == true end
+UnitName = function(u) if u == "player" then return "Selbst" end return plates[u] end
+peers = {{name = "Mira", mapID = 1, x = .1, y = .112}}
+assert(C.Text() == "Gilde in der Nähe: Mira 120 m, Ohnegt", tostring(C.Text()))
+-- teilt er auch seine Position: nur einmal, mit Entfernung
+peers = {{name = "Ohnegt-Realm", mapID = 1, x = .1, y = .105}}
+assert(C.Text() == "Gilde in der Nähe: Ohnegt 50 m", tostring(C.Text()))
+-- geheimer Name (Instanz): zaehlt nicht
+issecretvalue = function(v) return v == "Ohnegt" end
+peers = {}
+assert(C.Text() == nil, tostring(C.Text()))
+issecretvalue, UnitExists, UnitIsPlayer, UnitIsUnit, UnitIsInMyGuild = nil, nil, nil, nil, nil
+UnitName = nil
 
 -- naechster Ausflug
 peers = {}

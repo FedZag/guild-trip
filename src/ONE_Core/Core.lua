@@ -4,7 +4,7 @@ local function T(text, ...) if ONE.T then return ONE.T(text, ...) end if select(
 
 -- Andere AddOns haben eigene Namespace-Tabellen. Die Bruecke ist nur das Core-API.
 _G.ProjectONE = ONE
-ONE.version = "0.9.2-alpha"
+ONE.version = "0.9.3-alpha"
 ONE.modules = {}
 ONE.moduleOrder = {}
 ONE.slashCommands = {}
@@ -162,6 +162,8 @@ function ONE:Initialize()
     self.Welcome:Initialize()
     if self.WhatsNew then self.WhatsNew:Initialize() end
     if self.Vendor then self.Vendor:Initialize() end
+    if self.Feedback then self.Feedback:Initialize() end
+    if self.Greeting then self.Greeting:Initialize() end
     if self.Comfort then self.Comfort:Initialize() end
     if self.Alts then self.Alts:Initialize() end
     if self.Graphics then self.Graphics:Initialize() end

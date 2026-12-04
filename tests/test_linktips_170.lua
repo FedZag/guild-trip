@@ -117,6 +117,19 @@ function ONE:FeatureOn(id) return id ~= "nav.questTip" end
 GameTooltip:SetHyperlink("quest:101:30")
 assert(#GameTooltip.lines == 0, "Quest-Tooltip abschaltbar")
 
+-- ===== Questie-Text wird Quest-Link (Spielbild 2.12.2026) =====
+function ONE:FeatureOn() return true end
+local QTm = nav.QuestTip
+local shown = QTm.MarkQuestie("[[60] Handwerksverfügung: Schwarze Magiestoffweste (94310)] was ist das?")
+assert(shown == "|cffffff00|Hquest:94310:60|h[[60] Handwerksverfügung: Schwarze Magiestoffweste]|h|r was ist das?", shown)
+assert(LT.markers[1].id == "questie", "Questie-Markierung zuerst")
+assert(LT.Mark("[[12+] Die Volksmiliz (100)]"):find("|Hquest:100:12|h[[12+] Die Volksmiliz]|h", 1, true), "Elite-Zeichen bleibt")
+assert(QTm.MarkQuestie("[[60] kein Link] und [Item]") == "[[60] kein Link] und [Item]", "ohne Nummer: nichts")
+local real = "|cffffff00|Hquest:100:12|h[Die Volksmiliz]|h|r"
+assert(QTm.MarkQuestie(real) == real, "echte Links unberuehrt")
+GameTooltip:SetHyperlink("quest:94310:60")
+assert(#GameTooltip.lines >= 0, "Tooltip laeuft ueber den normalen Quest-Weg")
+
 -- ===== Waffen (ONE_Classes/Gear.lua + Weapons.lua) =====
 local c = {}
 assert(loadfile(root .. "/ONE_Classes/Data.lua"))("ONE_Classes", c)

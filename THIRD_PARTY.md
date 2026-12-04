@@ -25,6 +25,7 @@ The parts below come from others and keep their own licences. Thank you all!
 | Zeitlimits von Quests (Sekunden, 29 Quests) | `ONE_QuestDB/Timed.lua` (erzeugt mit `scripts/import_timed.py`) | cmangos-Team (https://github.com/cmangos/classic-db) | GPL-3.0 | `ClassicDB.sql.gz` vom 17.11.2026 (SHA-256 4f92db520868ab4e…) |
 | Schrift IM FELL English | `ONE_Core/Fonts/IMFellEnglish.ttf` | Igino Marini | SIL Open Font License 1.1 (`ONE_Core/Fonts/OFL.txt`) | – |
 | Schrift Noto Sans (Medium, Bold) – moderne Schrift der Guild-Trip-Fenster | `ONE_Core/Fonts/NotoSans-Medium.ttf`, `NotoSans-Bold.ttf` | The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic) | SIL Open Font License 1.1 (`ONE_Core/Fonts/OFL-NotoSans.txt`) | Version 2.015 |
+| Klassen-Melodien (Begrüßung): eigene Kompositionen, gespielt mit den Instrumentenklängen der Klangsammlung GeneralUser GS | `ONE_Core/Sounds/Jingle_*.ogg` (erzeugt mit `scripts/make_jingles.py`) | Noten: Guild Trip; Klangsammlung: S. Christian Collins | Noten GPL wie Guild Trip; GeneralUser GS erlaubt die freie Nutzung für eigene Musik, auch kommerziell | GeneralUser GS 1.47 |
 
 Regel für neue Einträge / Rule for new entries: Quelle, Autor, Lizenz und genaue Version
 (Commit/Release) eintragen, bevor die Daten ins Paket kommen. Nur Lizenzen, die mit der

@@ -1265,6 +1265,7 @@ local CORE_FEATURE_PLACE={
     ["core.loginSummary"]={"general","Hinweise",12},
     ["core.sounds"]={"look","Klänge",40},
     ["core.questSounds"]={"look","Klänge",42},
+    ["core.greeting"]={"look","Klänge",43},
     ["core.autoRepair"]={"general","Händler",30},
     ["core.autoRepairGuild"]={"general","Händler",31,1},
     ["core.sellJunk"]={"general","Händler",32},

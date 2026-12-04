@@ -121,3 +121,31 @@ function QT.Provider(link, kind)
 end
 
 if ONE.LinkTips then ONE.LinkTips:Register("nav.questTip", QT.Provider) end
+
+-- ===== Quest-Links von Questie-Nutzern (Spielbild 2.12.2026: "[[60] Handwerksverfügung: Schwarze Magiestoffweste
+-- (94310)] was ist das?") =====
+-- Questie verschickt Quest-Links als Text "[[Stufe] Name (Nummer)]"; nur Questie macht daraus wieder einen Link.
+-- Hier wird daraus in der ANZEIGE ein echter gelber Quest-Link (Tooltip mit Guild-Trip-Zeilen, Klick, Navi).
+-- Gesendeter, gespeicherter und kopierter Text bleibt unveraendert (ONE.LinkTips:AddMarker).
+local function MarkPlain(text)
+    if not text:find("[[", 1, true) then return text end
+    return (text:gsub("%[%[(%d+)([^%]]*)%] ([^%[%]]-) %((%d+)%)%]", function(level, extra, name, id)
+        local qid, lvl = tonumber(id), tonumber(level)
+        if not (qid and qid > 0 and lvl and lvl > 0 and lvl <= 100) then return nil end
+        return "|cffffff00|Hquest:" .. qid .. ":" .. lvl .. "|h[[" .. level .. extra .. "] " .. name .. "]|h|r"
+    end))
+end
+QT.MarkQuestiePlain = MarkPlain
+function QT.MarkQuestie(text)
+    if type(text) ~= "string" or text == "" or not text:find("[[", 1, true) then return text end
+    if ONE.FeatureOn and not ONE:FeatureOn("nav.questTip") then return text end
+    local LT = ONE.LinkTips
+    if LT and LT.EachPlain then return LT.EachPlain(text, MarkPlain) end
+    return text:find("|H", 1, true) and text or MarkPlain(text)
+end
+if ONE.LinkTips and ONE.LinkTips.AddMarker then
+    ONE.LinkTips:AddMarker("questie", QT.MarkQuestie)
+    -- vor allen anderen (Dungeon-Namen, Koordinaten), sonst markieren die zuerst Teile des Questnamens
+    local list = ONE.LinkTips.markers
+    if type(list) == "table" and #list > 1 and list[#list].id == "questie" then table.insert(list, 1, table.remove(list)) end
+end

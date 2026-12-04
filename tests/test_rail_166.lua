@@ -324,6 +324,19 @@ shownLink = nil
 local nb = R:AddBubble({kind = "guild", author = "Thorgrim", text = "ohne Link", time = clock}, "guild", false)
 nb.scripts.OnEnter(nb)
 assert(not shownLink, "ohne Link: nur der Hinweis")
+-- Klick auf eine Blase mit Link: Link oeffnen, Fenster bleibt zu (Nutzer 2.12.2026); ohne Link: Fenster
+local opened, oldOpen = nil, UI.OpenLink
+UI.OpenLink = function(link) opened = link end
+local winCalls, oldWin = {}, R.OpenWindow
+R.OpenWindow = function(_, view) winCalls[#winCalls + 1] = view end
+ib.linkIndex = 2
+ib.scripts.OnClick(ib, "LeftButton")
+assert(opened == "item:6448::::::::" and #winCalls == 0, "Klick: gezeigter Link, kein Fenster")
+opened = nil
+nb.scripts.OnClick(nb, "LeftButton")
+assert(not opened and #winCalls == 1, "ohne Link: Fenster wie bisher")
+R.OpenWindow = oldWin
+UI.OpenLink = oldOpen
 R:DropBubble(ib) R:DropBubble(nb)
 GameTooltip = nil
 -- eigene Emotes rechts (auch automatische), fremde links
