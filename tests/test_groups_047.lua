@@ -118,14 +118,18 @@ assert(#needers == 1 and needers[1].name == "Garona-Testrealm" and needers[1].le
 local q5723
 for _, x in ipairs(M:Dungeons()) do if x.key == "rfc" then for _, q in ipairs(x.quests) do if q.ids[1] == 5723 then q5723 = q end end end end
 assert(#S:QuestNeeders("rfc", q5723) == 1)
--- Dungeonseite zeigt Spalte GILDE und "Auch offen bei"
+-- Dungeonseite: Kachel zeigt "Gilde +1", Detailseite "Auch offen bei" und Spalte GILDE (06.12.2026 Kacheln)
 tabs.dungeons()
+local tileGuild
+for _, r in ipairs(made) do if r.kind == "Button" and r.badgeBg and r.item and r.item.key == "rfc" then tileGuild = r.guild.text end end
+assert(tileGuild == "Gilde +1", "Kachel: " .. tostring(tileGuild))
+d.Page:Open("rfc")
 local line
 for _, r in ipairs(made) do if r.kind == "FontString" and type(r.text) == "string" and r.text:find("Auch offen bei", 1, true) then line = r.text end end
 assert(line and line:find("Garona", 1, true) and line:find("(14)", 1, true), tostring(line))
 local gildeCell
-for _, r in ipairs(made) do if r.kind == "Button" and r.cells and r.cells.guild and r.item and r.item.key == "rfc" then gildeCell = r.cells.guild.text end end
-assert(gildeCell == "1", "Spalte GILDE: " .. tostring(gildeCell))
+for _, r in ipairs(made) do if r.kind == "Button" and r.cells and r.cells.guild and r.item and r.item.q and not r.item.pre and r.item.q.ids[1] == 5723 then gildeCell = r.cells.guild.text end end
+assert(gildeCell == "+1", "Spalte GILDE: " .. tostring(gildeCell))
 -- Abmelden entfernt Boo
 S:Receive("ONEGRP1", "POFF", "GUILD", "Garona-Testrealm")
 assert(#S:Needers("rfc") == 0)

@@ -429,6 +429,7 @@ function Routes.Pull(points, maxStraight, ratio, continent)
     end
     local out, i = {points[1]}, 1
     while i < n do
+        Slice() -- lange Wege: auch das Glaetten in Haeppchen
         local jump
         for j = n, i + 2, -1 do
             local along = cum[j] - cum[i]

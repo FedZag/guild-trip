@@ -1868,9 +1868,15 @@ function G.TimedFirst(plan, timers)
         if not bestLeft or left < bestLeft then bestID, bestLeft = id, left end
     end
     if not bestID then return end
+    -- Ziel wartet auf eine Zwischenquest (Feld 18, Spieltest 06.12.2026 "Heilmittel benoetigt" mit Zeitlimit): nicht
+    -- das Ziel vorziehen, sondern den ersten Schritt der Zwischenquest(en) – der Plan hat sie schon davor gelegt
+    local chain = {[bestID] = true}
+    local Q = rawget(_G, "GuildTripQuestDB")
+    local e = Q and Q.q and Q.q[bestID]
+    for _, hid in ipairs(e and type(e[18]) == "table" and e[18] or {}) do chain[hid] = true end
     for i, st in ipairs(plan.steps) do
         for _, a in ipairs(st.actions or {}) do
-            if a.id == bestID and (a.kind == "obj" or a.kind == "turnin") then
+            if a.id and chain[a.id] and (a.kind == "obj" or a.kind == "turnin" or (a.id ~= bestID and a.kind == "accept")) then
                 if i > 1 then table.remove(plan.steps, i) table.insert(plan.steps, 1, st) end
                 plan.timed = {id = bestID, left = bestLeft, at = Try(GetTime) or 0}
                 return true

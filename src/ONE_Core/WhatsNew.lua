@@ -10,6 +10,13 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["0.9.5-alpha"] = {
+        "Neu: Dungeon-Seite mit Bildern – alle Dungeons als Kacheln, ein Klick öffnet eine eigene Seite mit Vorquests, Quests, Bossen & Beute, empfohlenen Stufen und Vorbereitung (Essen, Elixier, Trank)",
+        "Neu: Optionen › Grafik › „Für deinen Rechner“ – passende Grafik und Bildraten-Grenze für deine Grafikkarte, mit „Wie vorher“ zum Zurücknehmen",
+        "Talente: Knopf „Talente bestätigen“ auf der Klasse-Seite; alle Talentpläne gegen die aktuellen Talentbäume geprüft und korrigiert",
+        "Navi: Wegenetz aus den neuesten Laufkarten neu gebaut (Höhlen, Tunnel, bessere Straßen, kürzere Umwege)",
+        "Auktionshaus: Preise holen stört das Einstellen nicht mehr",
+    },
     ["0.9.4-alpha"] = {
         "Neu: Ablauf-Leiste – dein Kampfablauf als Symbole samt Taste, frei verschiebbar, passend zu Stufe, Spielstil und Situation (einschalten unter Optionen › Klasse › Leisten)",
         "Klassen an Forever 1.60.1.71309 angepasst: neue Gleichgewicht-Talentpläne, Frost-Magier mit Eislanze auf Taste 2, Feuer- und Frostzauberschutz für alle Magier",

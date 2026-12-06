@@ -655,6 +655,7 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_WEAPONMAINHAND",
         sources = {
+            c3130 = {count = 1, kind = "normal", mapID = 1411, name = "Donnerechse", x = 0.391, y = 0.307},
             c3272 = {count = 1, kind = "normal", mapID = 1413, name = "Zänker der Kolkar", x = 0.48, y = 0.409},
         },
     },
@@ -1833,6 +1834,7 @@ classes.LootPack = {
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {
             c266849 = {count = 1, kind = "normal", mapID = 1411, name = "Kammschattenlauerer", x = 0.521, y = 0.603},
+            c275662 = {count = 1, kind = "normal", mapID = 1411, name = "Späher der Grollflossen", x = 0.588, y = 0.26},
             c3128 = {count = 1, kind = "normal", mapID = 1411, name = "Matrosin von Kul Tiras", x = 0.559, y = 0.593},
             c3197 = {
                 count = 1,

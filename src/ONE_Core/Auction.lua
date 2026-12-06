@@ -49,6 +49,36 @@ local function On() return ONE.FeatureOn and ONE:FeatureOn("core.ahCompare") end
 local function AutoOn() return On() and not (ONE.FeatureOn and not ONE:FeatureOn("core.ahAuto")) end
 A.AUTO_AGE = 3600   -- Preise aelter als 1 Stunde: beim Oeffnen neu holen
 
+-- Verkaufen-Reiter offen? Spieltest 06.12.2026: Solange Guild Trip alle Preise holt, wirft Blizzards
+-- Einstellen-Fenster Fehler (Anzahlung nil, Blizzard_AuctionHouseSellFrame.lua:477) und der Stapel
+-- laesst sich nicht einstellen. Darum: nie beim Verkaufen anfangen, beim Wechsel zum Verkaufen das
+-- Lesen anhalten und einmal Bescheid sagen.
+function A.Selling()
+    local f, modes = rawget(_G, "AuctionHouseFrame"), rawget(_G, "AuctionHouseFrameDisplayMode")
+    if not f then return false end
+    if type(f.GetDisplayMode) == "function" and type(modes) == "table" then
+        local ok, m = pcall(f.GetDisplayMode, f)
+        if ok and m ~= nil then return m == modes.CommoditiesSell or m == modes.ItemSell end
+    end
+    -- Rueckfall: sichtbare Verkaufen-Rahmen
+    for _, key in ipairs({"CommoditiesSellFrame", "ItemSellFrame"}) do
+        local sf = f[key]
+        if type(sf) == "table" and type(sf.IsVisible) == "function" and sf:IsVisible() then return true end
+    end
+    return false
+end
+function A:WatchMode()
+    local f = rawget(_G, "AuctionHouseFrame")
+    if self.modeHooked or not (f and type(f.SetDisplayMode) == "function" and hooksecurefunc) then return end
+    self.modeHooked = true
+    hooksecurefunc(f, "SetDisplayMode", function()
+        if A.scanning and A.Selling() and not A.scanning.warned then
+            A.scanning.warned = true
+            ONE:Print(T("Guild Trip holt gerade die Auktionshaus-Preise. Bitte mit dem Einstellen kurz warten, bis „Auktionshaus-Preise gemerkt“ im Chat steht – sonst meldet WoW einen Fehler."))
+        end
+    end)
+end
+
 function A.DB()
     local db = ONE.db
     if not db then return nil end
@@ -122,6 +152,10 @@ function A:Scan(quiet)
     end
     if not A.open then ONE:Print(T("Dafür das Auktionshaus öffnen.")) return false end
     if A.scanning then ONE:Print(T("Preise werden schon geholt …")) return false end
+    if A.Selling() then
+        if not quiet then ONE:Print(T("Preise holen geht nicht, während der Verkaufen-Reiter offen ist (sonst stört es das Einstellen). Erst zum Reiter „Kaufen“ wechseln.")) end
+        return false
+    end
     local db = A.DB()
     local wait = (db.scanAt or 0) + A.SCAN_COOLDOWN - Now()
     if wait > 0 then
@@ -162,6 +196,8 @@ function A:ReadScan()
     local best, offers, i = {}, 0, 0
     local function Step()
         if A.scanning ~= run then return end
+        -- beim Verkaufen anhalten (stoert sonst das Einstellen), danach weiterlesen
+        if A.Selling() and A.open then After(1, Step) return end
         local stop = math.min(total, i + A.CHUNK)
         while i < stop do
             -- Index beginnt bei 0
@@ -304,17 +340,20 @@ function A:OnEvent(event)
     if event == "AUCTION_HOUSE_SHOW" then
         A.open = true
         local b = A:Button()
+        A:WatchMode()
         -- automatisch holen, wenn die letzte Komplett-Abfrage aelter als 1 Stunde ist (kurz warten, bis das Fenster steht)
         if AutoOn() then
             local db = A.DB()
             if db and Now() - (db.scanAt or 0) >= A.AUTO_AGE then
                 A.told = true
-                After(1, function()
-                    if A.open and not A.scanning then
-                        ONE:Print(T("Auktionshaus-Preise sind älter als eine Stunde – Guild Trip holt sie neu (Fenster offen lassen)."))
-                        A:Scan(true)
-                    end
-                end)
+                local function Try2()
+                    if not A.open or A.scanning then return end
+                    -- erst anfangen, wenn gerade nicht eingestellt wird
+                    if A.Selling() then After(2, Try2) return end
+                    ONE:Print(T("Auktionshaus-Preise sind älter als eine Stunde – Guild Trip holt sie neu (Fenster offen lassen)."))
+                    A:Scan(true)
+                end
+                After(1, Try2)
             end
         end
         -- einmal je Sitzung sagen, wo es den Knopf gibt (Nutzer 28.11.: "ich finde den button nicht")

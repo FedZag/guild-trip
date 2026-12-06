@@ -78,6 +78,13 @@ assert(confirmed:find("Willensentzug (Rang 0 › 1)", 1, true) and confirmed:fin
 assert(#purchases == 1 and purchases[1][1] == 77 and purchases[1][2] == 2 and commits == 0 and nodes[2].ranks == 1,
     "Forever uebernimmt sofort: keine Bestaetigung hinterher")
 assert(printed[#printed]:find("Talentpunkt gesetzt: Willensentzug (Rang 1)", 1, true))
+-- ohne Rueckmeldung des Spiels gilt der Punkt als offen (Knopf "Talente bestaetigen") ...
+assert(Tl:Pending(), "offen bis zur Rueckmeldung")
+-- ... die Rueckmeldung "uebernommen" (TRAIT_CONFIG_UPDATED) raeumt das ab, ohne zu bestaetigen
+Tl:Initialize()
+Tl.frame.onEvent(Tl.frame, "TRAIT_CONFIG_UPDATED")
+assert(not Tl:Pending() and commits == 0, "uebernommen: kein Knopf, keine Bestaetigung")
+assert(type(ONE.db.classGuide.talentProbe) == "table" and ONE.db.classGuide.talentProbe.events[1] == "TRAIT_CONFIG_UPDATED", "Probe merkt Rueckmeldung")
 -- 3) Kein freier Punkt mehr: Hinweis verschwindet, Knopf meldet "keiner frei"
 Tl:Check()
 assert(alerts.talent == nil)
@@ -104,10 +111,27 @@ immediate = false
 free = 1
 local before = commits
 Tl:AskAndSpend()
-assert(commits == before + 1 and nodes[2].ranks == 4, "vorgemerkt -> bestaetigt")
+assert(commits == before and nodes[2].ranks == 3 and Tl:Pending(), "vorgemerkt, ohne Abfrage: Knopf statt Bestaetigung")
+assert(Tl:Commit() and commits == before + 1 and nodes[2].ranks == 4 and not Tl:Pending(), "Knopf bestaetigt")
+assert(printed[#printed]:find("Talente bestätigt.", 1, true))
+-- Spiel meldet "vorgemerkt": sofort bestaetigen
+C_Traits.ConfigHasStagedChanges = function() return staged ~= nil end
 free = 1
 Tl:AskAndSpend()
-assert(commits == before + 2 and nodes[2].ranks == 5)
+assert(commits == before + 2 and nodes[2].ranks == 5 and not Tl:Pending())
+-- Bestaetigen klappt nicht: Hinweis aufs Talentfenster
+C_Traits.ConfigHasStagedChanges = nil
+local realCommit = C_ClassTalents.CommitConfig
+C_ClassTalents.CommitConfig = function() return false end
+Tl.pending = 77
+assert(Tl:Commit() == false and not Tl:Pending() and printed[#printed]:find("Taste N", 1, true))
+C_ClassTalents.CommitConfig = realCommit
+-- im Kampf: nicht bestaetigen
+combat = true
+Tl.pending = 77
+assert(Tl:Commit() == false and Tl:Pending())
+combat = false
+Tl.pending = nil
 immediate = true
 -- Knoten, der (noch) nicht kaufbar ist: kein Knopf
 free = 1

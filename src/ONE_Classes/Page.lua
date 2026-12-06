@@ -176,6 +176,9 @@ function Page:Build(panel)
     -- Einen Punkt nach Plan setzen (mit Rueckfrage); nur sichtbar, wenn ein Punkt frei ist
     self.spendButton = ONE.Widgets:Button(talent, "Nächsten Punkt setzen", 170, 22, "TOPLEFT", 12, -78,
         function() classes.Talents:AskAndSpend(function() Page:Refresh() end) end)
+    -- Gesetzte, noch nicht uebernommene Punkte bestaetigen (wie "Bestaetigen" im Talentfenster)
+    self.commitButton = ONE.Widgets:Button(talent, "Talente bestätigen", 170, 22, "TOPLEFT", 12, -78,
+        function() classes.Talents:Commit() Page:Refresh() end)
 
     local trainer = Card(bv, RIGHT_X, -172, RIGHT_W, 84, "Lehrer")
     -- Maus drueber: alle kommenden Zauber nach Stufe (vom letzten Lehrerbesuch)
@@ -280,6 +283,8 @@ function Page:BuildTree(parent)
     -- Talente setzen: Knopf (ein Punkt, Rueckfrage) und Haekchen fuer die Automatik (Standard aus)
     tv.spend = ONE.Widgets:Button(tv, "Nächsten Punkt setzen", 170, 22, "TOPLEFT", 300, -30,
         function() classes.Talents:AskAndSpend(function() Page:Refresh() end) end)
+    tv.commit = ONE.Widgets:Button(tv, "Talente bestätigen", 170, 22, "TOPLEFT", 300, -30,
+        function() classes.Talents:Commit() Page:Refresh() end)
 
     tv.legend = Text(tv, "GTFont_GameFontHighlightSmall", 0, -412, W, "soft",
         "|cff40e040Grün|r = gesetzt · |cffffd100Gold|r = nächster Punkt · Zahl oben links = Reihenfolge im Plan · grau = noch gesperrt",
@@ -770,10 +775,16 @@ function Page:Refresh()
         self.talentNote:SetText(t.canBuy == false and T("Noch gesperrt – erst weiter oben Punkte setzen.")
             or (build.talentsNote and T(build.talentsNote)) or "")
     end
-    local canSpend = classes.Talents and classes.Talents:CanSpend(p, step, t) and p.level >= 10
+    -- Offene (noch nicht bestaetigte) Punkte gehen vor: erst bestaetigen, dann der naechste
+    local pendingCommit = classes.Talents and classes.Talents:Pending()
+    local canSpend = not pendingCommit and classes.Talents and classes.Talents:CanSpend(p, step, t) and p.level >= 10
     for _, button in ipairs({self.spendButton, self.treeView and self.treeView.spend}) do
         if canSpend then button:Show() else button:Hide() end
     end
+    for _, button in ipairs({self.commitButton, self.treeView and self.treeView.commit}) do
+        if pendingCommit then button:Show() else button:Hide() end
+    end
+    if pendingCommit then self.talentNote:SetText("") end
     if self.treeView and self.treeView.auto and self.treeView.auto.Refresh then self.treeView.auto:Refresh() end
 
     -- Lehrer

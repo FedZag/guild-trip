@@ -12,7 +12,8 @@
 --   Data.lua  GuildTripQuestDB.q[id] = {stufe, mindeststufe, volk, klasse, vorquests(eine von), geber, abgabe, ziele,
 --                                       vorquests(alle), schliesst_aus, EP, naechste_in_kette, hoechststufe, gebiet,
 --                                       beruf {skill, mindestwert} – nur wenn noetig, Startgegenstand,
---                                       Quest-Gegenstand (sourceItemId) – nur wenn vorhanden}
+--                                       Quest-Gegenstand (sourceItemId) – nur wenn vorhanden,
+--                                       Zwischenquests, deren Belohnung ein Gegenstands-Ziel ist – nur wenn vorhanden}
 --             GuildTripQuestDB.n[nr] = {fraktion, karte, x, y, karte, x, y, …} (nr > 0 NPC, nr < 0 Objekt,
 --                                       nr >= 9000000 Erkundungsort der Quest nr-9000000)
 --   Names_deDE.lua / Names_enUS.lua  Questtitel und NPC-/Objektnamen
@@ -171,6 +172,25 @@ local function RewardGivers(itemID, forQuest)
     return out
 end
 -- Gegenstand -> Quellen (Monster/Objekte, die ihn fallen lassen), höchstens 3
+-- Feld 18: Zwischenquests, deren Belohnung ein Gegenstands-Ziel ist – das Ziel ist erst nach deren Abgabe da
+-- (Spieltest 06.12.2026 "Heilmittel benoetigt": das Gegengift gibt es nur fuer "Suche nach dem Gegengift"; Questie
+-- fuehrt den Abgeber Kor'ghan zusaetzlich als "Beute"-Quelle, darum unabhaengig von den Quellen erkennen).
+-- Nur Zwischenquests, die zu DIESER Quest gehoeren (Kind-Quest / parentQuest), wie bei RewardGivers.
+local function Helpers(itemID, forQuest, help)
+    local it = items[itemID]
+    if type(it) ~= "table" or not forQuest then return end
+    local parent = quests[forQuest]
+    local child = {}
+    for _, c in ipairs(type(parent) == "table" and type(parent[14]) == "table" and parent[14] or {}) do child[c] = true end
+    for _, rq in ipairs(type(it[6]) == "table" and it[6] or {}) do
+        local qd = quests[rq]
+        if rq ~= forQuest and type(qd) == "table" and (child[rq] or qd[25] == forQuest) then
+            local seen = false
+            for _, h in ipairs(help) do if h == rq then seen = true end end
+            if not seen then help[#help + 1] = rq end
+        end
+    end
+end
 local function ItemSources(itemID, forQuest)
     local it = items[itemID]
     if type(it) ~= "table" then return {} end
@@ -226,10 +246,13 @@ for _, id in ipairs(ids) do
         local drop = startItem and #givers == 0 and startItem or nil
         local ends = {}
         for _, nr in ipairs(Unique(Starters(d[3]))) do if AddNode(nr, 5) then ends[#ends + 1] = nr end end
-        local objs, obj = {}, d[10] or {}
+        local objs, obj, help = {}, d[10] or {}, {}
         for _, c in ipairs(obj[1] or {}) do objs[#objs + 1] = c[1] end
         for _, o in ipairs(obj[2] or {}) do objs[#objs + 1] = -o[1] end
-        for _, it in ipairs(obj[3] or {}) do for _, nr in ipairs(ItemSources(it[1], id)) do objs[#objs + 1] = nr end end
+        for _, it in ipairs(obj[3] or {}) do
+            for _, nr in ipairs(ItemSources(it[1], id)) do objs[#objs + 1] = nr end
+            Helpers(it[1], id, help)
+        end
         for _, kc in ipairs(obj[5] or {}) do
             local list = type(kc[1]) == "table" and kc[1] or {}
             objs[#objs + 1] = kc[2] or list[1]
@@ -272,7 +295,9 @@ for _, id in ipairs(ids) do
                 type(d[18]) == "table" and tonumber(d[18][1]) and {d[18][1], d[18][2] or 1} or nil, startItem,
                 -- Feld 17: Gegenstand, den man mit der Quest bekommt (sourceItemId, z. B. Knueppel des Vorarbeiters bei
                 -- "Faule Peons"); hat er eine Benutzen-Wirkung, zeigt der Kasten einen Knopf (Spieltest 05.12.2026)
-                tonumber(d[11]) and d[11] > 0 and d[11] or nil}
+                tonumber(d[11]) and d[11] > 0 and d[11] or nil,
+                -- Feld 18: Zwischenquests, deren Belohnung ein Gegenstands-Ziel ist (erst abgeben, dann ist das Ziel da)
+                List(help) or nil}
             kept = kept + 1
         else
             skipped = skipped + 1
@@ -301,10 +326,12 @@ for id in pairs(q) do qids[#qids + 1] = id end
 table.sort(qids)
 for _, id in ipairs(qids) do
     local e = q[id]
-    f:write(string.format("[%d]={%d,%d,%d,%d,%s,%s,%s,%s,%s,%s,%d,%d,%d,%d%s%s%s},\n", id, e[1], e[2], e[3], e[4],
+    f:write(string.format("[%d]={%d,%d,%d,%d,%s,%s,%s,%s,%s,%s,%d,%d,%d,%d%s%s%s%s},\n", id, e[1], e[2], e[3], e[4],
         L(e[5]), L(e[6]), L(e[7]), L(e[8]), L(e[9]), L(e[10]), e[11], e[12], e[13], e[14],
-        (e[15] or e[16] or e[17]) and ("," .. L(e[15])) or "", (e[16] or e[17]) and ("," .. (e[16] or "false")) or "",
-        e[17] and ("," .. e[17]) or ""))
+        (e[15] or e[16] or e[17] or e[18]) and ("," .. L(e[15])) or "",
+        (e[16] or e[17] or e[18]) and ("," .. (e[16] or "false")) or "",
+        (e[17] or e[18]) and ("," .. (e[17] or "false")) or "",
+        e[18] and ("," .. L(e[18])) or ""))
 end
 f:write("}\nD.n = {\n")
 local nids = {}

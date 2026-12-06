@@ -4,6 +4,30 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
+## 0.9.5-alpha (gebaut 06.12.2026)
+
+```
+## 0.9.5-alpha
+
+**English**
+- Talent plans: all 54 plans (levelling and raid, all classes) checked against the current talent trees. In 13 levelling plans a talent came before its prerequisite was fully ranked (e.g. Combat Rogue Riposte, Holy Priest Prayer of Mending, Restoration Druid Wild Growth) – the order is fixed, so every suggested point can actually be spent.
+- Talents: new "Confirm talents" button on the Class page. Points spent with Guild Trip that the game has not taken over yet are confirmed right there – no need to open the talent window. Automatic spending confirms by itself.
+- Auction house: getting all prices no longer disturbs posting (WoW error "compare nil with number", stack could not be posted). Guild Trip never starts on the Sell tab, pauses while you post and tells you once to wait.
+- Navigation: walking network rebuilt from the newest Shortest Path Forever walking maps (Forever 1.60.1.71309: caves, Dun Algaz tunnel, repaired walking areas, better road coverage). Measured on the same 200 routes: shorter detours (worst 1.31 → 1.26 × the real shortest way). Smoothing long routes now also runs in small steps (no hitch).
+- Dungeons page redesigned: all dungeons as picture tiles (their loading screens), four side by side, with level, open quests and how many guild members still need them. Search and filter stay on top. A click opens a page of its own for the dungeon: every quest with its prerequisites right below (with level and quest giver), bosses & loot, recommended levels (hard / doable / fitting / easy, your level marked), preparation for your role (food, elixir, potion) with the nearest known food & drink vendor at the entrance, the entrance itself, navi, "Find group" and "Do prerequisites now". Clicking a dungeon name in chat opens its page directly.
+- Options › Graphics: new button "For your computer". Guild Trip checks your graphics card, measures for 5 seconds how smoothly the game runs and suggests a graphics quality (shadows, view distance and details included, just like WoW's own slider) plus a frame rate limit (easier on laptops). Applies only after you confirm; "As before" undoes it.
+
+**Deutsch**
+- Talentpläne: alle 54 Pläne (Leveln und Raid, alle Klassen) gegen die aktuellen Talentbäume geprüft. In 13 Leveln-Plänen kam ein Talent, bevor seine Voraussetzung voll ausgebaut war (z. B. Kampf-Schurke Riposte, Heilig-Priester Gebet der Besserung, Wiederherstellungs-Druide Wildwuchs) – Reihenfolge korrigiert, jeder vorgeschlagene Punkt ist jetzt auch setzbar.
+- Talente: neuer Knopf „Talente bestätigen“ auf der Klasse-Seite. Mit Guild Trip gesetzte Punkte, die das Spiel noch nicht übernommen hat, werden direkt dort bestätigt – das Talentfenster muss nicht mehr auf. Die Automatik bestätigt selbst.
+- Auktionshaus: Das Holen aller Preise stört das Einstellen nicht mehr (WoW-Fehler „compare nil with number“, Stapel ließ sich nicht einstellen). Guild Trip fängt nie im Verkaufen-Reiter an, hält beim Einstellen an und sagt einmal, dass du kurz warten sollst.
+- Navi: Wegenetz aus den neuesten Laufkarten von Shortest Path Forever neu gebaut (Forever 1.60.1.71309: Höhlen, Tunnel Dun Algaz, reparierte Laufflächen, bessere Straßen). Gemessen auf denselben 200 Wegen: kleinere Umwege (schlechtester 1,31 → 1,26 × kürzester echter Weg). Auch das Glätten langer Wege läuft jetzt in kleinen Stücken (kein Ruckler).
+- Dungeon-Seite neu: alle Dungeons als Kacheln mit Bild (ihr Ladebildschirm), vier nebeneinander, mit Stufe, offenen Quests und wie viele aus der Gilde sie noch brauchen. Suche und Auswahl bleiben oben. Ein Klick öffnet eine eigene Seite für den Dungeon: alle Quests mit ihren Vorquests direkt darunter (mit Stufe und Questgeber), Bosse & Beute, empfohlene Stufen (schwer / machbar / passend / leicht, deine Stufe markiert), Vorbereitung für deine Rolle (Essen, Elixier, Trank) mit dem nächsten bekannten Händler für Essen & Trinken am Eingang, der Eingang selbst, Navi, „Gruppe suchen“ und „Vorquests jetzt machen“. Klick auf einen Dungeon-Namen im Chat öffnet direkt seine Seite.
+- Optionen › Grafik: neuer Knopf „Für deinen Rechner“. Guild Trip schaut, welche Grafikkarte du hast, misst 5 Sekunden, wie flüssig das Spiel läuft, und schlägt eine Grafikqualität vor (samt Schatten, Sichtweite und Details, wie WoWs eigener Regler) plus eine Grenze für die Bilder pro Sekunde (schont Laptops). Erst nach deinem OK, „Wie vorher“ nimmt es zurück.
+```
+
+---
+
 ## 0.9.4-alpha (gebaut 06.12.2026)
 
 ```

@@ -156,6 +156,52 @@ assert(printed[#printed]:find("1 Gegenst"), tostring(printed[#printed]))
 local st = A.StatusLines()
 assert(st[1]:find("Gemerkte Preise") and st[3]:find("fertig"), st[3])
 
+-- 6b) Spieltest 06.12.: Preise holen stoert Blizzards Einstellen -> nie beim Verkaufen
+AuctionHouseFrameDisplayMode = {Buy = {}, ItemSell = {}, CommoditiesSell = {}}
+local modes = AuctionHouseFrameDisplayMode
+local savedNow = now
+AuctionHouseFrame.mode = modes.Buy
+function AuctionHouseFrame:GetDisplayMode() return self.mode end
+function AuctionHouseFrame:SetDisplayMode(m) self.mode = m end
+hooksecurefunc = function(t, name, fn) local orig = t[name] t[name] = function(...) orig(...) fn(...) end end
+Fire("AUCTION_HOUSE_SHOW")   -- haengt sich jetzt an den Reiterwechsel
+assert(A.modeHooked, "Reiterwechsel beobachtet")
+now = now + 16 * 60
+AuctionHouseFrame:SetDisplayMode(modes.CommoditiesSell)
+printed = {}
+local asked = C_AuctionHouse.asked
+cmds.ahpreise()
+assert(C_AuctionHouse.asked == asked and printed[1]:find("Verkaufen-Reiter", 1, true), "beim Verkaufen nicht holen")
+AuctionHouseFrame:SetDisplayMode(modes.Buy)
+replicate = {[1] = {98, 1, 70}}
+cmds.ahpreise()
+assert(C_AuctionHouse.asked == asked + 1)
+printed = {}
+AuctionHouseFrame:SetDisplayMode(modes.ItemSell)
+AuctionHouseFrame:SetDisplayMode(modes.CommoditiesSell)
+assert(#printed == 1 and printed[1]:find("kurz warten", 1, true), "einmal Bescheid sagen")
+Fire("REPLICATE_ITEM_LIST_UPDATE")
+RunTimers()
+assert(not A.Price(98) and A.scanning, "beim Verkaufen: Lesen angehalten")
+AuctionHouseFrame:SetDisplayMode(modes.Buy)
+RunTimers()
+assert(A.Price(98) == 70 and not A.scanning, "danach weitergelesen")
+-- automatisch: wartet, bis nicht mehr verkauft wird
+ONE.db.ahAuto = true
+now = now + 2 * 3600
+AuctionHouseFrame:SetDisplayMode(modes.CommoditiesSell)
+asked = C_AuctionHouse.asked
+Fire("AUCTION_HOUSE_CLOSED")
+Fire("AUCTION_HOUSE_SHOW")
+RunTimers()
+assert(C_AuctionHouse.asked == asked and not A.scanning, "automatisch nicht beim Verkaufen")
+AuctionHouseFrame:SetDisplayMode(modes.Buy)
+RunTimers()
+assert(C_AuctionHouse.asked == asked + 1, "automatisch, sobald nicht mehr verkauft wird")
+RunTimers()
+ONE.db.ahAuto = false
+now = savedNow
+
 -- 7) Tooltip-Zeile mit Alter und Stapel
 local lines = {}
 local tt = {GetItem = function() return "I14", "|Hitem:14|h" end, AddDoubleLine = function(_, l, r) lines[#lines + 1] = l .. "=" .. r end}

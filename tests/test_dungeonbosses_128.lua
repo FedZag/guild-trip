@@ -138,26 +138,29 @@ assert(B.Colored(it) == "|cff1eff00Welkhaube|r")
 local unknown = B.Item(271202)
 assert(unknown.name == nil and loads[#loads] == 271202 and B.Colored(unknown):find("#271202", 1, true))
 
--- 4) Seite: Umschalter nur bei Dungeons mit Bossdaten, Bossliste + Beute + Nennung
+-- 4) Detailseite (06.12.2026): Reiter "Bosse & Beute" nur bei Dungeons mit Bossdaten, Bossliste + Beute + Nennung
 M:Store().category = "all"
 tabs.dungeons()
 local function Find(pred) for _, r in ipairs(made) do if pred(r) then return r end end end
 local function All(pred) local t = {} for _, r in ipairs(made) do if pred(r) then t[#t + 1] = r end end return t end
-local dungeonRows = All(function(r) return r.kind == "Button" and r.cells and r.cells.open end)
+local P = d.Page
+-- die Seite kann mehrfach gebaut sein: immer die zuletzt gebaute ansprechen
 local function Select(key)
-    -- die Seite kann mehrfach gebaut sein (Buch/Fenster): Suchtext in alle Suchfelder
-    local boxes = All(function(r) return r.kind == "EditBox" and r.scripts["hook:OnTextChanged"] and r.point and r.point[5] == -30 end)
-    for _, box in ipairs(boxes) do box.text = key end
-    boxes[#boxes].scripts["hook:OnTextChanged"]()
-    for _, r in ipairs(dungeonRows) do if r.item and r.item.key == key then r.scripts.OnClick(r, "LeftButton") return true end end
+    local tile
+    for _, r in ipairs(made) do if r.kind == "Button" and r.badgeBg and r.item and r.item.key == key and r.shown then tile = r end end
+    if not tile then P:Open(key) return P:IsDetail() end
+    tile.scripts.OnClick(tile, "LeftButton")
+    return P:IsDetail() and P.state.selected.key == key
 end
-local viewBtn = Find(function(r) return r.kind == "Button" and r.point and r.point[1] == "TOPRIGHT" and r.point[5] == -75 end)
-assert(viewBtn, "Umschalter fehlt")
+local viewBtn = P.bossTab
+assert(viewBtn and P.questTab, "Reiter fehlen")
 assert(Select("drowned"))
-assert(not viewBtn.shown, "ohne Bossdaten kein Umschalter")
+assert(not viewBtn.shown, "ohne Bossdaten kein Reiter Bosse & Beute")
+P:ShowGrid()
 assert(Select("dalaran"))
 assert(viewBtn.shown, "Dalaran hat Bosse")
 viewBtn.scripts.OnClick(viewBtn, "LeftButton")
+assert(P.state.view == "bosses")
 local bossRows = All(function(r) return r.kind == "Button" and r.cells and r.cells.name and not r.cells.open and not r.cells.tag and r.parent and r.parent.w == d.Bosses.BOSS_W end)
 assert(bossRows[1].shown and bossRows[1].item == B:For("dalaran")[1], "Bossliste zeigt Dalaran")
 assert(bossRows[1].cells.name.text:find("Atrexis der Grabritter", 1, true))
@@ -183,7 +186,12 @@ assert(linked and linked:find("item:" .. lootRows[1].item.id, 1, true))
 assert(Find(function(r) return r.kind == "FontString" and type(r.text) == "string" and r.text:find("Dungeon Codex (Baxter", 1, true) end), "Nennung fehlt")
 local qrow = Find(function(r) return r.kind == "Button" and r.cells and r.cells.tag end)
 assert(qrow.parent and qrow.parent.shown == false, "Questliste in der Bossansicht versteckt")
--- Dungeon ohne Bossdaten: zurueck zu den Quests
+-- Reiter "Quests" zurueck
+P.questTab.scripts.OnClick(P.questTab, "LeftButton")
+assert(P.state.view == "quests" and qrow.parent.shown and not bossRows[1].parent.shown)
+-- anderer Dungeon ohne Bossdaten: Quests
+viewBtn.scripts.OnClick(viewBtn, "LeftButton")
+P:ShowGrid()
 assert(Select("drowned"))
 assert(not viewBtn.shown and qrow.parent.shown and not bossRows[1].parent.shown)
 assert(Find(function(r) return r.kind == "FontString" and type(r.text) == "string" and r.text:find("Sundee", 1, true) end))
@@ -291,22 +299,26 @@ C_QuestLog = oldQL
 local extra = M:Prereqs({ids = {92422}, prereqs = {{ids = {777777}, name = "Sonderquest"}}})
 assert(#extra == 3 and extra[3].ids[1] == 777777)
 -- Details: gleichnamige Kette mit "Teil n" statt scheinbar doppelter Eintraege (Nutzer 30.11.2026)
+P:ShowGrid()
 assert(Select("ruins"))
-local tormentRow
-for _, r in ipairs(All(function(r) return r.kind == "Button" and r.cells and r.cells.tag end)) do
-    if r.shown and r.item and r.item.ids and r.item.ids[1] == 97290 then tormentRow = r end
+-- Liste: Vorquests stehen eingerueckt darunter, gleichnamige mit "Teil n · Stufe x"
+local tormentItem, preNames = nil, {}
+for _, it in ipairs(P.questList.items) do
+    if it.q.ids[1] == 97290 then
+        if it.pre then preNames[#preNames + 1] = it.chain.Part(it.i, it.pre.ids) else tormentItem = it end
+    end
 end
-if tormentRow then
-    tormentRow.scripts.OnClick(tormentRow, "LeftButton")
-    local text
-    for _, r in ipairs(made) do if r.kind == "FontString" and type(r.text) == "string" and r.text:find("Danach geht die Kette weiter", 1, true) then text = r.text end end
-    assert(text, "Details mit Folgeschritten")
-    assert(text:find("Teil 1 · Stufe 21", 1, true) and text:find("Teil 2 · Stufe 21", 1, true) and text:find("Teil 5 · Stufe 21", 1, true), text)
-    assert(text:find("(Teil 3 von 5)", 1, true), "Kopfzeile nennt den Teil")
-    assert(not text:find("Teil 6", 1, true))
-else
-    print("Hinweis: Endlose Qual nicht in der sichtbaren Liste – Detailpruefung uebersprungen")
-end
+assert(tormentItem, "Endlose Qual in der Liste")
+assert(#preNames == 2 and preNames[1]:find("Teil 1 · Stufe 21", 1, true) and preNames[2]:find("Teil 2 · Stufe 21", 1, true), table.concat(preNames, " | "))
+P.state.quest, P.state.pre = tormentItem.q, nil
+P:Refresh()
+local text
+for _, r in ipairs(made) do if r.kind == "FontString" and type(r.text) == "string" and r.text:find("Danach geht die Kette weiter", 1, true) then text = r.text end end
+assert(text, "Details mit Folgeschritten")
+assert(text:find("Teil 4 · Stufe 21", 1, true) and text:find("Teil 5 · Stufe 21", 1, true), text)
+assert(text:find("(Teil 3 von 5)", 1, true), "Kopfzeile nennt den Teil")
+assert(text:find("Vorquests: ", 1, true), "Stand der Vorquests")
+assert(not text:find("Teil 6", 1, true))
 GuildTripQuestDB = nil
 -- 9) Hinweise der Dungeon-Questdaten auf Deutsch, Programmierer-Notizen nie (Nutzer 30.11.2026)
 local QN = d.QuestNote
@@ -325,4 +337,46 @@ assert(QN("5-step in-dungeon/Undercity chain; step order after the first two is 
 assert(QN(nil, "de") == nil and QN("", "de") == nil and QN("Unbekannt.", "de") == "Unbekannt.")
 local script2 = assert(io.open("scripts/import_bosses_classic.py")):read("*a")
 assert(not script2:find("exec(", 1, true) and not script2:find("eval(", 1, true))
+-- 8) Detailseite rechts (06.12.2026): Stufen-Empfehlung, Vorbereitung je Rolle, naechster Essens-Haendler beim Eingang
+local adv = M:Advice({advice = {hard = 15, medium = 17, atLevel = 19, easy = 24}})
+assert(#adv == 4 and adv[1].key == "hard" and adv[4].level == 24)
+assert(M:Advice({advice = {hard = 54, medium = 56}}) and #M:Advice({advice = {hard = 54, medium = 56}}) == 2, "unvollstaendige Daten")
+assert(M:Advice({advice = {easy = 30}}) == nil and M:Advice({}) == nil)
+-- jede Empfehlung der Questdaten passt zur Gruppensuche-Spanne grob (nicht erfunden, nur geprueft)
+for _, x in ipairs(d.QuestData.dungeons) do
+    if x.levels then for _, k in ipairs(M.ADVICE_KEYS) do local v = x.levels[k] assert(v == nil or (v >= 5 and v <= 62), x.name) end end
+end
+-- Klassen-Modul (Data.prep, Rolle aus der Ausrichtung) und Navi-Modul (Haendler, Weltkoordinaten) als Attrappe
+ONE.ns = {classes = {Data = {prep = {healer = {food = "Essen H", elixir = "Elixier H", potion = "Trank H"}, caster = {food = "Essen C", elixir = "E", potion = "T"}},
+    classes = {PRIEST = {roles = {"healer", "healer", "caster"}}}},
+    Player = {Read = function() return {classFile = "PRIEST", spec = 1} end}}}
+local prep, role = M:Prep()
+assert(role == "healer" and prep.food == "Essen H")
+ONE.ns.classes.Player.Read = function() return {classFile = "PRIEST", spec = 3} end
+assert(select(2, M:Prep()) == "caster", "Schatten = Zauberer")
+ONE.ns.classes.Player.Read = function() error("kaputt") end
+assert(select(2, M:Prep()) == "healer", "ohne Ausrichtung: erste Rolle der Klasse")
+ONE.ns.nav = {
+    Merchants = {List = function(_, f)
+        assert(f == "food")
+        return {{name = "Weit", mapID = 1, x = .9, y = .9}, {name = "Nah", mapID = 1, x = .52, y = .5}, {name = "Anderer Kontinent", mapID = 2, x = .5, y = .5}}
+    end},
+    Travel = {World = function(map, x, y) if map == 2 then return 2, x * 1000, y * 1000 end return 1, x * 1000, y * 1000 end,
+        Distance = function(ax, ay, bx, by) return math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2) end,
+        FormatDistance = function(v) return math.floor(v + .5) .. " m" end},
+}
+local keepGet = d.Entrances.Get
+d.Entrances.Get = function(_, key) if key == "wc" then return {mapID = 1, x = .5, y = .5, source = "data"} end end
+local m, dist = M:FoodVendor("wc")
+assert(m and m.name == "Nah" and math.abs(dist - 20) < .01, "naechster Haendler auf demselben Kontinent")
+assert(M:FoodVendor("rfc") == nil, "ohne Eingang kein Haendler")
+P:ShowGrid()
+P:Open("wc")
+local C = P.cards
+assert(C.prep.body.shown and C.prep.body.text:find("Essen H", 1, true) and C.prep.body.text:find("Trank H", 1, true))
+assert(C.prep.food.text:find("Nah", 1, true) and C.prep.food.text:find("20 m", 1, true), C.prep.food.text)
+assert(C.prep.head.text:find("Heiler", 1, true), tostring(C.prep.head.text))
+assert(C.levels.note.text:find("schwer ab 15", 1, true) and C.levels.note.text:find("leicht ab 24", 1, true))
+d.Entrances.Get = keepGet
+ONE.ns = nil
 print("OK: Bosse und Beute (4 Forever-Dungeons Dungeon Codex, Classic aus classic-db), Namen, Gegenstaende, Umschalter, Nennung")

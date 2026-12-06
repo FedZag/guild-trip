@@ -1,7 +1,11 @@
--- Project ONE Dungeons: Seite "Dungeons" im ONE-Fenster (Blizzard-Look).
--- Links: alle Dungeons, nach Stufe eingefaerbt, mit Suche und "passend".
--- Rechts: Quests des gewaehlten Dungeons mit Status, darunter die Details
--- (Questgeber, Ort, Vorquests, Hinweise) und "Hinfuehren" mit dem ONE-Pfeil.
+-- Project ONE Dungeons: Seite "Dungeons" im ONE-Fenster.
+-- Seit 06.12.2026 (Nutzer: "dungeons neben-/untereinander mit bild, darauf klicken -> separate seite mit allen
+-- pre-quests und quests, stufen, buff food etc."):
+--   Uebersicht: Kacheln mit dem Ladebildschirm des Dungeons (Art.lua), 4 nebeneinander, scrollbar;
+--               Suche und Auswahl (Fuer deine Stufe / Alle / Stufenbereiche) oben.
+--   Detailseite: Kopfbild mit Zurueck, Navi zum Eingang, Gruppe suchen, Vorquests jetzt machen;
+--               links Quests mit eingerueckten Vorquests (oder Bosse & Beute), darunter Einzelheiten;
+--               rechts Stufen (Gruppensuche + Empfehlung), Vorbereitung je Rolle, Eingang.
 local _, dungeons = ...
 local ONE = _G.ProjectONE
 local function Paint(tex, r, g, b, a) tex:SetColorTexture(r, g, b, a) end
@@ -16,9 +20,22 @@ local ICONS = {
     open = "Interface\\GossipFrame\\AvailableQuestIcon",
     locked = "Interface\\GossipFrame\\AvailableQuestIcon",
 }
+local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t"
 local STATUS_TEXT = {done = "Erledigt", log = "Im Questlog", open = "Annehmbar", locked = "Vorquests fehlen"}
 local CLASS_NAMES = {PALADIN = "Paladin", MAGE = "Magier", WARLOCK = "Hexenmeister", SHAMAN = "Schamane",
     PRIEST = "Priester", WARRIOR = "Krieger", ROGUE = "Schurke", HUNTER = "Jäger", DRUID = "Druide"}
+-- Stufen-Empfehlung: Beschriftung und Farbe des Abschnitts, der bei dieser Stufe beginnt
+local ADVICE = {
+    hard = {"schwer ab %d", {1, .35, .2}},
+    medium = {"machbar ab %d", {1, .82, 0}},
+    atLevel = {"passend ab %d", {.25, .75, .25}},
+    easy = {"leicht ab %d", {.6, .6, .6}},
+}
+
+-- Masse der Uebersicht (Inhalt 726 breit): 4 Kacheln, rechts Platz fuer die Scrollleiste
+Page.COLS, Page.TILE_H, Page.TILE_GAP = 4, 104, 10
+-- Masse der Detailseite
+Page.BANNER_H, Page.LEFT_W = 104, 440
 
 local function Text(parent, font, x, y, width, role, text)
     local fs = parent:CreateFontString(nil, "OVERLAY", font)
@@ -26,22 +43,49 @@ local function Text(parent, font, x, y, width, role, text)
     fs:SetWidth(width)
     fs:SetJustifyH("LEFT")
     fs:SetText(T(text or ""))
-    if ONE.Themes then ONE.Themes:RegisterText(fs, role or "text") end
+    if role and ONE.Themes then ONE.Themes:RegisterText(fs, role) end
     return fs
 end
 
 local function Byte(v) return math.floor(math.max(0, math.min(1, v)) * 255 + .5) end
 local function Hex(c) return string.format("|cff%02x%02x%02x", Byte(c[1]), Byte(c[2]), Byte(c[3])) end
 
-function Page:QuestIcon(row, status)
+-- Verlauf von dunkel (Anfang) nach klar: HORIZONTAL = links dunkel, VERTICAL = unten dunkel
+local function Shade(tex, orientation, alpha)
+    tex:SetColorTexture(1, 1, 1, 1)
+    local done = type(CreateColor) == "function" and tex.SetGradient
+        and pcall(tex.SetGradient, tex, orientation, CreateColor(0, 0, 0, alpha), CreateColor(0, 0, 0, .03))
+    if not done and tex.SetGradientAlpha then
+        done = pcall(tex.SetGradientAlpha, tex, orientation, 0, 0, 0, alpha, 0, 0, 0, .03)
+    end
+    if not done then tex:SetColorTexture(0, 0, 0, alpha * .6) end
+end
+
+-- duenner Rahmen aus vier Linien (fuer Kacheln: beim Drueberfahren gold)
+local function Edges(frame, r, g, b, a)
+    local e = {}
+    for i, p in ipairs({{"TOPLEFT", "TOPRIGHT"}, {"BOTTOMLEFT", "BOTTOMRIGHT"}, {"TOPLEFT", "BOTTOMLEFT"}, {"TOPRIGHT", "BOTTOMRIGHT"}}) do
+        local t = frame:CreateTexture(nil, "OVERLAY", nil, 1)
+        t:SetPoint(p[1], frame, p[1], 0, 0)
+        t:SetPoint(p[2], frame, p[2], 0, 0)
+        if i <= 2 then t:SetHeight(1) else t:SetWidth(1) end
+        e[i] = t
+    end
+    function e.Color(cr, cg, cb, ca) for i = 1, 4 do e[i]:SetColorTexture(cr, cg, cb, ca) end end
+    e.Color(r, g, b, a)
+    return e
+end
+
+function Page:QuestIcon(row, status, x)
     if not row.icon then
         row.icon = row:CreateTexture(nil, "ARTWORK")
         row.icon:SetSize(14, 14)
-        row.icon:SetPoint("LEFT", row, "LEFT", 6, 0)
     end
+    row.icon:SetPoint("LEFT", row, "LEFT", x or 6, 0)
     row.icon:SetTexture(ICONS[status] or ICONS.open)
     if row.icon.SetDesaturated then row.icon:SetDesaturated(status == "locked") end
     if row.icon.SetAlpha then row.icon:SetAlpha(status == "locked" and .45 or 1) end
+    row.icon:Show()
 end
 
 -- Kurzinfo rechts in der Questzeile
@@ -54,138 +98,228 @@ function Page:QuestTag(q)
     return ""
 end
 
+-- Kette einer Quest: Vorquests (aelteste zuerst), die Quest, Folgeschritte. Gleichnamige Ketten
+-- (z. B. 5x "Endlose Qual") bekommen "Teil n · Stufe x", sonst saehe es doppelt aus (Nutzer 30.11.2026).
+function Page.Chain(q)
+    local M = dungeons.Model
+    local prereqs, follow = M:Prereqs(q), M:FollowUps(q)
+    local titles = {}
+    for _, p in ipairs(prereqs) do titles[#titles + 1] = p.ids and M:Title({ids = p.ids, name = p.name}) or p.name end
+    titles[#titles + 1] = M:Title(q)
+    for _, id in ipairs(follow) do titles[#titles + 1] = M:Title({ids = {id}, name = M:DBTitle(id)}) end
+    local count = {}
+    for _, t in ipairs(titles) do count[t] = (count[t] or 0) + 1 end
+    local chain = {prereqs = prereqs, follow = follow, titles = titles}
+    -- i = Platz in der Kette (1 .. #prereqs = Vorquests, #prereqs + 1 = die Quest selbst)
+    function chain.Part(i, ids)
+        local t = titles[i]
+        if not (t and count[t] > 1) then return t end
+        local n = 0
+        for k = 1, i do if titles[k] == t then n = n + 1 end end
+        local lv = ids and (M:Levels({ids = ids}))
+        return t .. " |cff9d9d9d(" .. (lv and T("Teil %d · Stufe %d", n, lv) or T("Teil %d", n)) .. ")|r"
+    end
+    chain.repeated = count[titles[#prereqs + 1]] > 1
+    return chain
+end
+
+-- Wer/was eine Vorquest beginnt: Questgeber oder Startgegenstand (Beute)
+function Page.PreGiver(p)
+    if p.item then
+        local it = dungeons.Bosses and dungeons.Bosses.Item(p.item)
+        return (it and it.name) and T("beginnt mit %s (Beute)", dungeons.Bosses.Colored(it)) or T("beginnt mit einem Gegenstand (Beute)")
+    end
+    if p.db then return p.giver end
+    local info = dungeons.QuestData and dungeons.QuestData.prereqInfo and dungeons.QuestData.prereqInfo[p.name]
+    return info and info.giver and (info.giver .. (info.location and (", " .. info.location) or "")) or nil
+end
+
+-- Zeilen der Questliste: jede Quest, darunter eingerueckt ihre Vorquests (Nutzer 06.12.2026: "alle pre-quests")
+function Page.QuestRows(quests)
+    local rows = {}
+    for _, q in ipairs(quests or {}) do
+        local chain = Page.Chain(q)
+        rows[#rows + 1] = {q = q, chain = chain}
+        for i, p in ipairs(chain.prereqs) do rows[#rows + 1] = {q = q, pre = p, i = i, chain = chain} end
+    end
+    return rows
+end
+
 function Page:Build(panel)
     local M = dungeons.Model
     local store = M:Store()
     local W, H = ONE.UI.Layout.width, ONE.Geometry.tokens.contentHeight
-    local leftW, gap = 290, 12
-    local rightX, rightW = leftW + gap, W - leftW - gap
-    local state = {selected = nil, quest = nil, list = {}, view = "quests"}
+    -- ohne Kopfzeilen-Leiste stehen oben links die drei Umschalter (BuildCombined)
+    local top = ONE.UI.sidebar and 0 or 30
+    local state = {selected = nil, quest = nil, pre = nil, view = "quests", mode = "grid"}
+    self.state = state
+    if not store.category then store.category = store.suitableOnly and "level" or "all" end
 
-    -- ===== Linke Spalte: Dungeonliste =====
-    if not self.embedded then Text(panel, "GTFont_GameFontNormalLarge", 0, -4, leftW, "accent", T("Dungeons")) end
-    local okSearch, search = pcall(CreateFrame, "EditBox", nil, panel, "SearchBoxTemplate")
-    if not okSearch or not search then search = CreateFrame("EditBox", nil, panel) end
-    search:SetSize(leftW - 8, 22)
-    search:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -30)
+    local grid = CreateFrame("Frame", nil, panel)
+    grid:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
+    grid:SetSize(W, H)
+    local detail = CreateFrame("Frame", nil, panel)
+    detail:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
+    detail:SetSize(W, H)
+    detail:Hide()
+    self.grid, self.detail = grid, detail
+
+    -- ===== Uebersicht: Suche, Auswahl, Kacheln =====
+    local okSearch, search = pcall(CreateFrame, "EditBox", nil, grid, "SearchBoxTemplate")
+    if not okSearch or not search then search = CreateFrame("EditBox", nil, grid) end
+    search:SetSize(240, 22)
+    search:SetPoint("TOPLEFT", grid, "TOPLEFT", 4, -top)
     if search.SetAutoFocus then search:SetAutoFocus(false) end
-    local okCheck, check = pcall(CreateFrame, "CheckButton", nil, panel, "UICheckButtonTemplate")
-    if not okCheck or not check then check = CreateFrame("CheckButton", nil, panel) end
-    check:SetSize(24, 24)
-    check:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -56)
-    if check.SetChecked then check:SetChecked(store.suitableOnly) end
-    local checkLabel = Text(panel, "GTFont_GameFontHighlight", 26, -61, leftW - 26, "text")
-    -- 0.6.8 Blizzard-Aussehen: Auswahl mit Zaehlern statt Haekchen (Fuer deine Stufe, Alle,
-    -- Stufenbereiche, mit offenen Quests); im Buch bleibt das Haekchen
-    local category
-    if ONE.Kit and ONE.Kit.Dropdown then
-        check:Hide() checkLabel:Hide()
-        if not store.category then store.category = store.suitableOnly and "level" or "all" end
-        category = ONE.Kit:Dropdown(panel, {point = "TOPLEFT", x = 0, y = -56, width = leftW,
-            options = function() return Page:CategoryOptions() end,
-            get = function() return store.category end,
-            set = function(v) store.category = v end,
-            onChange = function() Page:Refresh() end})
-    end
-    local dungeonList
-    dungeonList = ONE.Kit:List(panel, {x = 0, y = -86, width = leftW, height = H - 86, rowHeight = 24,
-        columns = {
-            {key = "name", title = "DUNGEON", width = false and 142 or 116},
-            {key = "level", title = "STUFE", width = false and 46 or 40, align = "CENTER"},
-            {key = "open", title = "OFFEN", width = false and 46 or 38, align = "CENTER"},
-            {key = "guild", title = "GILDE", width = false and 46 or 38, align = "CENTER"},
-        },
-        render = function(row, d, cells)
-            local selected = state.selected and state.selected.key == d.key
-            cells.name:SetText(d.name)
-            cells.name:SetTextColor(d.color[1], d.color[2], d.color[3])
-            cells.level:SetText(d.min == d.max and tostring(d.min) or (d.min .. "–" .. d.max))
-            cells.level:SetTextColor(.9, .9, .9)
-            if not d.hasData then cells.open:SetText("–") cells.open:SetTextColor(.5, .5, .5)
-            elseif d.open == 0 then cells.open:SetText("|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t") cells.open:SetTextColor(1, 1, 1)
-            else cells.open:SetText(tostring(d.open)) cells.open:SetTextColor(1, .82, 0) end
-            local needers = dungeons.Share and #dungeons.Share:Needers(d.key) or 0
-            cells.guild:SetText(needers > 0 and tostring(needers) or "")
-            cells.guild:SetTextColor(.5, .9, .5)
-            if not row.selection then
-                row.selection = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-                row.selection:SetAllPoints(row)
-                Paint(row.selection, 1, .82, 0, .14)
-            end
-            if selected then row.selection:Show() else row.selection:Hide() end
-        end,
-        onClick = function(_, d) state.selected, state.quest = d, nil Page:Refresh() end,
-        onEnter = function(row, d)
-            if not GameTooltip then return end
-            GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-            GameTooltip:SetText(d.name)
-            if d.en and d.en ~= d.name then GameTooltip:AddLine(d.en, .62, .62, .62) end
-            GameTooltip:AddLine(T("Stufe %d–%d", d.min, d.max), 1, 1, 1)
-            if d.hasData then
-                GameTooltip:AddLine(T("%d von %d Quests erledigt", d.done, #d.quests), .8, .8, .8)
-            else
-                GameTooltip:AddLine(T("Noch keine Questdaten (neuer Forever-Dungeon)"), .7, .7, .7)
-            end
-            for _, n in ipairs(dungeons.Share and dungeons.Share:Needers(d.key) or {}) do
-                GameTooltip:AddLine(T("Gilde: %s (%d) – %d offen", dungeons.Share.Short(n.name), n.level, n.open), .5, .9, .5)
-            end
-            GameTooltip:Show()
-        end,
-    })
+    local category = ONE.Kit:Dropdown(grid, {point = "TOPLEFT", x = 256, y = -top, width = 230,
+        options = function() return Page:CategoryOptions() end,
+        get = function() return store.category end,
+        set = function(v) store.category = v end,
+        onChange = function() Page:Refresh() end})
+    local count = grid:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
+    count:SetPoint("TOPRIGHT", grid, "TOPRIGHT", -4, -top - 5)
+    count:SetJustifyH("RIGHT")
+    if ONE.Themes then ONE.Themes:RegisterText(count, "soft") end
+    self.count = count
 
-    -- ===== Rechte Spalte: Dungeon-Karte =====
-    local card = CreateFrame("Frame", nil, panel)
-    card:SetPoint("TOPLEFT", panel, "TOPLEFT", rightX, 0)
-    card:SetSize(rightW, H)
-    if ONE.Themes then ONE.Themes:RegisterPanel(card) end
-    -- 0.6.8 Blizzard-Aussehen: gezeichnete Karte als Kopfbild (scripts/build_maps.py), links
-    -- abgedunkelt, damit Titel und Angaben lesbar bleiben; je Dungeon fest eine von vier Landschaften
-    local banner, bannerLift
-    banner = card:CreateTexture(nil, "BACKGROUND", nil, 2)
-    banner:SetPoint("TOPLEFT", card, "TOPLEFT", 3, -3)
-    banner:SetPoint("TOPRIGHT", card, "TOPRIGHT", -3, -3)
-    banner:SetHeight(88)
-    -- 0.7.1: echter Ladebildschirm des Dungeons (Art.lua); dunkle Bilder werden mit einer
-    -- zweiten, addierten Lage aufgehellt. Ohne Bild: gezeichnete Karte (Map1-4).
-    bannerLift = card:CreateTexture(nil, "BACKGROUND", nil, 3)
+    local gridTop = top + 32
+    local listW = W - 24   -- rechts die Scrollleiste
+    local cols, gap, tileH = Page.COLS, Page.TILE_GAP, Page.TILE_H
+    local tileW = math.floor((listW - (cols - 1) * gap) / cols)
+    Page.TILE_W = tileW
+    local okScroll, gscroll = pcall(CreateFrame, "ScrollFrame", nil, grid, "UIPanelScrollFrameTemplate")
+    if not okScroll or not gscroll then gscroll = CreateFrame("ScrollFrame", nil, grid) end
+    gscroll:SetPoint("TOPLEFT", grid, "TOPLEFT", 0, -gridTop)
+    gscroll:SetSize(listW, H - gridTop)
+    local gchild = CreateFrame("Frame", nil, gscroll)
+    gchild:SetSize(listW, 1)
+    if gscroll.SetScrollChild then gscroll:SetScrollChild(gchild) end
+    self.gscroll, self.gchild = gscroll, gchild
+    local empty = Text(grid, "GTFont_GameFontHighlight", 8, -gridTop - 8, listW - 16, "soft")
+    if empty.SetWordWrap then empty:SetWordWrap(true) end
+
+    local tiles = {}
+    self.tiles = tiles
+    local function TileTip(t)
+        local d = t.item
+        if not (GameTooltip and d) then return end
+        GameTooltip:SetOwner(t, "ANCHOR_RIGHT")
+        GameTooltip:SetText(d.name)
+        if d.en and d.en ~= d.name then GameTooltip:AddLine(d.en, .62, .62, .62) end
+        GameTooltip:AddLine(T("Stufe %d–%d", d.min, d.max), 1, 1, 1)
+        if d.hasData then
+            GameTooltip:AddLine(T("%d von %d Quests erledigt", d.done, #d.quests), .8, .8, .8)
+        else
+            GameTooltip:AddLine(T("Noch keine Questdaten (neuer Forever-Dungeon)"), .7, .7, .7)
+        end
+        for _, n in ipairs(dungeons.Share and dungeons.Share:Needers(d.key) or {}) do
+            GameTooltip:AddLine(T("Gilde: %s (%d) – %d offen", dungeons.Share.Short(n.name), n.level, n.open), .5, .9, .5)
+        end
+        GameTooltip:AddLine(T("Klicken: Quests, Stufen, Bosse und Vorbereitung"), .7, .7, .7)
+        GameTooltip:Show()
+    end
+    local function MakeTile(i)
+        local t = CreateFrame("Button", nil, gchild)
+        t:SetSize(tileW, tileH)
+        t.img = t:CreateTexture(nil, "BACKGROUND", nil, 1)
+        t.img:SetAllPoints(t)
+        t.lift = t:CreateTexture(nil, "BACKGROUND", nil, 2)
+        t.lift:SetAllPoints(t)
+        t.lift:Hide()
+        t.shade = t:CreateTexture(nil, "BORDER", nil, 1)
+        t.shade:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 0, 0)
+        t.shade:SetPoint("BOTTOMRIGHT", t, "BOTTOMRIGHT", 0, 0)
+        t.shade:SetHeight(math.floor(tileH * .75))
+        Shade(t.shade, "VERTICAL", .9)
+        t.edges = Edges(t, .79, .64, .29, .45)
+        t.name = t:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormal")
+        t.name:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 9, 24)
+        t.name:SetWidth(tileW - 18)
+        t.name:SetJustifyH("LEFT")
+        -- eine Zeile; der volle Name steht im Kachel-Tooltip (kein zweiter Tooltip ueber der Kachel)
+        if ONE.Fit then ONE.Fit:Line(t.name, false) end
+        t.level = t:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
+        t.level:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 9, 8)
+        t.level:SetJustifyH("LEFT")
+        t.guild = t:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
+        t.guild:SetPoint("BOTTOMRIGHT", t, "BOTTOMRIGHT", -8, 8)
+        t.guild:SetJustifyH("RIGHT")
+        t.guild:SetTextColor(.5, .9, .5)
+        t.badgeBg = t:CreateTexture(nil, "OVERLAY", nil, 2)
+        t.badgeBg:SetPoint("TOPRIGHT", t, "TOPRIGHT", -6, -6)
+        t.badgeBg:SetSize(22, 18)
+        Paint(t.badgeBg, 0, 0, 0, .7)
+        t.badge = t:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormalSmall")
+        t.badge:SetPoint("CENTER", t.badgeBg, "CENTER", 0, 0)
+        t:SetScript("OnClick", function(self) if self.item then Page:Open(self.item.key) end end)
+        t:SetScript("OnEnter", function(self) self.edges.Color(1, .82, 0, 1) TileTip(self) end)
+        t:SetScript("OnLeave", function(self)
+            self.edges.Color(.79, .64, .29, .45)
+            if GameTooltip then GameTooltip:Hide() end
+        end)
+        tiles[i] = t
+        return t
+    end
+    local function FillTile(t, d)
+        t.item = d
+        if t.key ~= d.key then
+            t.key = d.key
+            Page.PaintBanner(t.img, t.lift, d.key, tileW, tileH)
+        end
+        local trivial = d.kind == "trivial"
+        if t.img.SetDesaturated then t.img:SetDesaturated(trivial) end
+        if t.img.SetAlpha then t.img:SetAlpha(trivial and .7 or 1) end
+        t.name:SetText(d.name)
+        t.name:SetTextColor(trivial and .75 or 1, trivial and .75 or .82, trivial and .75 or 0)
+        t.level:SetText(Hex(d.color) .. T("Stufe %d–%d", d.min, d.max) .. "|r")
+        if not d.hasData then
+            t.badge:SetText("") t.badgeBg:Hide()
+        elseif d.open == 0 then
+            t.badge:SetText(CHECK) t.badgeBg:Show()
+        else
+            t.badge:SetText(tostring(d.open)) t.badgeBg:Show()
+        end
+        local needers = dungeons.Share and #dungeons.Share:Needers(d.key) or 0
+        t.guild:SetText(needers > 0 and T("Gilde +%d", needers) or "")
+    end
+
+    -- ===== Detailseite: Kopfbild =====
+    local banner = detail:CreateTexture(nil, "BACKGROUND", nil, 2)
+    banner:SetPoint("TOPLEFT", detail, "TOPLEFT", 0, 0)
+    banner:SetSize(W, Page.BANNER_H)
+    -- dunkle Bilder werden mit einer zweiten, addierten Lage aufgehellt (Art.lua)
+    local bannerLift = detail:CreateTexture(nil, "BACKGROUND", nil, 3)
     bannerLift:SetAllPoints(banner)
     bannerLift:Hide()
-    local shade = card:CreateTexture(nil, "BACKGROUND", nil, 4)
-    shade:SetPoint("TOPLEFT", banner, "TOPLEFT", 0, 0)
-    shade:SetPoint("BOTTOMRIGHT", banner, "BOTTOMRIGHT", 0, 0)
-    shade:SetColorTexture(1, 1, 1, 1)
-    local dark, clear = {0, 0, 0, .86}, {0, 0, 0, .05}
-    local done = type(CreateColor) == "function" and shade.SetGradient
-        and pcall(shade.SetGradient, shade, "HORIZONTAL", CreateColor(unpack(dark)), CreateColor(unpack(clear)))
-    if not done and shade.SetGradientAlpha then
-        done = pcall(shade.SetGradientAlpha, shade, "HORIZONTAL", 0, 0, 0, .86, 0, 0, 0, .05)
-    end
-    if not done then shade:SetColorTexture(0, 0, 0, .55) end
-    local edge = card:CreateTexture(nil, "BORDER", nil, 2)
+    local shade = detail:CreateTexture(nil, "BACKGROUND", nil, 4)
+    shade:SetAllPoints(banner)
+    Shade(shade, "HORIZONTAL", .88)
+    local edge = detail:CreateTexture(nil, "BORDER", nil, 2)
     edge:SetPoint("TOPLEFT", banner, "BOTTOMLEFT", 0, 0)
     edge:SetPoint("TOPRIGHT", banner, "BOTTOMRIGHT", 0, 0)
     edge:SetHeight(1)
     edge:SetColorTexture(.79, .64, .29, .6)
-    local inner = rightW - 32
-    local title = Text(card, "GTFont_GameFontNormalHuge", 16, -14, inner - 32, "accent")
+    -- Zurueck: der Zurueck-Knopf oben im Fenster fuehrt zuerst zu den Kacheln (Spielbild 06.12.2026: zwei
+    -- "Zurueck"-Knoepfe uebereinander wirkten doppelt); nur ohne ihn ein eigener Knopf im Kopfbild
+    local shift = 0
+    if ONE.UI.RegisterBackHandler then
+        ONE.UI:RegisterBackHandler("dungeons", function()
+            return Page:IsDetail() and (Page.view == nil or Page.view == "dungeons")
+        end, function() Page:ShowGrid() end)
+        shift = 18
+        self.back = nil
+    else
+        self.back = ONE.Widgets:Button(detail, T("Zurück"), 84, 20, "TOPLEFT", 10, -8, function() Page:ShowGrid() end)
+    end
+    local headW = W - 16 - 170   -- rechts stehen Pfeil und Knoepfe
+    local title = Text(detail, "GTFont_GameFontNormalHuge", 16, -32 + shift, headW, "accent")
     if ONE.Fit then ONE.Fit:Line(title) end
-    -- Navi zum Dungeon-Eingang (Entrances.lua); Herkunft des Orts im Tooltip
-    -- kleiner Navi-Pfeil (wie ueberall) oben rechts; Herkunft des Orts im Tooltip
-    local entrance = ONE.Widgets:NaviArrow(card, 22, "TOPRIGHT", -16, -16, function()
-        if state.selected and dungeons.Entrances then dungeons.Entrances:Navi(state.selected) end
-    end, function()
-        local d = state.selected
-        local e = d and dungeons.Entrances and dungeons.Entrances:Get(d.key)
-        return T("Navi zum Eingang"), e and T("Ort: %s", dungeons.Entrances:SourceText(e.source))
-            or T("Noch unbekannt – betritt den Dungeon einmal, dann merkt Guild Trip sich den Eingang.")
-    end)
-    local sub = Text(card, "GTFont_GameFontHighlight", 16, -42, inner, "text")
+    local sub = Text(detail, "GTFont_GameFontHighlight", 16, -62 + shift, headW, "text")
     if ONE.Fit then ONE.Fit:Line(sub) end
-    local guildLine = Text(card, "GTFont_GameFontHighlight", 16, -61, inner - 136, "text")
+    local guildLine = Text(detail, "GTFont_GameFontHighlightSmall", 16, -81 + shift, headW, "text")
     -- volle Namensliste beim Drueberfahren (die Zeile zeigt nur, was hineinpasst)
-    local guildHover = CreateFrame("Frame", nil, card)
+    local guildHover = CreateFrame("Frame", nil, detail)
     guildHover:SetPoint("TOPLEFT", guildLine, "TOPLEFT", 0, 2)
-    guildHover:SetSize(inner - 136, 18)
+    guildHover:SetSize(headW, 16)
     if guildHover.EnableMouse then guildHover:EnableMouse(true) end
     guildHover:SetScript("OnEnter", function(self)
         if not (GameTooltip and self.names and #self.names > 0) then return end
@@ -196,119 +330,17 @@ function Page:Build(panel)
     end)
     guildHover:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     if ONE.Fit then ONE.Fit:Line(guildLine, guildHover) end
-    local keyNote = Text(card, "GTFont_GameFontHighlightSmall", 16, -78, inner - 136, "soft")
-    if ONE.Fit then ONE.Fit:Line(keyNote) end
-    local seek = ONE.Widgets:Button(card, T("Gruppe suchen"), 124, 22, "TOPRIGHT", -12, -56, function()
+    local function EntranceTip()
+        local d = state.selected
+        local e = d and dungeons.Entrances and dungeons.Entrances:Get(d.key)
+        return T("Navi zum Eingang"), e and T("Ort: %s", dungeons.Entrances:SourceText(e.source))
+            or T("Noch unbekannt – betritt den Dungeon einmal, dann merkt Guild Trip sich den Eingang.")
+    end
+    local function GoEntrance() if state.selected and dungeons.Entrances then dungeons.Entrances:Navi(state.selected) end end
+    local entrance = ONE.Widgets:NaviArrow(detail, 22, "TOPRIGHT", -16, -10, GoEntrance, EntranceTip)
+    local seek = ONE.Widgets:Button(detail, T("Gruppe suchen"), 140, 22, "TOPRIGHT", -12, -44, function()
         if dungeons.Share and dungeons.Share.myAd then ONE.UI:OpenLink("groups")
         elseif state.selected then Page:OpenSeekDialog(state.selected) end
-    end)
-    -- 19.11.2026: Umschalter Quests <-> Bosse & Beute (nur bei Dungeons mit Bossdaten, Bosses.lua)
-    local viewBtn = ONE.Widgets:Button(card, T("Bosse & Beute"), 124, 18, "TOPRIGHT", -12, -75, function()
-        state.view = state.view == "bosses" and "quests" or "bosses"
-        Page:Refresh()
-    end)
-    viewBtn:Hide()
-    local questList = ONE.Kit:List(card, {x = 8, y = -94, width = rightW - 16, height = 22 * 7 + 22, rowHeight = 22,
-        columns = false and {
-            {key = "name", title = "QUEST", width = rightW - 16 - 24 - 6 - 46 - 46 - 16, indent = 20},
-            {key = "level", title = "STUFE", width = 46, align = "CENTER"},
-            {key = "guild", title = "GILDE", width = 46, align = "CENTER"},
-        } or {
-            {key = "name", title = "QUEST", width = rightW - 16 - 24 - 6 - 56 - 92 - 34 - 24, indent = 20},
-            {key = "level", title = "STUFE", width = 56, align = "CENTER"},
-            {key = "tag", title = "HINWEIS", width = 92},
-            {key = "guild", title = "GILDE", width = 34, align = "CENTER"},
-        },
-        render = function(row, q, cells)
-            local status = M:Status(q)
-            Page:QuestIcon(row, status)
-            cells.name:SetText(M:Title(q))
-            local done = status == "done"
-            cells.name:SetTextColor(done and .55 or 1, done and .55 or .82, done and .55 or 0)
-            cells.level:SetText(M:LevelText(q))
-            cells.level:SetTextColor(.9, .9, .9)
-            if cells.tag then
-                cells.tag:SetText(Page:QuestTag(q))
-                cells.tag:SetTextColor(q.classOnly and .4 or .75, q.classOnly and .8 or .75, q.classOnly and 1 or .75)
-            else
-                local tag = Page:QuestTag(q)
-                if tag and tag ~= "" then cells.name:SetText(M:Title(q) .. "  |cff8c7a66(" .. tag .. ")|r") end
-            end
-            local needers = (dungeons.Share and state.selected) and #dungeons.Share:QuestNeeders(state.selected.key, q) or 0
-            cells.guild:SetText(needers > 0 and ("+" .. needers) or "")
-            cells.guild:SetTextColor(.5, .9, .5)
-            if not row.selection then
-                row.selection = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-                row.selection:SetAllPoints(row)
-                Paint(row.selection, 1, .82, 0, .14)
-            end
-            if state.quest == q then row.selection:Show() else row.selection:Hide() end
-        end,
-        onClick = function(_, q) state.quest = q Page:Refresh() end,
-        onEnter = function(row, q)
-            if not GameTooltip then return end
-            GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-            GameTooltip:SetText(M:Title(q))
-            GameTooltip:AddLine(T(STATUS_TEXT[M:Status(q)] or ""), 1, 1, 1)
-            local lv, minLv = M:Levels(q)
-            if lv then GameTooltip:AddLine(minLv and T("Stufe %d · annehmbar ab %d", lv, minLv) or T("Stufe %d", lv), .9, .9, .9) end
-            if dungeons.Share and state.selected then
-                for _, n in ipairs(dungeons.Share:QuestNeeders(state.selected.key, q)) do
-                    GameTooltip:AddLine(T("Braucht auch: %s (%d)", dungeons.Share.Short(n.name), n.level), .5, .9, .5)
-                end
-            end
-            GameTooltip:AddLine(T("Klicken für Details"), .7, .7, .7)
-            GameTooltip:Show()
-        end,
-    })
-    local noData = Text(card, "GTFont_GameFontHighlight", 16, -120, inner, "soft")
-    if noData.SetWordWrap then noData:SetWordWrap(true) end
-
-    -- Detailbereich unter der Questliste (scrollbar fuer lange Vorquest-Ketten)
-    local detailTop = -94 - (22 * 7 + 22) - 8
-    local rule = card:CreateTexture(nil, "ARTWORK")
-    rule:SetPoint("TOPLEFT", card, "TOPLEFT", 16, detailTop)
-    rule:SetSize(inner, 1)
-    Paint(rule, 1, .82, 0, .3)
-    local detailH = H + detailTop - 62   -- Luft bis zur Quellenzeile unten (Spielbild 30.11.2026: Text lief hinein)
-    local okScroll, scroll = pcall(CreateFrame, "ScrollFrame", nil, card, "UIPanelScrollFrameTemplate")
-    if not okScroll or not scroll then scroll = CreateFrame("ScrollFrame", nil, card) end
-    scroll:SetPoint("TOPLEFT", card, "TOPLEFT", 16, detailTop - 8)
-    scroll:SetSize(inner - 24, detailH)
-    local child = CreateFrame("Frame", nil, scroll)
-    child:SetSize(inner - 30, detailH)
-    if scroll.SetScrollChild then scroll:SetScrollChild(child) end
-    local detail = Text(child, "GTFont_GameFontHighlight", 0, 0, inner - 34, "text")
-    if detail.SetWordWrap then detail:SetWordWrap(true) end
-    if detail.SetJustifyV then detail:SetJustifyV("TOP") end
-    -- kleiner Navi-Pfeil zum Questgeber (wie ueberall im Addon)
-    -- 30.11.2026: fuehrt zum naechsten offenen Schritt – erst die Vorquests (Model:NextStep), dann der Questgeber
-    local guide = ONE.Widgets:NaviArrow(card, 22, "BOTTOMRIGHT", -16, 12, function()
-        local q = state.quest
-        local navi = ONE.modules and ONE.modules.nav
-        if not q then return end
-        local step = M:NextStep(q)
-        if step and step.dungeon then
-            if state.selected and dungeons.Entrances then dungeons.Entrances:Navi(state.selected) end
-            return
-        end
-        if not (navi and type(navi.PointTo) == "function") then return end
-        if step and step.map then
-            navi:PointTo(step.npc or step.title, step.map, step.x, step.y)
-            return
-        end
-        local mapID = M:MapFor(q)
-        if mapID and q.x then navi:PointTo((q.giver or M:Title(q)), mapID, q.x, q.y) end
-    end, function()
-        local q = state.quest
-        if not q then return nil end
-        local step = M:NextStep(q)
-        if step then
-            if step.dungeon then return T("Navi zum Dungeon"), T("Vorquest „%s“ beginnt mit Beute im Dungeon", step.title) end
-            if step.turnIn then return T("Navi zu %s", step.npc or "?"), T("Vorquest „%s“ abgeben", step.title) end
-            return T("Navi zu %s", step.npc or "?"), T("Vorquest „%s“ annehmen", step.title)
-        end
-        return T("Navi zu %s", q.giver or M:Title(q)), q.location
     end)
     -- Dungeon-Fokus der Quest-Fuehrung (Nutzer 30.11.2026: "Ja, so bauen"): der Kasten zeigt dann nur die Vorquests
     -- und Dungeonquests dieses Dungeons (mit Weg, Flug, Ruhestein, Schiff wie sonst); nochmal klicken beendet ihn
@@ -318,7 +350,7 @@ function Page:Build(panel)
         local f = G and G.FocusState and G:FocusState()
         return f and d and f.key == d.key
     end
-    local focusBtn = ONE.Widgets:Button(card, T("Vorquests jetzt machen"), 156, 20, "BOTTOMRIGHT", -46, 13, function()
+    local focusBtn = ONE.Widgets:Button(detail, T("Vorquests jetzt machen"), 140, 22, "TOPRIGHT", -12, -72, function()
         local G, d = LevGuide(), state.selected
         if not (G and d) then return end
         if FocusOn(d) then G:EndFocus() else G:SetFocus(d.key) end
@@ -343,196 +375,484 @@ function Page:Build(panel)
     local function ApplyFocusBtn(d)
         local G = LevGuide()
         local fd = d and G and G.FocusIDs and G.FocusIDs(d.key)
-        if not (fd and #fd.quests > 0 and state.view ~= "bosses") then focusBtn:Hide() return end
+        if not (fd and #fd.quests > 0) then focusBtn:Hide() return end
         focusBtn:SetText(FocusOn(d) and T("Fokus beenden") or T("Vorquests jetzt machen"))
         focusBtn:Show()
     end
-    -- Quellenangabe (MIT) vollstaendig: notfalls zweizeilig neben "Hinfuehren"
-    local credit = Text(card, "GTFont_GameFontDisableSmall", 16, -(H - 36), rightW - 60 - 160, "soft",
-        T("Quest-Daten: Forever Dungeon Quests (Sundee, MIT)"))
+
+    -- ===== Detailseite links: Umschalter Quests / Bosse & Beute =====
+    local LW = Page.LEFT_W
+    local tabY = -(Page.BANNER_H + 6)
+    local questTab = ONE.Widgets:Button(detail, T("Quests"), 120, 22, "TOPLEFT", 0, tabY, function()
+        state.view = "quests" Page:Refresh()
+    end)
+    local bossTab = ONE.Widgets:Button(detail, T("Bosse & Beute"), 150, 22, "TOPLEFT", 126, tabY, function()
+        state.view = "bosses" Page:Refresh()
+    end)
+    local tabLine = detail:CreateTexture(nil, "ARTWORK")
+    tabLine:SetHeight(2)
+    Paint(tabLine, 1, .82, 0, .9)
+    self.questTab, self.bossTab = questTab, bossTab
+
+    local listY = tabY - 28
+    local listH = 20 + 2 + 20 * 9
+    local nameW = LW - 24 - 6 - 50 - 96 - 40 - 24
+    local questList = ONE.Kit:List(detail, {x = 0, y = listY, width = LW, height = listH, rowHeight = 20,
+        columns = {
+            {key = "name", title = "QUEST", width = nameW, indent = 20},
+            {key = "level", title = "STUFE", width = 50, align = "CENTER"},
+            {key = "tag", title = "HINWEIS", width = 96},
+            {key = "guild", title = "GILDE", width = 40, align = "CENTER"},
+        },
+        render = function(row, it, cells)
+            local q, p = it.q, it.pre
+            local selected = state.quest == q and state.pre == p
+            local indent = p and 16 or 0
+            cells.name:SetPoint("LEFT", row, "LEFT", 6 + 20 + indent, 0)
+            cells.name:SetWidth(nameW - 20 - indent)
+            if p then
+                local done = p.ids and M:IsDone(p.ids)
+                Page:QuestIcon(row, done and "done" or "locked", 6 + indent)
+                if not done and row.icon.SetAlpha then row.icon:SetAlpha(.3) end
+                local title = it.chain.Part(it.i, p.ids) or "?"
+                local nextStep = M:NextStep(q)
+                if nextStep and nextStep.prereq == p then title = title .. " |cff40ff40" .. T("(als Nächstes)") .. "|r" end
+                if p.ids and #p.ids > 1 then title = title .. " |cff9d9d9d" .. T("(eine von %d)", #p.ids) .. "|r" end
+                cells.name:SetText(title)
+                cells.name:SetTextColor(done and .55 or .85, done and .55 or .85, done and .55 or .85)
+                local lv = p.ids and (M:Levels({ids = p.ids}))
+                cells.level:SetText(lv and tostring(lv) or "")
+                cells.level:SetTextColor(.75, .75, .75)
+                cells.tag:SetText(p.item and T("Beute") or (Page.PreGiver(p) or ""))
+                cells.tag:SetTextColor(.6, .6, .6)
+                cells.guild:SetText("")
+            else
+                local status = M:Status(q)
+                Page:QuestIcon(row, status, 6)
+                local title = M:Title(q)
+                if it.chain.repeated then title = it.chain.Part(#it.chain.prereqs + 1, q.ids) end
+                cells.name:SetText(title)
+                local done = status == "done"
+                cells.name:SetTextColor(done and .55 or 1, done and .55 or .82, done and .55 or 0)
+                cells.level:SetText(M:LevelText(q))
+                cells.level:SetTextColor(.9, .9, .9)
+                cells.tag:SetText(Page:QuestTag(q))
+                cells.tag:SetTextColor(q.classOnly and .4 or .75, q.classOnly and .8 or .75, q.classOnly and 1 or .75)
+                local needers = (dungeons.Share and state.selected) and #dungeons.Share:QuestNeeders(state.selected.key, q) or 0
+                cells.guild:SetText(needers > 0 and ("+" .. needers) or "")
+                cells.guild:SetTextColor(.5, .9, .5)
+            end
+            if not row.selection then
+                row.selection = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+                row.selection:SetAllPoints(row)
+                Paint(row.selection, 1, .82, 0, .14)
+            end
+            if selected then row.selection:Show() else row.selection:Hide() end
+        end,
+        onClick = function(_, it) state.quest, state.pre = it.q, it.pre Page:Refresh() end,
+        onEnter = function(row, it)
+            if not GameTooltip then return end
+            local q, p = it.q, it.pre
+            GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+            if p then
+                GameTooltip:SetText(it.chain.Part(it.i, p.ids) or "?")
+                GameTooltip:AddLine(T("Vorquest für „%s“", M:Title(q)), 1, .82, 0)
+                local lv = p.ids and (M:Levels({ids = p.ids}))
+                if lv then GameTooltip:AddLine(T("Stufe %d", lv), .9, .9, .9) end
+                local giver = Page.PreGiver(p)
+                if giver then GameTooltip:AddLine(p.item and giver or T("Questgeber: %s", giver), .9, .9, .9, true) end
+                GameTooltip:AddLine(T((p.ids and M:IsDone(p.ids)) and "Erledigt" or "Noch offen"), 1, 1, 1)
+            else
+                GameTooltip:SetText(M:Title(q))
+                GameTooltip:AddLine(T(STATUS_TEXT[M:Status(q)] or ""), 1, 1, 1)
+                local lv, minLv = M:Levels(q)
+                if lv then GameTooltip:AddLine(minLv and T("Stufe %d · annehmbar ab %d", lv, minLv) or T("Stufe %d", lv), .9, .9, .9) end
+                if dungeons.Share and state.selected then
+                    for _, n in ipairs(dungeons.Share:QuestNeeders(state.selected.key, q)) do
+                        GameTooltip:AddLine(T("Braucht auch: %s (%d)", dungeons.Share.Short(n.name), n.level), .5, .9, .5)
+                    end
+                end
+            end
+            GameTooltip:AddLine(T("Klicken für Details"), .7, .7, .7)
+            GameTooltip:Show()
+        end,
+    })
+    self.questList = questList
+    local noData = Text(detail, "GTFont_GameFontHighlight", 8, listY - 30, LW - 16, "soft")
+    if noData.SetWordWrap then noData:SetWordWrap(true) end
+
+    -- Einzelheiten der gewaehlten Zeile unter der Liste (scrollbar)
+    local infoY = listY - listH - 6
+    local rule = detail:CreateTexture(nil, "ARTWORK")
+    rule:SetPoint("TOPLEFT", detail, "TOPLEFT", 0, infoY + 3)
+    rule:SetSize(LW, 1)
+    Paint(rule, 1, .82, 0, .3)
+    local infoH = H + infoY - 30   -- unten zwei Zeilen fuer die Quellenangabe
+    local okInfo, infoScroll = pcall(CreateFrame, "ScrollFrame", nil, detail, "UIPanelScrollFrameTemplate")
+    if not okInfo or not infoScroll then infoScroll = CreateFrame("ScrollFrame", nil, detail) end
+    infoScroll:SetPoint("TOPLEFT", detail, "TOPLEFT", 4, infoY - 2)
+    infoScroll:SetSize(LW - 50, infoH)
+    local infoChild = CreateFrame("Frame", nil, infoScroll)
+    infoChild:SetSize(LW - 54, infoH)
+    if infoScroll.SetScrollChild then infoScroll:SetScrollChild(infoChild) end
+    local info = Text(infoChild, "GTFont_GameFontHighlightSmall", 0, 0, LW - 56, "text")
+    if info.SetWordWrap then info:SetWordWrap(true) end
+    if info.SetJustifyV then info:SetJustifyV("TOP") end
+    -- kleiner Navi-Pfeil: fuehrt zum naechsten offenen Schritt – erst die Vorquests (Model:NextStep), dann der Questgeber
+    local guide = ONE.Widgets:NaviArrow(detail, 20, "TOPLEFT", LW - 22, infoY - 2, function()
+        local q = state.quest
+        local navi = ONE.modules and ONE.modules.nav
+        if not q then return end
+        local step = M:NextStep(q)
+        if step and step.dungeon then GoEntrance() return end
+        if not (navi and type(navi.PointTo) == "function") then return end
+        if step and step.map then
+            navi:PointTo(step.npc or step.title, step.map, step.x, step.y)
+            return
+        end
+        local mapID = M:MapFor(q)
+        if mapID and q.x then navi:PointTo((q.giver or M:Title(q)), mapID, q.x, q.y) end
+    end, function()
+        local q = state.quest
+        if not q then return nil end
+        local step = M:NextStep(q)
+        if step then
+            if step.dungeon then return T("Navi zum Dungeon"), T("Vorquest „%s“ beginnt mit Beute im Dungeon", step.title) end
+            if step.turnIn then return T("Navi zu %s", step.npc or "?"), T("Vorquest „%s“ abgeben", step.title) end
+            return T("Navi zu %s", step.npc or "?"), T("Vorquest „%s“ annehmen", step.title)
+        end
+        return T("Navi zu %s", q.giver or M:Title(q)), q.location
+    end)
+    -- Quellenangabe (MIT bzw. GPL) vollstaendig, notfalls zweizeilig
+    local questCredit = T("Quest-Daten: Forever Dungeon Quests (Sundee, MIT)")
+    local credit = Text(detail, "GTFont_GameFontDisableSmall", 0, -(H - 26), LW, "soft", questCredit)
     if credit.SetWordWrap then credit:SetWordWrap(true) end
     if credit.SetMaxLines then credit:SetMaxLines(2) end
 
-    local bossView = dungeons.Bosses and dungeons.Bosses:Build(card, {x = 8, y = -94, width = rightW - 16, height = H - 94 - 40})
-    local questCredit = T("Quest-Daten: Forever Dungeon Quests (Sundee, MIT)")
+    local bossView = dungeons.Bosses and dungeons.Bosses:Build(detail, {x = 0, y = listY, width = LW, height = H + listY - 30})
+
+    -- ===== Detailseite rechts: Stufen, Vorbereitung, Eingang =====
+    local RX, RW = LW + 12, W - LW - 12
+    local function Card(head)
+        local c = CreateFrame("Frame", nil, detail)
+        c:SetSize(RW, 40)
+        if ONE.Themes then ONE.Themes:RegisterPanel(c) end
+        c.head = Text(c, "GTFont_GameFontNormalSmall", 10, -7, RW - 20, "accent", head)
+        return c
+    end
+    local function Wrapped(parent, font, y, role)
+        local fs = Text(parent, font, 10, y, RW - 20, role)
+        if fs.SetWordWrap then fs:SetWordWrap(true) end
+        if fs.SetJustifyV then fs:SetJustifyV("TOP") end
+        return fs
+    end
+    local function Height(fs) return math.max(12, math.floor((fs.GetStringHeight and fs:GetStringHeight() or 12) + .5)) end
+
+    -- Stufen: Gruppensuche + Empfehlung der Questdaten als Farbbalken, die eigene Stufe als Strich
+    local levels = Card("STUFEN")
+    levels.line = Wrapped(levels, "GTFont_GameFontHighlightSmall", -23, "text")
+    local barW = RW - 20
+    levels.segs = {}
+    for i = 1, 3 do
+        local s = levels:CreateTexture(nil, "ARTWORK")
+        s:SetHeight(8)
+        levels.segs[i] = s
+    end
+    levels.mark = levels:CreateTexture(nil, "OVERLAY")
+    levels.mark:SetSize(3, 16)
+    Paint(levels.mark, 1, 1, 1, 1)
+    levels.note = Wrapped(levels, "GTFont_GameFontDisableSmall", -64, "soft")
+    -- Vorbereitung je Rolle (Klassen-Modul) + naechster Essens-Haendler beim Eingang
+    local prepCard = Card("VORBEREITUNG")
+    prepCard.body = Wrapped(prepCard, "GTFont_GameFontHighlightSmall", -23, "text")
+    prepCard.food = Wrapped(prepCard, "GTFont_GameFontHighlightSmall", -60, "text")
+    prepCard.food:SetWidth(RW - 44)
+    local foodArrow = ONE.Widgets:NaviArrow(prepCard, 16, "TOPRIGHT", -10, -60, function()
+        local m = prepCard.vendor
+        local navi = ONE.modules and ONE.modules.nav
+        if m and navi and type(navi.PointTo) == "function" then navi:PointTo(m.name, m.mapID, m.x, m.y) end
+    end, function()
+        local m = prepCard.vendor
+        return m and T("Navi zu %s", m.name) or T("Navi starten"), m and T("Essen & Trinken")
+    end)
+    if prepCard.EnableMouse then prepCard:EnableMouse(true) end
+    prepCard:SetScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText(T("Vorbereitung für Dungeon und Raid"), 1, .82, 0)
+        GameTooltip:AddLine(T("Passend zu deiner Stufe kaufen oder herstellen lassen – die Gilde hilft (Berufe)."), 1, 1, 1, true)
+        GameTooltip:AddLine(T("Rolle aus deiner Ausrichtung auf der Klassen-Seite."), .7, .7, .7, true)
+        GameTooltip:Show()
+    end)
+    prepCard:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    -- Eingang + Schluessel
+    local doorCard = Card("EINGANG")
+    doorCard.body = Wrapped(doorCard, "GTFont_GameFontHighlightSmall", -23, "text")
+    doorCard.body:SetWidth(RW - 44)
+    local doorArrow = ONE.Widgets:NaviArrow(doorCard, 16, "TOPRIGHT", -10, -22, GoEntrance, EntranceTip)
+    doorCard.source = Wrapped(doorCard, "GTFont_GameFontDisableSmall", -40, "soft")
+    doorCard.key = Wrapped(doorCard, "GTFont_GameFontHighlightSmall", -56, "text")
+    if doorCard.key.SetMaxLines then doorCard.key:SetMaxLines(3) end
+    self.cards = {levels = levels, prep = prepCard, door = doorCard}
+
+    local function FillLevels(d)
+        local level = M:PlayerLevel()
+        levels.line:SetText(T("Gruppensuche: %s · du: %s", Hex(d.color) .. d.min .. "–" .. d.max .. "|r", "|cffffffff" .. level .. "|r"))
+        local advice = M:Advice(d)
+        local y = -23 - Height(levels.line) - 6
+        if not advice then
+            for _, s in ipairs(levels.segs) do s:Hide() end
+            levels.mark:Hide()
+            levels.note:SetPoint("TOPLEFT", levels, "TOPLEFT", 10, y)
+            levels.note:SetText(T("Keine Empfehlung in den Questdaten – es gilt die Stufe der Gruppensuche."))
+            return -y + Height(levels.note) + 8
+        end
+        local lo, hi = advice[1].level, advice[#advice].level
+        local span = math.max(1, hi - lo)
+        local function X(v) return math.floor((math.max(lo, math.min(hi, v)) - lo) / span * barW + .5) end
+        local notes = {}
+        for i, a in ipairs(advice) do
+            local spec = ADVICE[a.key]
+            local seg = levels.segs[i]
+            if seg then
+                if i < #advice then
+                    local c = spec[2]
+                    seg:SetColorTexture(c[1], c[2], c[3], .85)
+                    seg:SetPoint("TOPLEFT", levels, "TOPLEFT", 10 + X(a.level), y)
+                    seg:SetWidth(math.max(1, X(advice[i + 1].level) - X(a.level)))
+                    seg:Show()
+                else
+                    seg:Hide()
+                end
+            end
+            -- Erklaerung in der Farbe des Abschnitts (die Zahlen stehen nur hier, der Balken bleibt schmal)
+            notes[#notes + 1] = Hex(spec[2]) .. T(spec[1], a.level) .. "|r"
+        end
+        for i = #advice, 3 do levels.segs[i]:Hide() end
+        levels.mark:SetPoint("TOP", levels, "TOPLEFT", 10 + X(level), y + 4)
+        levels.mark:Show()
+        y = y - 16
+        levels.note:SetPoint("TOPLEFT", levels, "TOPLEFT", 10, y)
+        -- zwei Zeilen zu je zwei Angaben (Spielbild 06.12.2026: "passend ab | 14" brach mitten im Eintrag um)
+        local first, second = {}, {}
+        for i, n in ipairs(notes) do if i <= 2 then first[#first + 1] = n else second[#second + 1] = n end end
+        levels.note:SetText(table.concat(first, " · ") .. (#second > 0 and ("\n" .. table.concat(second, " · ")) or ""))
+        return -y + Height(levels.note) + 8
+    end
+    local function FillPrep(d)
+        local prep, role = M:Prep()
+        prepCard.head:SetText(role and (T("VORBEREITUNG") .. " · " .. T(M.ROLE_NAMES[role] or role)) or T("VORBEREITUNG"))
+        local y = -23
+        if prep then
+            prepCard.body:SetText("|cffffd100" .. T("Essen") .. "|r  " .. T(prep.food) .. "\n|cffffd100" .. T("Elixier") .. "|r  "
+                .. T(prep.elixir) .. "\n|cffffd100" .. T("Trank") .. "|r  " .. T(prep.potion))
+            prepCard.body:Show()
+            y = y - Height(prepCard.body) - 6
+        else
+            prepCard.body:SetText("")
+            prepCard.body:Hide()
+        end
+        local m, dist = M:FoodVendor(d.key)
+        prepCard.vendor = m
+        prepCard.food:SetPoint("TOPLEFT", prepCard, "TOPLEFT", 10, y)
+        foodArrow:ClearAllPoints()
+        foodArrow:SetPoint("TOPRIGHT", prepCard, "TOPRIGHT", -10, y + 2)
+        if m then
+            local zone = M:ZoneName(m.mapID)
+            local nav = ONE.ns and ONE.ns.nav
+            local far = dist and nav and nav.Travel and nav.Travel.FormatDistance and nav.Travel.FormatDistance(dist)
+            prepCard.food:SetText("|cffffd100" .. T("Essen & Trinken") .. "|r  " .. m.name .. (zone and (", " .. zone) or "")
+                .. (far and (" |cff9d9d9d" .. T("(%s vom Eingang)", far) .. "|r") or ""))
+            foodArrow:Show()
+        else
+            prepCard.food:SetText("|cff9d9d9d" .. T("Kein Händler mit Essen und Trinken beim Eingang bekannt.") .. "|r")
+            foodArrow:Hide()
+        end
+        return -y + Height(prepCard.food) + 8
+    end
+    local function FillDoor(d)
+        local e = dungeons.Entrances and dungeons.Entrances:Get(d.key)
+        if e then
+            local zone = M:ZoneName(e.mapID)
+            doorCard.body:SetText((zone and (zone .. " ") or "") .. string.format("(%.0f, %.0f)", (e.x or 0) * 100, (e.y or 0) * 100))
+            local from = dungeons.Entrances:SourceText(e.source)
+            doorCard.source:SetText(from ~= "" and T("Ort: %s", from) or "")
+            doorArrow:Show()
+        else
+            doorCard.body:SetText(T("Noch unbekannt – betritt den Dungeon einmal, dann merkt Guild Trip sich den Eingang."))
+            doorCard.source:SetText("")
+            doorArrow:Hide()
+        end
+        local y = -23 - Height(doorCard.body) - 2
+        doorCard.source:SetPoint("TOPLEFT", doorCard, "TOPLEFT", 10, y)
+        if doorCard.source:GetText() ~= "" then y = y - Height(doorCard.source) - 4 end
+        doorCard.key:SetPoint("TOPLEFT", doorCard, "TOPLEFT", 10, y)
+        -- Hinweis in der Spielsprache (QuestNotes.lua; Spielbild 06.12.2026: stand englisch da)
+        local keyNote = d.keyNote
+        if dungeons.QuestNote then keyNote = dungeons.QuestNote(d.keyNote, ONE.Language and ONE:Language() or "de") end
+        if keyNote and keyNote ~= "" then
+            doorCard.key:SetText("|cffffd100" .. T("Schlüssel") .. "|r  " .. keyNote)
+            doorCard.key:Show()
+            y = y - Height(doorCard.key) - 4
+        else
+            doorCard.key:SetText("")
+            doorCard.key:Hide()
+        end
+        return -y + 4
+    end
+    local function FillCards(d)
+        local y = tabY
+        for _, pair in ipairs({{levels, FillLevels}, {prepCard, FillPrep}, {doorCard, FillDoor}}) do
+            local c, fill = pair[1], pair[2]
+            local h = fill(d)
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", detail, "TOPLEFT", RX, y)
+            c:SetHeight(h)
+            y = y - h - 5
+        end
+    end
+
     local function ApplyView(d)
         local hasBosses = d and dungeons.Bosses and dungeons.Bosses:For(d.key) ~= nil
+        local nBosses = hasBosses and #(dungeons.Bosses:For(d.key)) or 0
         if not hasBosses then state.view = "quests" end
-        if hasBosses then viewBtn:Show() else viewBtn:Hide() end
+        questTab:SetText(d and d.hasData and T("Quests (%d)", #d.quests) or T("Quests"))
+        bossTab:SetText(nBosses > 0 and T("Bosse & Beute (%d)", nBosses) or T("Bosse & Beute"))
+        if hasBosses then bossTab:Show() else bossTab:Hide() end
         local bosses = state.view == "bosses" and bossView ~= nil
-        viewBtn:SetText(bosses and T("Quests") or T("Bosse & Beute"))
+        local active = bosses and bossTab or questTab
+        tabLine:ClearAllPoints()
+        tabLine:SetPoint("TOPLEFT", active, "BOTTOMLEFT", 4, 0)
+        tabLine:SetPoint("TOPRIGHT", active, "BOTTOMRIGHT", -4, 0)
+        for _, b in ipairs({questTab, bossTab}) do
+            if b == active then if b.LockHighlight then b:LockHighlight() end
+            elseif b.UnlockHighlight then b:UnlockHighlight() end
+        end
         if bosses then
-            questList.box:Hide() scroll:Hide() guide:Hide() focusBtn:Hide()
+            questList.box:Hide() infoScroll:Hide() rule:Hide() guide:Hide()
             noData:SetText("")
             bossView:Show(d.key)
             credit:SetText(dungeons.Bosses:Credit(d.key))
         else
             if bossView then bossView:Hide() end
-            questList.box:Show() scroll:Show()
+            questList.box:Show() infoScroll:Show() rule:Show()
             credit:SetText(questCredit)
         end
     end
 
     local function Changed() Page:Refresh() end
     if search.HookScript then search:HookScript("OnTextChanged", Changed) end
-    check:SetScript("OnClick", function(self)
-        store.suitableOnly = self.GetChecked and self:GetChecked() and true or false
-        Changed()
-    end)
 
-    local function DetailText(q)
+    -- Einzelheiten einer Quest (Vorquests stehen schon in der Liste – hier nur der Stand)
+    local function QuestText(q, chain)
         local lines = {}
         local status = M:Status(q)
-        lines[#lines + 1] = "|cffffd100" .. M:Title(q) .. "|r   " .. T(STATUS_TEXT[status] or "")
+        local head = "|cffffd100" .. (chain.repeated and chain.Part(#chain.prereqs + 1, q.ids) or M:Title(q)) .. "|r   " .. T(STATUS_TEXT[status] or "")
+        if chain.repeated then head = head .. "  |cff9d9d9d" .. T("(Teil %d von %d)", #chain.prereqs + 1, #chain.titles) .. "|r" end
+        lines[#lines + 1] = head
         if q.name and q.name ~= M:Title(q) then lines[#lines + 1] = "|cff9d9d9d(" .. q.name .. ")|r" end
         local where = q.location or "?"
         if q.x then where = where .. string.format("  (%.0f, %.0f)", q.x * 100, q.y * 100) end
         local lv, minLv = M:Levels(q)
         if lv then lines[#lines + 1] = minLv and T("Stufe %d · annehmbar ab %d", lv, minLv) or T("Stufe %d", lv) end
-        lines[#lines + 1] = T("Questgeber: %s", q.giver or "?")
-        lines[#lines + 1] = T("Ort: %s", where)
+        lines[#lines + 1] = T("Questgeber: %s", q.giver or "?") .. "  ·  " .. T("Ort: %s", where)
         if q.classOnly then lines[#lines + 1] = T("Nur für: %s", T(CLASS_NAMES[q.classOnly] or q.classOnly)) end
-        local prereqs = M:Prereqs(q)
-        local follow = M:FollowUps(q)
-        local nextStep = M:NextStep(q)
-        -- Ketten mit gleichem Namen (z. B. 5x "Endlose Qual"): Teil n und Stufe dazuschreiben,
-        -- sonst sieht es aus, als stuende dieselbe Quest doppelt da (Nutzer 30.11.2026)
-        local chain = {}
-        for _, p in ipairs(prereqs) do chain[#chain + 1] = p.ids and M:Title({ids = p.ids, name = p.name}) or p.name end
-        chain[#chain + 1] = M:Title(q)
-        for _, id in ipairs(follow) do chain[#chain + 1] = M:Title({ids = {id}, name = M:DBTitle(id)}) end
-        local count = {}
-        for _, t in ipairs(chain) do count[t] = (count[t] or 0) + 1 end
-        local function Part(i, ids)
-            local t = chain[i]
-            if not (t and count[t] > 1) then return t end
-            local n = 0
-            for k = 1, i do if chain[k] == t then n = n + 1 end end
-            local lv = ids and (M:Levels({ids = ids}))
-            return t .. " |cff9d9d9d(" .. (lv and T("Teil %d · Stufe %d", n, lv) or T("Teil %d", n)) .. ")|r"
+        local done, total = M:PrereqState(q)
+        if total > 0 then
+            local nextStep = M:NextStep(q)
+            lines[#lines + 1] = T("Vorquests: %d von %d erledigt", done, total)
+                .. ((nextStep and nextStep.title) and ("  ·  |cff40ff40" .. T("als Nächstes: %s", nextStep.title) .. "|r") or "")
         end
-        if count[chain[#prereqs + 1]] > 1 then
-            lines[1] = lines[1] .. "  |cff9d9d9d" .. T("(Teil %d von %d)", #prereqs + 1, #chain) .. "|r"
-        end
-        if #prereqs > 0 then
-            lines[#lines + 1] = " "
-            lines[#lines + 1] = "|cffffd100" .. T("Vorquests") .. "|r"
-            for i, p in ipairs(prereqs) do
-                local mark = (p.ids and M:IsDone(p.ids)) and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t " or "|cffaaaaaa-|r "
-                local info = dungeons.QuestData and dungeons.QuestData.prereqInfo and dungeons.QuestData.prereqInfo[p.name]
-                if p.db then info = {giver = p.giver} end
-                if p.item then
-                    -- Startgegenstand mit Namen (laedt nach), damit klar ist, wonach man sucht (Nutzer 30.11.2026)
-                    local it = dungeons.Bosses and dungeons.Bosses.Item(p.item)
-                    info = {giver = (it and it.name) and T("beginnt mit %s (Beute)", dungeons.Bosses.Colored(it))
-                        or T("beginnt mit einem Gegenstand (Beute)")}
-                end
-                local title = Part(i, p.ids)
-                if nextStep and nextStep.prereq == p then title = title .. " |cff40ff40" .. T("(als Nächstes)") .. "|r" end
-                if p.ids and #p.ids > 1 then title = title .. " |cff9d9d9d" .. T("(eine von %d)", #p.ids) .. "|r" end
-                lines[#lines + 1] = mark .. title .. (info and info.giver and ("  –  " .. info.giver
-                    .. (info.location and (", " .. info.location) or "")) or "")
+        if #chain.follow > 0 then
+            local parts = {}
+            for j, id in ipairs(chain.follow) do
+                parts[#parts + 1] = (M:IsDone({id}) and CHECK .. " " or "") .. chain.Part(#chain.prereqs + 1 + j, {id})
             end
-        end
-        if #follow > 0 then
-            lines[#lines + 1] = " "
-            lines[#lines + 1] = "|cffffd100" .. T("Danach geht die Kette weiter") .. "|r"
-            for j, id in ipairs(follow) do
-                local mark = M:IsDone({id}) and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t " or "|cffaaaaaa-|r "
-                lines[#lines + 1] = mark .. Part(#prereqs + 1 + j, {id})
-            end
+            lines[#lines + 1] = "|cffffd100" .. T("Danach geht die Kette weiter") .. ":|r " .. table.concat(parts, ", ")
         end
         if dungeons.Share and state.selected then
             local names = {}
-            for _, n in ipairs(dungeons.Share:QuestNeeders(state.selected.key, q)) do
-                names[#names + 1] = dungeons.Share.Short(n.name)
-            end
+            for _, n in ipairs(dungeons.Share:QuestNeeders(state.selected.key, q)) do names[#names + 1] = dungeons.Share.Short(n.name) end
             if #names > 0 then lines[#lines + 1] = "|cff80e680" .. T("Braucht auch: %s", table.concat(names, ", ")) .. "|r" end
         end
         -- Hinweise der Dungeon-Questdaten in der Spielsprache, Programmierer-Notizen ausgeblendet (QuestNotes.lua)
         local note = q.notes
         if dungeons.QuestNote then note = dungeons.QuestNote(q.notes, ONE.Language and ONE:Language() or "de") end
-        if note and note ~= "" then
-            lines[#lines + 1] = " "
-            lines[#lines + 1] = "|cffbbbbbb" .. note .. "|r"
-        end
+        if note and note ~= "" then lines[#lines + 1] = "|cffbbbbbb" .. note .. "|r" end
+        return table.concat(lines, "\n")
+    end
+    -- Einzelheiten einer Vorquest
+    local function PreText(q, p, i, chain)
+        local lines = {}
+        local done = p.ids and M:IsDone(p.ids)
+        lines[#lines + 1] = "|cffffd100" .. (chain.Part(i, p.ids) or "?") .. "|r   " .. T(done and "Erledigt" or "Noch offen")
+        lines[#lines + 1] = T("Vorquest für „%s“ (Schritt %d von %d)", M:Title(q), i, #chain.prereqs)
+        local lv, minLv
+        if p.ids then lv, minLv = M:Levels({ids = p.ids}) end
+        if lv then lines[#lines + 1] = minLv and T("Stufe %d · annehmbar ab %d", lv, minLv) or T("Stufe %d", lv) end
+        local giver = Page.PreGiver(p)
+        if giver then lines[#lines + 1] = p.item and giver or T("Questgeber: %s", giver) end
+        if p.ids and #p.ids > 1 then lines[#lines + 1] = T("Eine von %d Quests reicht.", #p.ids) end
+        local nextStep = M:NextStep(q)
+        if nextStep and nextStep.prereq == p then lines[#lines + 1] = "|cff40ff40" .. T("Das ist der nächste Schritt – der Pfeil führt hin.") .. "|r" end
         return table.concat(lines, "\n")
     end
 
-    self.refresh = function()
-        local level = M:PlayerLevel()
-        checkLabel:SetText(T("Nur passend zu Stufe %d", level))
+    local function RefreshGrid()
         local query = string.lower(search.GetText and search:GetText() or "")
-        local all = M:Dungeons()
+        local all = self.lastAll
         local items = {}
-        self.lastAll = all
-        if category and category.Refresh then category:Refresh() end
         for _, d in ipairs(all) do
-            local okLevel
-            if category then okLevel = Page.InCategory(d, store.category) else okLevel = not store.suitableOnly or d.suitable end
             local hay = string.lower(d.name .. " " .. (d.en or ""))
-            if okLevel and (query == "" or hay:find(query, 1, true)) then items[#items + 1] = d end
+            if Page.InCategory(d, store.category) and (query == "" or hay:find(query, 1, true)) then items[#items + 1] = d end
         end
-        -- Auswahl halten (nach Schluessel), sonst den ersten passenden Dungeon zeigen
-        local selected
-        -- Klick auf einen Dungeon-Namen im Chat (ChatNames.lua): genau diesen zeigen, auch wenn der Filter ihn ausblendet
-        local want = Page.wantKey
-        Page.wantKey = nil
-        if want then
-            for _, d in ipairs(items) do if d.key == want then selected = d end end
-            if not selected then
-                for _, d in ipairs(all) do if d.key == want then selected = d table.insert(items, 1, d) end end
-            end
-            if selected then state.quest = nil end
+        self.items = items
+        count:SetText(#items == 1 and T("1 Dungeon") or T("%d Dungeons", #items))
+        for i, d in ipairs(items) do
+            local t = tiles[i] or MakeTile(i)
+            local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", gchild, "TOPLEFT", col * (tileW + gap), -row * (tileH + gap))
+            FillTile(t, d)
+            t:Show()
         end
-        for _, d in ipairs(items) do if not selected and state.selected and d.key == state.selected.key then selected = d end end
-        state.selected = selected or items[1]
-        dungeonList:SetItems(items)
-        local d = state.selected
-        if not d then
-            guildLine:SetText("")
-            seek:Hide() entrance:Hide()
-            title:SetText(T("Kein Dungeon gefunden"))
-            sub:SetText(T("Suche ändern oder „Nur passend“ ausschalten."))
-            keyNote:SetText("")
-            questList:SetItems({})
-            noData:SetText("")
-            detail:SetText("")
-            guide:Hide()
-            focusBtn:Hide()
-            ApplyView(nil)
-            return
-        end
+        for i = #items + 1, #tiles do tiles[i].item = nil tiles[i]:Hide() end
+        local rows = math.ceil(#items / cols)
+        local h = math.max(1, rows * (tileH + gap) - gap)
+        gchild:SetHeight(h)
+        local fits = h <= H - gridTop
+        ONE.Kit.ShowScrollBar(gscroll, not fits)
+        if fits and gscroll.SetVerticalScroll then gscroll:SetVerticalScroll(0) end
+        empty:SetText(#items == 0 and T("Kein Dungeon gefunden – Suche ändern oder oben eine andere Auswahl treffen.") or "")
+    end
+
+    local function RefreshDetail(d)
         title:SetText(d.name)
-        ApplyFocusBtn(d)
-        if banner then Page.PaintBanner(banner, bannerLift, d.key, rightW - 6, 88) end
+        Page.PaintBanner(banner, bannerLift, d.key, W, Page.BANNER_H)
         sub:SetText(((d.en and d.en ~= d.name) and ("|cff9d9d9d" .. d.en .. "|r   ·   ") or "")
-            .. Hex(d.color) .. "Stufe " .. d.min .. "–" .. d.max .. "|r"
-            .. (d.hasData and ("   ·   " .. d.done .. "/" .. #d.quests .. " erledigt") or ""))
-        keyNote:SetText(d.keyNote or "")
-        seek:Show()
-        entrance:Show()
+            .. Hex(d.color) .. T("Stufe %d–%d", d.min, d.max) .. "|r"
+            .. (d.hasData and ("   ·   " .. T("%d/%d erledigt", d.done, #d.quests)) or ""))
+        ApplyFocusBtn(d)
         if dungeons.Entrances and dungeons.Entrances:Get(d.key) then entrance:Enable() else entrance:Disable() end
         seek:SetText(dungeons.Share and dungeons.Share.myAd and T("Mein Gesuch") or T("Gruppe suchen"))
         local S = dungeons.Share
         local needers = S and S:Needers(d.key) or {}
         guildHover.names = nil
         if #needers > 0 then
-            local all = {}
-            for _, n in ipairs(needers) do all[#all + 1] = Page:ClassName(n.class, S.Short(n.name)) .. " (" .. n.level .. ")" end
-            guildHover.names = all
+            local names = {}
+            for _, n in ipairs(needers) do names[#names + 1] = Page:ClassName(n.class, S.Short(n.name)) .. " (" .. n.level .. ")" end
+            guildHover.names = names
             -- so viele Namen, wie in die Zeile passen, Rest als "+n"
             local head = "|cffffd100" .. T("Auch offen bei:") .. "|r "
-            local maxW = inner - 136
             local shown = {}
-            for i, name in ipairs(all) do
+            for i, name in ipairs(names) do
                 shown[#shown + 1] = name
-                local rest = #all - i
+                local rest = #names - i
                 guildLine:SetText(head .. table.concat(shown, " · ") .. (rest > 0 and ("  +" .. rest) or ""))
                 local w = guildLine.GetStringWidth and guildLine:GetStringWidth() or 0
-                if w > maxW and #shown > 1 then
+                if w > headW and #shown > 1 then
                     shown[#shown] = nil
-                    guildLine:SetText(head .. table.concat(shown, " · ") .. "  +" .. (#all - #shown))
+                    guildLine:SetText(head .. table.concat(shown, " · ") .. "  +" .. (#names - #shown))
                     break
                 end
             end
@@ -542,7 +862,8 @@ function Page:Build(panel)
             guildLine:SetText("|cff9d9d9d" .. T("Gilde: niemand mit offenen Quests") .. "|r")
         end
         M:RequestTitles(d.quests)
-        questList:SetItems(d.quests)
+        local rows = Page.QuestRows(d.quests)
+        questList:SetItems(rows)
         if not d.hasData then
             noData:SetText(T("Für diesen Dungeon gibt es noch keine Questdaten. Er ist neu in WoW Forever – "
                 .. "sobald die Quelle ihn ergänzt, erscheint er hier mit allen Quests."))
@@ -551,29 +872,78 @@ function Page:Build(panel)
         else
             noData:SetText("")
         end
-        local q = state.quest
-        local stillThere = false
-        for _, item in ipairs(d.quests) do if item == q then stillThere = true end end
-        if not stillThere then q = nil state.quest = nil end
-        if q then
-            detail:SetText(DetailText(q))
-            local h = (detail.GetStringHeight and detail:GetStringHeight() or 0) + 8
-            child:SetHeight(math.max(detailH, h))
-            ONE.Kit.ShowScrollBar(scroll, h > detailH)
+        -- Auswahl halten, wenn es die Zeile noch gibt
+        local current
+        for _, it in ipairs(rows) do if it.q == state.quest and it.pre == state.pre then current = it end end
+        if not current then state.quest, state.pre = nil, nil end
+        if current then
+            info:SetText(current.pre and PreText(current.q, current.pre, current.i, current.chain) or QuestText(current.q, current.chain))
+            local h = (info.GetStringHeight and info:GetStringHeight() or 0) + 6
+            infoChild:SetHeight(math.max(infoH, h))
+            ONE.Kit.ShowScrollBar(infoScroll, h > infoH)
+            local q = current.q
             local step = M:NextStep(q)
             local canGuide = ONE.modules and ONE.modules.nav ~= nil and (
-                (step and (step.map ~= nil or (step.dungeon and dungeons.Entrances and dungeons.Entrances:Get(state.selected.key) ~= nil)))
+                (step and (step.map ~= nil or (step.dungeon and dungeons.Entrances and dungeons.Entrances:Get(d.key) ~= nil)))
                 or (not step and M:MapFor(q) ~= nil and q.x ~= nil))
             if canGuide then guide:Show() else guide:Hide() end
         else
-            detail:SetText(#d.quests > 0 and "|cffaaaaaa" .. T("Quest anklicken für Questgeber, Ort und Vorquests.") .. "|r" or "")
-            ONE.Kit.ShowScrollBar(scroll, false)
+            info:SetText(#d.quests > 0 and "|cffaaaaaa" .. T("Zeile anklicken für Questgeber, Ort und Hinweise.") .. "|r" or "")
+            ONE.Kit.ShowScrollBar(infoScroll, false)
             guide:Hide()
         end
+        FillCards(d)
         ApplyView(d)
+    end
+
+    self.refresh = function()
+        local all = M:Dungeons()
+        self.lastAll = all
+        if category and category.Refresh then category:Refresh() end
+        -- Klick auf einen Dungeon-Namen im Chat (ChatNames.lua): genau diesen zeigen, auch wenn der Filter ihn ausblendet
+        local want = Page.wantKey
+        Page.wantKey = nil
+        if want then state.mode, state.key, state.quest, state.pre, state.view = "detail", want, nil, nil, "quests" end
+        local d
+        if state.mode == "detail" then
+            for _, x in ipairs(all) do if x.key == state.key then d = x end end
+            if not d then state.mode = "grid" end
+        end
+        state.selected = d
+        if d then
+            grid:Hide()
+            detail:Show()
+            RefreshDetail(d)
+        else
+            detail:Hide()
+            grid:Show()
+            RefreshGrid()
+        end
+        if want then Page.UpdateBack() end
     end
     return self.refresh
 end
+
+-- Detailseite eines Dungeons oeffnen (Kachel, Chat-Link) bzw. zurueck zur Uebersicht
+function Page:Open(key)
+    local s = self.state
+    if not s then self.wantKey = key return end
+    if s.key ~= key then s.quest, s.pre, s.view = nil, nil, "quests" end
+    s.mode, s.key = "detail", key
+    if ONE.Sound and ONE.Sound.Play then ONE.Sound:Play("page") end
+    self:Refresh()
+    Page.UpdateBack()
+end
+function Page:ShowGrid()
+    if self.state then self.state.mode = "grid" end
+    self:Refresh()
+    Page.UpdateBack()
+end
+-- Zurueck-Knopf oben im Fenster: sichtbar, sobald die Detailseite offen ist
+function Page.UpdateBack()
+    if ONE.UI and ONE.UI.UpdateBackButton then pcall(ONE.UI.UpdateBackButton, ONE.UI) end
+end
+function Page:IsDetail() return self.state ~= nil and self.state.mode == "detail" end
 
 function Page:Refresh() if self.refresh then self.refresh() end end
 
@@ -779,8 +1149,11 @@ function Page:HeaderViews(nG, nT)
 end
 
 function Page:ShowView(view)
+    -- "Übersicht" nochmal anklicken fuehrt von der Detailseite zurueck zu den Kacheln
+    if view == "dungeons" and self.view == "dungeons" and self.state then self.state.mode = "grid" end
     self.view = view
     self:RefreshCombined()
+    Page.UpdateBack()
 end
 
 function Page:RefreshCombined()

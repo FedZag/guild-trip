@@ -1522,6 +1522,22 @@ nav.Pack = {
             x = 0.559,
             y = 0.747,
         },
+        c3189 = {
+            faction = "Horde",
+            mapID = 1454,
+            name = "Kor'ghan",
+            quests = {[813] = {title = "Suche nach dem Gegengift"}},
+            x = 0.471,
+            y = 0.534,
+        },
+        c3190 = {
+            faction = "Horde",
+            mapID = 1411,
+            name = "Rhinag",
+            quests = {[812] = {title = "Heilmittel benötigt"}},
+            x = 0.416,
+            y = 0.186,
+        },
         c3191 = {
             faction = "Horde",
             mapID = 1411,
@@ -3328,6 +3344,14 @@ nav.Pack = {
             x = 0.522,
             y = 0.626,
         },
+        c3323 = {
+            cats = {misc = true, reagent = true},
+            faction = "Horde",
+            mapID = 1454,
+            name = "Horthus",
+            x = 0.455,
+            y = 0.569,
+        },
         c3329 = {cats = {food = true}, faction = "Horde", mapID = 1454, name = "Kor'jus", x = 0.491, y = 0.541},
         c3333 = {
             cats = {misc = true, recipe = true, trade = true, weapon = true},
@@ -3352,6 +3376,14 @@ nav.Pack = {
             name = "Borya",
             x = 0.629,
             y = 0.511,
+        },
+        c3367 = {
+            cats = {bag = true, food = true, misc = true, thread = true, trade = true, vial = true, weapon = true},
+            faction = "Horde",
+            mapID = 1454,
+            name = "Felika",
+            x = 0.556,
+            y = 0.578,
         },
         c3368 = {cats = {food = true}, faction = "Horde", mapID = 1454, name = "Borstan", x = 0.574, y = 0.536},
         c3400 = {

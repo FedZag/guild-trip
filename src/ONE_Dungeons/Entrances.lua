@@ -167,7 +167,8 @@ end
 
 function E:SourceText(source)
     return source == "seed" and T("ungefährer Classic-Wert") or source == "pack" and T("aus dem Guild-Trip-Startpaket") or source == "guild" and T("von der Gilde")
-        or source == "self" and T("selbst gemerkt") or source == "game" and T("aus dem Spiel") or ""
+        or source == "self" and T("selbst gemerkt") or source == "game" and T("aus dem Spiel")
+        or source == "data" and T("aus der Questdatenbank") or ""
 end
 
 function E:Initialize()

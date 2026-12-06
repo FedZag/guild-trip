@@ -7,7 +7,7 @@ local Art = dungeons.Art
 
 local function near(a, b) return math.abs(a - b) < 1e-6 end
 local ratio = {classic = 4 / 3, forever = 2992 / 1684}
-local band = {classic = {.17, .80}, forever = {266 / 1684, 1418 / 1684}}
+local band = {classic = {.25, .80}, forever = {266 / 1684, 1418 / 1684}}
 for key, e in pairs(Art.data) do
     for _, aspect in ipairs({1, 4.75, 150 / 84, 2.24}) do
         local l, r, t, b = Art.Crop(e, aspect)

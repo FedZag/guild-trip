@@ -97,7 +97,7 @@ local okLoad = pcall(function()
 end)
 assert(okLoad and enRoot, "Locale laden")
 Need("Grafik")
-for _, s in ipairs(G.SETTINGS) do Need(s[2]) Need(s[3]) if s[7] then Need(s[7]) end end
+for _, s in ipairs(G.SETTINGS) do if not s.sub then Need(s[2]) Need(s[3]) if s[7] then Need(s[7]) end end end -- Unterpunkte: nie angezeigt
 for _, p in ipairs(G.PRESETS) do Need(p.name) Need(p.tip) end
 for _, o in ipairs(settings) do
     if o.label and o.kind ~= "custom" then Need(o.label) end

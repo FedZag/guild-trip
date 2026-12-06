@@ -66,27 +66,52 @@ function Talents:Spend(t)
         ok = Call(traits.PurchaseRank, t.config, t.node)
     end
     if not ok then return self:Blocked() end
-    -- Forever uebernimmt einen gekauften Punkt sofort (wie im klassischen WoW);
-    -- eine zusaetzliche Bestaetigung loest dort "Talent kann nicht erlernt werden"
-    -- aus. Nur bestaetigen, wenn das Spiel wirklich eine vorgemerkte Aenderung hat.
-    -- Robust, unabhaengig davon, welche Abfragen Forever kennt: ist der Rang des
-    -- Knotens schon gestiegen, ist der Punkt gesetzt -> nichts nachschicken.
-    local needsCommit = true
-    local node = Call(traits.GetNodeInfo, t.config, t.node)
-    local now = type(node) == "table" and tonumber(node.ranksPurchased or node.currentRank)
-    if now and now > (t.ranks or 0) then
-        needsCommit = false
+    -- Bestaetigen: Ob Forever einen gekauften Punkt sofort uebernimmt oder erst nach
+    -- "Bestaetigen" (wie das Talentfenster von WoW), war nicht immer gleich. Eine
+    -- Bestaetigung ohne vorgemerkte Aenderung loest die rote Meldung "Talent kann
+    -- nicht erlernt werden" aus. Daher:
+    --  * Sagt das Spiel klar "vorgemerkt" (ConfigHasStagedChanges), sofort bestaetigen.
+    --  * Sonst den Punkt als offen merken: Kommt keine Rueckmeldung "uebernommen"
+    --    (TRAIT_CONFIG_UPDATED), zeigt die Klasse-Seite den Knopf "Talente bestaetigen".
+    --    Die Automatik bestaetigt nach kurzer Wartezeit selbst.
+    local staged = Path("C_Traits.ConfigHasStagedChanges")
+    if type(staged) == "function" and Call(staged, t.config) == true then
+        if not self:Commit(t.config, true) then return false end
     else
-        local staged = Path("C_Traits.ConfigHasStagedChanges")
-        if type(staged) == "function" then needsCommit = Call(staged, t.config) == true end
-    end
-    if needsCommit then
-        local commit = Path("C_ClassTalents.CommitConfig") or traits.CommitConfig
-        if type(commit) == "function" and not Call(commit, t.config) then return self:Blocked() end
+        self.pending = t.config
+        Store().talentProbe = {stagedApi = type(staged) == "function", events = {}}
+        if self:AutoEnabled() then
+            local function Later() if self.pending then self:Commit(nil, true) end end
+            if C_Timer and C_Timer.After then C_Timer.After(1.5, Later) end
+        end
     end
     classes.Player:Invalidate()
     ONE:Print(T("Talentpunkt gesetzt: %s (Rang %d).", t.name or "?", (t.ranks or 0) + 1))
     self.notified = nil
+    return true
+end
+
+-- Hat Guild Trip Punkte gesetzt, die das Spiel noch nicht uebernommen hat?
+function Talents:Pending()
+    if self.pending then return true end
+    local staged = Path("C_Traits.ConfigHasStagedChanges")
+    local config = Call(Path("C_ClassTalents.GetActiveConfigID"))
+    return type(staged) == "function" and config ~= nil and Call(staged, config) == true
+end
+
+-- Vorgemerkte Punkte bestaetigen (Knopf "Talente bestaetigen" oder Automatik).
+function Talents:Commit(config, quiet)
+    if InCombat() then ONE:Print(T("Talente bitte nach dem Kampf setzen.")) return false end
+    config = config or self.pending or Call(Path("C_ClassTalents.GetActiveConfigID"))
+    local commit = Path("C_ClassTalents.CommitConfig") or Path("C_Traits.CommitConfig")
+    local ok = type(commit) == "function" and config ~= nil and Call(commit, config)
+    self.pending = nil
+    classes.Player:Invalidate()
+    if not ok then
+        ONE:Print(T("Guild Trip konnte die Talente nicht bestätigen. Bitte im Talentfenster (Taste N) bestätigen."))
+        return false
+    end
+    if not quiet then ONE:Print(T("Talente bestätigt.")) end
     return true
 end
 
@@ -145,8 +170,17 @@ function Talents:Initialize()
         "CHARACTER_POINTS_CHANGED", "PLAYER_REGEN_ENABLED", "TRAIT_TREE_CURRENCY_INFO_UPDATED"}) do
         pcall(f.RegisterEvent, f, ev)
     end
+    pcall(f.RegisterEvent, f, "TRAIT_NODE_CHANGED")
     local pending = false
-    f:SetScript("OnEvent", function(_, event)
+    f:SetScript("OnEvent", function(_, event, a1, a2)
+        -- Probe: welche Rueckmeldungen kommen nach dem Setzen? (fuer spaetere Fehlersuche)
+        local probe = Store().talentProbe
+        if type(probe) == "table" and type(probe.events) == "table" and #probe.events < 20 then
+            probe.events[#probe.events + 1] = event
+        end
+        -- uebernommen (auch ueber das Talentfenster von WoW) oder neu geladen: nichts mehr offen
+        if event == "TRAIT_CONFIG_UPDATED" or (event == "PLAYER_ENTERING_WORLD" and (a1 or a2)) then self.pending = nil end
+        if event == "TRAIT_NODE_CHANGED" then return end
         if event == "PLAYER_REGEN_ENABLED" and not self.waiting then return end
         if pending then return end
         pending = true

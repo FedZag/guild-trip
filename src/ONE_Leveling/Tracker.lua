@@ -512,6 +512,16 @@ function Tr:Rows(plan, budget)
         rows[#rows + 1] = {kind = "nxGap"}
     end
     local bundle, bundleIdx, bundleLast = Tr.Bundle(plan)
+    -- zusammengehoerige Quests als eine Gruppe (Nutzer 06.12.2026 "quests und dazugehoerige quests einfach
+    -- buendeln"): ihre Schritte stehen in JETZT unter der Hauptquest, nicht noch einmal im Buendel/ALS NAECHSTES
+    local group = Tr.Group(plan)
+    Tr.groupActive = group ~= nil
+    if group then
+        local nb = {}
+        for _, st in ipairs(bundle) do if not group.has[st] then nb[#nb + 1] = st end end
+        bundle = nb
+        for i in pairs(group.idx) do bundleIdx[i] = true end
+    end
     if not s1 then
         -- kein Schritt: Hinweis statt eines leeren Kastens mit nur der Ueberschrift (Spieltest 26.11.2026)
         rows[#rows + 1] = {text = T("Gerade kein nächster Schritt."), kind = "now", block = "now",
@@ -522,7 +532,7 @@ function Tr:Rows(plan, budget)
     if s1 then
         -- grosser Block (Nutzer 18.11.2026): Name gross, darunter was/bei wem, wo, wie weit/wie lange
         if not preset.noLabels then rows[#rows + 1] = {text = T("JETZT"), kind = "label", block = "now"} end
-        local multi = s1.kind == "obj" and #(s1.actions or {}) > 1
+        local multi = not group and s1.kind == "obj" and #(s1.actions or {}) > 1
         if multi then
             -- mehrere Quests an einem Ort (Nutzer 21.11.2026: ein Schritt = ein Ort). Nach Quest gruppiert
             -- (Nutzer 22.11.2026 "nicht uebersichtlich": Quest rechts wiederholt, Ziele abgeschnitten): je Quest
@@ -538,6 +548,8 @@ function Tr:Rows(plan, budget)
                 end
             end
             if s1.levelUp then rows[#rows + 1] = {text = T("danach Stufe %d", s1.levelUp), kind = "who", block = "now"} end
+        elseif group then
+            for _, r in ipairs(Tr.GroupRows(plan, group)) do rows[#rows + 1] = r end
         else
             rows[#rows + 1] = {text = Tr.NowTitle(s1), kind = "now", nav = {step = s1}, block = "now", tip = Tr.StepTip(plan, 1)}
             local who = Tr.NowWho(s1)
@@ -561,8 +573,9 @@ function Tr:Rows(plan, budget)
             for i, x in ipairs(plan.steps) do if x == st then tip = Tr.StepTip(plan, i) break end end
             rows[#rows + 1] = {kind = "nxGap", block = "now"}
             rows[#rows + 1] = {text = Tr.NowTitle(st), kind = "now", nav = {step = st}, block = "now", tip = tip}
-            local who = Tr.NowWho(st)
+            local who, timer = Tr.WithTimer(Tr.NowWho(st), st)
             if who then rows[#rows + 1] = {text = who, kind = "who", block = "now"} end
+            if timer then rows[#rows + 1] = {text = timer, kind = "who", block = "now"} end
             for _, a in ipairs(st.actions or {}) do
                 for _, o in ipairs(Tr.Objectives(a.id)) do
                     rows[#rows + 1] = {text = (o.done and "|cff808080" or "") .. o.text .. (o.done and "|r" or ""), kind = "obj", block = "now"}
@@ -749,8 +762,12 @@ function Tr:Rows(plan, budget)
             local id = "next" .. k
             if k > 1 then ins[#ins + 1] = {kind = "nxGap"} end
             ins[#ins + 1] = {text = Tr.NowTitle(st), kind = "nxTitle", nav = {step = st}, block = id, blockColor = "next", tip = Tr.StepTip(plan, nextIdx[k])}
+            -- Zeitlimit immer zeigen (auch wenn "bei wem" in dieser Ansicht aus ist)
             local who = Tr.NowWho(st)
-            if who and (not nl or nl.nxWho) then ins[#ins + 1] = {text = who, kind = "nxWho", block = id, blockColor = "next"} end
+            if not (not nl or nl.nxWho) then who = nil end
+            local line, timer = Tr.WithTimer(who, st)
+            line = line or timer
+            if line then ins[#ins + 1] = {text = line, kind = "nxWho", block = id, blockColor = "next"} end
             local where = Tr.NextWhere(st)
             if where and (not nl or nl.nxWhere) then ins[#ins + 1] = {text = where, kind = "nxWhere", block = id, blockColor = "next"} end
         end
@@ -841,6 +858,123 @@ function Tr.AtNPC(step)
     if tin then return G.ICON.turnin .. " " .. T("%s: abgeben", who) end
     return G.ICON.accept .. " " .. T("%s: annehmen", who)
 end
+-- ===== Gruppe zusammengehoeriger Quests (Nutzer 06.12.2026) =====
+-- Hauptquest mit Zwischenquests (Feld 18: deren Belohnung ist ein Gegenstands-Ziel, z. B. "Heilmittel benoetigt" und
+-- "Suche nach dem Gegengift"): steht ein Schritt davon oben, zeigt JETZT die Hauptquest als Ueberschrift (mit
+-- Zeitlimit), darunter alle Schritte der Gruppe der Reihe nach; erledigte Zwischenquests grau mit Haken.
+Tr.GROUP_MAX = 4
+local helperOf
+local function HelperParents()
+    if helperOf then return helperOf end
+    helperOf = {}
+    local Q = rawget(_G, "GuildTripQuestDB")
+    for id, e in pairs(Q and Q.q or {}) do
+        if type(e[18]) == "table" then
+            for _, h in ipairs(e[18]) do helperOf[h] = helperOf[h] or {} table.insert(helperOf[h], id) end
+        end
+    end
+    return helperOf
+end
+function Tr.ResetGroups() helperOf = nil end
+local function TurnedIn(id)
+    if G.TurnedIn and G.TurnedIn(id) then return true end
+    local QL = rawget(_G, "C_QuestLog")
+    if QL and type(QL.IsQuestFlaggedCompleted) == "function" then
+        local ok, v = pcall(QL.IsQuestFlaggedCompleted, id)
+        return ok and v == true
+    end
+    return false
+end
+-- {parent, helpers = {…}, ids = {[id] = true}, idx = {[Schritt-Nr] = true}, list = {Schritte}, has = {[Schritt] = true}}
+function Tr.Group(plan)
+    local steps = plan and plan.steps or {}
+    local s1 = steps[1]
+    if not (s1 and (s1.kind == "accept" or s1.kind == "obj" or s1.kind == "turnin")) then return nil end
+    local Q = rawget(_G, "GuildTripQuestDB")
+    if not (Q and Q.q) then return nil end
+    local parents = HelperParents()
+    local parent
+    for _, a in ipairs(s1.actions or {}) do
+        local e = a.id and Q.q[a.id]
+        if e and type(e[18]) == "table" then parent = a.id break end
+        if a.id and parents[a.id] then
+            -- Hauptquest, die im Plan vorkommt
+            for _, pid in ipairs(parents[a.id]) do
+                for _, st in ipairs(steps) do
+                    for _, b in ipairs(st.actions or {}) do if b.id == pid then parent = pid end end
+                end
+                if parent then break end
+            end
+            if parent then break end
+        end
+    end
+    if not parent then return nil end
+    local g = {parent = parent, helpers = {}, ids = {[parent] = true}, idx = {}, list = {}, has = {}}
+    for _, h in ipairs(Q.q[parent][18]) do g.helpers[#g.helpers + 1] = h g.ids[h] = true end
+    for i, st in ipairs(steps) do
+        if #g.list >= Tr.GROUP_MAX then break end
+        for _, a in ipairs(st.actions or {}) do
+            if a.id and g.ids[a.id] then
+                g.idx[i], g.has[st] = true, true
+                g.list[#g.list + 1] = st
+                break
+            end
+        end
+    end
+    -- nur sinnvoll, wenn ausser der Hauptquest noch etwas dazugehoert (offen im Plan oder schon erledigt)
+    local other = false
+    for _, h in ipairs(g.helpers) do
+        if TurnedIn(h) then other = true end
+        for _, st in ipairs(g.list) do for _, a in ipairs(st.actions or {}) do if a.id == h then other = true end end end
+    end
+    if not other then return nil end
+    return g
+end
+-- nur die Teile eines Schritts, die zur Gruppe gehoeren (am selben NPC kann mehr passieren – das steht weiter im Plan)
+local function Part(st, ids)
+    local p = setmetatable({actions = {}}, {__index = st})
+    for _, a in ipairs(st.actions or {}) do if a.id and ids[a.id] then p.actions[#p.actions + 1] = a end end
+    return p
+end
+function Tr.GroupRows(plan, g)
+    local rows = {}
+    local tip = Tr.StepTip(plan, 1)
+    rows[#rows + 1] = {text = Tr.Code("title") .. G.LevelTitle(g.parent) .. "|r", kind = "now", nav = {step = plan.steps[1]},
+        block = "now", tip = tip}
+    local timers = G.QuestTimers and G.QuestTimers() or {}
+    local timer = Tr.TimerText({actions = {{id = g.parent}}}, timers)
+    if timer then rows[#rows + 1] = {text = timer, kind = "who", block = "now"} end
+    local n = 0
+    for _, h in ipairs(g.helpers) do
+        local inPlan = false
+        for _, st in ipairs(g.list) do for _, a in ipairs(st.actions or {}) do if a.id == h then inPlan = true end end end
+        if not inPlan and TurnedIn(h) then
+            n = n + 1
+            rows[#rows + 1] = {text = "|cff808080" .. n .. ". |TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t " .. G.Title(h) .. "|r",
+                kind = "obj", block = "now"}
+        end
+    end
+    for k, st in ipairs(g.list) do
+        n = n + 1
+        local p = Part(st, g.ids)
+        local names = {}
+        for _, a in ipairs(p.actions) do names[#names + 1] = G.Title(a.id) end
+        local who = Tr.NowWhoBase(p)
+        if k == 1 then
+            rows[#rows + 1] = {text = n .. ". " .. Tr.Code("title") .. table.concat(names, " · ") .. "|r", kind = "obj2",
+                nav = {step = st}, block = "now", tip = tip}
+            if who then rows[#rows + 1] = {text = who, kind = "who", block = "now"} end
+        else
+            local i
+            for x, y in ipairs(plan.steps) do if y == st then i = x break end end
+            local plain = (who or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+            rows[#rows + 1] = {text = "|cff9a9a9a" .. n .. ". " .. table.concat(names, " · ") .. (plain ~= "" and (" – " .. plain) or "") .. "|r",
+                kind = "obj", nav = {step = st}, block = "now", tip = i and Tr.StepTip(plan, i) or nil}
+        end
+    end
+    return rows
+end
+
 function Tr.NowTitle(step)
     if step.kind == "travel" or step.kind == "dungeon" or #(step.actions or {}) == 0 then return G:StepText(step, false, true) end
     local at = Tr.AtNPC(step)
@@ -1086,23 +1220,48 @@ function Tr:EtaText(plan, s1)
         if #bundle > 0 then text = self:BundleEta(plan, s1, idx, last) end
     end
     text = text or self:NowEta(s1)
-    local timer = Tr.TimerText(s1)
+    local timer = not Tr.groupActive and Tr.TimerText(s1) or nil
     if timer then text = timer .. (text and text ~= "" and ("  ·  " .. text) or "") end
     return text
 end
 -- Zeitquest (23.11.2026): Restzeit vorn in der Zeile, unter 5 min rot – frisch aus dem Spiel bei jedem Auffrischen
+-- Auch an Schritten einer Zwischenquest, auf die eine Zeitquest wartet (Feld 18, Spieltest 06.12.2026: "die zeiten
+-- fuer die zeitkritische quest fehlen noch" – oben stand "Suche nach dem Gegengift", die Uhr laeuft fuer
+-- "Heilmittel benoetigt"): dann mit dem Namen der Zeitquest.
 function Tr.TimerText(step, timers)
     if not step then return nil end
     timers = timers or (G.QuestTimers and G.QuestTimers()) or {}
-    local left
+    if next(timers) == nil then return nil end
+    local Q = rawget(_G, "GuildTripQuestDB")
+    local left, via
     for _, a in ipairs(step.actions or {}) do
         local t = a.id and timers[a.id]
-        if t and (not left or t < left) then left = t end
+        if t and (not left or t < left) then left, via = t, nil end
+        if a.id and not t and Q and Q.q then
+            for tid, tl in pairs(timers) do
+                local help = (Q.q[tid] or {})[18]
+                for _, h in ipairs(type(help) == "table" and help or {}) do
+                    if h == a.id and (not left or tl < left) then left, via = tl, tid end
+                end
+            end
+        end
     end
     if not left then return nil end
     local m = math.floor(left / 60)
-    local text = m >= 1 and T("Zeitlimit: noch %d min", m) or T("Zeitlimit: noch %d s", math.floor(left))
+    local text
+    if via then
+        text = m >= 1 and T("Zeitlimit für %s: noch %d min", G.Title(via), m) or T("Zeitlimit für %s: noch %d s", G.Title(via), math.floor(left))
+    else
+        text = m >= 1 and T("Zeitlimit: noch %d min", m) or T("Zeitlimit: noch %d s", math.floor(left))
+    end
     return (left < 300 and "|cffff3030" or "|cffffd100") .. text .. "|r"
+end
+-- Zeitlimit an eine Zeile haengen (Gebuendelte Schritte, ALS NAECHSTES): an "bei wem", sonst eigene Zeile
+function Tr.WithTimer(who, step)
+    local timer = Tr.TimerText(step)
+    if not timer then return who, nil end
+    if who then return who .. "  ·  " .. timer, nil end
+    return nil, timer
 end
 -- Zeit fuer alle Quests im Buendel: Weg zum ersten Ziel + Wege dazwischen + Toeten/Sammeln (aus dem Plan)
 function Tr:BundleEta(plan, s1, bundleIdx, last)

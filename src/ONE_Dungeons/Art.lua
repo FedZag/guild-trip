@@ -9,7 +9,7 @@
 -- nur der Bildschwerpunkt (fx, fy) und die Aufhellung (lift) dunkler Bilder.
 --
 -- Bildformate:
---   classic: 4:3-Bild in einer quadratischen Textur; Gemaelde zwischen t 0.17 und b 0.80
+--   classic: 4:3-Bild in einer quadratischen Textur; Gemaelde zwischen t 0.17 und b 0.80, oben das Logo (bis 0.25)
 --   forever: 2992x1684, Gemaelde in den Zeilen 266-1418
 local _, dungeons = ...
 local Art = {}
@@ -55,7 +55,8 @@ Art.data = {
 -- Bildbereich je Format (Texturkoordinaten) und Seitenverhaeltnis eines Texturanteils
 local FORMAT = {
     -- Breite 1 Texturanteil : Hoehe 1 Texturanteil auf dem Bildschirm = 4 : 3
-    classic = {top = .17, bottom = .80, ratio = 4 / 3},
+    -- oben ab .25 statt .17: darueber steht das WARCRAFT-Logo (Spielbild 06.12.2026: in den Kacheln sichtbar)
+    classic = {top = .25, bottom = .80, ratio = 4 / 3},
     -- 2992 x 1684 Pixel
     forever = {top = 266 / 1684, bottom = 1418 / 1684, ratio = 2992 / 1684},
 }

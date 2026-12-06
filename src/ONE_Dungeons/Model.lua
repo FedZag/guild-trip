@@ -290,11 +290,70 @@ function Model:Dungeons()
             if ONE.Language and ONE:Language() == "en" and entry.en then name = entry.en end
             list[#list + 1] = {key = entry.key, entry = entry, name = name, en = entry.en, min = min, max = max,
                 quests = quests, done = done, open = #quests - done, hasData = data ~= nil,
-                keyNote = data and data.keyNote, kind = kind, color = color,
+                keyNote = data and data.keyNote, advice = data and data.levels, kind = kind, color = color,
                 suitable = self:IsSuitable(min, max, level)}
         end
     end
     return list
+end
+
+-- Stufen-Empfehlung der Dungeon-Questdaten (Forever Dungeon Quests: hard/medium/atLevel/easy) fuer die
+-- Detailseite (Nutzer 06.12.2026: "stufen, buff food etc."): aufsteigend {key, level}, nil ohne Daten
+Model.ADVICE_KEYS = {"hard", "medium", "atLevel", "easy"}
+function Model:Advice(d)
+    local lv = d and d.advice
+    if type(lv) ~= "table" then return nil end
+    local out = {}
+    for i, k in ipairs(self.ADVICE_KEYS) do
+        local v = tonumber(lv[k])
+        if v then out[#out + 1] = {key = k, level = v, order = i} end
+    end
+    table.sort(out, function(a, b) if a.level ~= b.level then return a.level < b.level end return a.order < b.order end)
+    return #out >= 2 and out or nil
+end
+
+-- Vorbereitung je Rolle aus dem Klassen-Modul (ONE_Classes Data.prep: Essen, Elixier, Trank) – dieselben Tipps
+-- wie auf der Klassen-Seite. -> prep, Rolle (oder nil ohne Klassen-Modul)
+Model.ROLE_NAMES = {caster = "Zauberer", melee = "Nahkampf", agile = "Nahkampf", hunter = "Jäger", tank = "Tank", healer = "Heiler"}
+function Model:Prep()
+    local classes = ONE.ns and ONE.ns.classes
+    local data = classes and classes.Data
+    if not (data and type(data.prep) == "table") then return nil end
+    local guide = ONE.db and type(ONE.db.classGuide) == "table" and ONE.db.classGuide or {}
+    local ok, p = pcall(function() return classes.Player and classes.Player:Read(guide.spec) end)
+    if not (ok and type(p) == "table") then p = {classFile = self:PlayerClass()} end
+    local def = type(data.classes) == "table" and data.classes[p.classFile or ""]
+    local role = def and def.roles and (def.roles[p.spec or 0] or def.roles[1]) or "caster"
+    local prep = data.prep[role] or data.prep.caster
+    if not prep then return nil end
+    return prep, role
+end
+
+-- Naechster bekannter Haendler mit Essen & Trinken beim Dungeon-Eingang (ONE_Nav Merchants: selbst gefunden,
+-- von der Gilde, Questdatenbank), nur auf demselben Kontinent. -> Haendler {name, mapID, x, y}, Entfernung (Yards)
+function Model:FoodVendor(key)
+    local nav = ONE.ns and ONE.ns.nav
+    local Mer, Tr = nav and nav.Merchants, nav and nav.Travel
+    local e = key and dungeons.Entrances and dungeons.Entrances:Get(key)
+    if not (Mer and Tr and e and type(Mer.List) == "function" and type(Tr.World) == "function") then return nil end
+    local c, ex, ey = Tr.World(e.mapID, e.x, e.y)
+    if not c then return nil end
+    local best, bestD
+    local ok, list = pcall(Mer.List, Mer, "food")
+    for _, m in ipairs(ok and list or {}) do
+        local mc, mx, my = Tr.World(m.mapID, m.x, m.y)
+        if mc == c then
+            local dist = Tr.Distance(ex, ey, mx, my)
+            if dist and (not bestD or dist < bestD) then best, bestD = m, dist end
+        end
+    end
+    return best, bestD
+end
+
+-- Gebietsname einer Karte aus dem Spiel
+function Model:ZoneName(mapID)
+    local info = mapID and C_Map and Call(C_Map.GetMapInfo, mapID)
+    return type(info) == "table" and type(info.name) == "string" and info.name or nil
 end
 
 -- Dungeon-Fokus der Quest-Fuehrung (Nutzer 30.11.2026: "Ja, so bauen"): Vorquests und Dungeonquests eines Dungeons

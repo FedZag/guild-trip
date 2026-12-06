@@ -60,7 +60,23 @@ G.SETTINGS = {
     {"useMaxFPSBk", "Im Hintergrund begrenzen", "Bildrate"},
     {"maxFPSBk", "Im Hintergrund höchstens", "Bildrate", 8, 60, 1,
         "Bilder pro Sekunde, wenn WoW nicht im Vordergrund ist – schont Laptop und Lüfter."},
+    -- nur fuer „Für deinen Rechner“ (stehen schon im WoW-Grafikmenue, daher kein eigener Regler):
+    -- zurueck geht es immer auf den eigenen alten Wert, nie auf den WoW-Standard
+    -- WoW zaehlt die Stufe intern 0..9, das Menue zeigt 1..10 (Blizzard_SettingsDefinitions_Shared/Graphics.lua)
+    {"graphicsQuality", "Grafikqualität", "Bild", 0, 9, 1, auto = true, shown = 1},
+    {"raidGraphicsQuality", "Grafikqualität in Schlachtzügen", "Bild", 0, 9, 1, auto = true, shown = 1},
 }
+-- Unterpunkte der Grafikqualitaet: WoWs Regler setzt jeden einzeln (Spieltest 06.12.2026: nur die Stufe per
+-- SetCVar zu setzen aendert Schatten, Sichtweite usw. NICHT). Werte je Stufe liefert das Spiel selbst.
+G.QUALITY_SUBS = {"ShadowQuality", "LiquidDetail", "PBRLiquidDetail", "ParticleDensity", "SSAO", "DepthEffects",
+    "ComputeEffects", "OutlineMode", "TextureResolution", "SpellDensity", "ProjectedTextures", "LightMode",
+    "ViewDistance", "EnvironmentDetail", "GroundClutter"}
+G.SUB_MIN = {graphicsParticleDensity = 1}   -- wie WoW: Partikel nie ganz aus
+for _, sub in ipairs(G.QUALITY_SUBS) do
+    for _, prefix in ipairs({"graphics", "raidGraphics"}) do
+        G.SETTINGS[#G.SETTINGS + 1] = {prefix .. sub, sub, "Bild", 0, 9, 1, auto = true, sub = true}
+    end
+end
 G.byCVar = {}
 for i, s in ipairs(G.SETTINGS) do s.order = i G.byCVar[s[1]] = s end
 
@@ -140,7 +156,8 @@ end
 function G:Reset(cvar, toBackup)
     if not G.byCVar[cvar] or not self:Has(cvar) then return false end
     local store = self:Store()
-    local target = toBackup and store.backup[cvar] or G.Default(cvar)
+    local auto = G.byCVar[cvar].auto
+    local target = (toBackup or auto) and store.backup[cvar] or G.Default(cvar)
     if target == nil and not toBackup then
         -- kein Standard bekannt: alten Wert nehmen
         target = store.backup[cvar]
@@ -150,10 +167,12 @@ function G:Reset(cvar, toBackup)
     if toBackup then store.backup[cvar] = nil end
     return true
 end
-function G:ResetAll(toBackup)
+function G:ResetAll(toBackup, keepAuto)
     for _, s in ipairs(G.SETTINGS) do
         local store = self:Store()
-        if store.values[s[1]] ~= nil or (toBackup and store.backup[s[1]] ~= nil) then self:Reset(s[1], toBackup) end
+        if not (keepAuto and s.auto) and (store.values[s[1]] ~= nil or (toBackup and store.backup[s[1]] ~= nil)) then
+            self:Reset(s[1], toBackup)
+        end
     end
 end
 function G:HasBackup() return next(self:Store().backup) ~= nil end
@@ -163,7 +182,7 @@ function G:ApplyPreset(id)
     local preset
     for _, p in ipairs(G.PRESETS) do if p.id == id then preset = p end end
     if not preset then return false end
-    self:ResetAll(false)
+    self:ResetAll(false, true) -- die Grafikqualitaet von „Für deinen Rechner“ bleibt
     for cvar, v in pairs(preset.values) do self:Set(cvar, v) end
     self:Store().preset = id
     return true
@@ -175,7 +194,9 @@ function G:Reapply()
     if not store.reapply then return 0 end
     local n = 0
     for cvar, v in pairs(store.values) do
-        if G.byCVar[cvar] and self:Has(cvar) and G.Get(cvar) ~= tostring(v) then Raw(cvar, v) n = n + 1 end
+        -- die Grafikqualitaet nicht: die darf man im WoW-Menue jederzeit selbst aendern
+        local s = G.byCVar[cvar]
+        if s and not s.auto and self:Has(cvar) and G.Get(cvar) ~= tostring(v) then Raw(cvar, v) n = n + 1 end
     end
     return n
 end
@@ -197,6 +218,10 @@ function G:RegisterSettings(ui)
     local function Set(section, o) o.category, o.section = "graphics", section ui:AddSetting(o) end
     Set(nil, {id = "gfxHint", kind = "text", order = 1,
         label = "Versteckte Grafik-Einstellungen von WoW, die das Spielmenü nicht anbietet. Es erscheint nur, was es in deinem Spiel gibt. Vor der ersten Änderung merkt sich Guild Trip deine bisherigen Werte."})
+    -- Für deinen Rechner (Nutzer 06.12.2026: „ein button für optimale einstellungen für dein system“)
+    Set("Vorlagen", {id = "gfxAuto", kind = "button", label = "Für deinen Rechner", width = 200, order = 10,
+        tooltip = "Guild Trip schaut, welche Grafikkarte du hast, misst 5 Sekunden lang, wie flüssig das Spiel läuft, und schlägt passende Einstellungen vor: Grafikqualität und eine Grenze für die Bilder pro Sekunde (schont Laptop und Lüfter). Erst nach deinem OK wird etwas geändert, „Wie vorher“ nimmt es zurück.",
+        onClick = function() G:AutoStart() end})
     -- Vorlagen
     for i, p in ipairs(G.PRESETS) do
         Set("Vorlagen", {id = "gfxPreset_" .. p.id, kind = "button", label = p.name, tooltip = p.tip, width = 200, order = 10 + i,
@@ -217,7 +242,9 @@ function G:RegisterSettings(ui)
     for _, s in ipairs(G.SETTINGS) do
         local cvar = s[1]
         local visible = function() return G:Has(cvar) end
-        if not s[6] then
+        if s.auto then
+            -- kein eigener Regler (steht im WoW-Grafikmenue)
+        elseif not s[6] then
             Set(s[3], {id = "gfx_" .. cvar, label = s[2], tooltip = s[7], order = 100 + s.order, visible = visible,
                 get = function() return tonumber(G.Get(cvar) or 0) == 1 end,
                 set = function(on) G:Set(cvar, on and 1 or 0) end})
@@ -272,6 +299,198 @@ function G:BuildSlider(row, w, s)
         updating = nil
         value:SetText(G.Format(cvar, n))
     end, 48
+end
+
+-- ===== Für deinen Rechner =====
+-- Grafikkarte (Name, Stromspar-/Laptop-Chip) – WoW nennt sie ueber C_VideoOptions (Probe 06.12.2026: ja)
+function G.Adapter()
+    local vo = rawget(_G, "C_VideoOptions")
+    local list = vo and Call(vo.GetGxAdapterInfo)
+    local name, low
+    if type(list) == "table" and type(list[1]) == "table" then
+        -- die gerade benutzte Karte: Name wie gxAdapter, sonst die erste
+        local used = G.Get("gxAdapter")
+        local pick = list[1]
+        for _, a in ipairs(list) do if used and a.name == used then pick = a end end
+        name, low = pick.name, pick.isLowPower == true
+    end
+    name = name or G.Get("gxAdapter")
+    return name, low
+end
+
+-- Leistungsklasse 1 (schwach) .. 4 (stark), nil = unbekannt; zweiter Wert: Laptop
+function G.Tier(name, lowPower)
+    local n = tostring(name or "")
+    local u = n:upper()
+    local laptop = lowPower == true or u:find("LAPTOP", 1, true) ~= nil or u:find("MOBILE", 1, true) ~= nil
+        or u:find("MAX%-Q") ~= nil
+    if n == "" then return nil, laptop end
+    if lowPower or u:find("INTEL") and not u:find("ARC", 1, true) or u:find("VEGA", 1, true)
+        or u:find("RADEON%(TM%) GRAPHICS") or u:find("^AMD RADEON GRAPHICS") then
+        return 1, true
+    end
+    local num = tonumber(u:match("RTX%s*(%d%d%d%d)") or u:match("GTX%s*(%d%d%d%d)") or "")
+    if num then
+        local gen, model = math.floor(num / 100), num % 100
+        if u:find("GTX", 1, true) then
+            if gen >= 16 or model >= 70 then return 2, laptop end
+            return 1, laptop
+        end
+        if model >= 70 then return gen >= 30 and 4 or 3, laptop end
+        if model >= 60 then return gen >= 30 and 3 or 2, laptop end
+        return 2, laptop
+    end
+    local rx = tonumber(u:match("RX%s*(%d%d%d%d)") or "")
+    if rx then
+        local cls = math.floor(rx / 100) % 10
+        if rx >= 6000 then
+            if cls >= 8 then return 4, laptop elseif cls >= 7 then return 3, laptop elseif cls >= 6 then return 2, laptop end
+        elseif rx >= 5000 and cls >= 7 then return 2, laptop end
+        return 1, laptop
+    end
+    local arc = u:match("ARC%(TM%)%s*([AB]%d%d%d)") or u:match("ARC%s*([AB]%d%d%d)")
+    if arc then return tonumber(arc:sub(2, 2)) >= 7 and 3 or 2, laptop end
+    return nil, laptop
+end
+
+G.TIER_QUALITY = {2, 4, 6, 7}   -- intern (0..9); im Menue 3 / 5 / 7 / 8
+-- Vorschlag {cvar = wert} aus Grafikkarte und gemessener Bildrate (bei der jetzigen Qualitaet)
+function G.Recommend(name, lowPower, fps, current)
+    local tier, laptop = G.Tier(name, lowPower)
+    current = tonumber(current) or 5
+    local q = tier and G.TIER_QUALITY[tier] or current
+    if laptop and tier then q = q - 1 end            -- Laptop: eine Stufe kuehler
+    -- Bildrate nur bei schwacher/unbekannter Karte: bei starker Karte bremst eher der Prozessor –
+    -- weniger Grafik hilft dort kaum, und jeder weitere Klick wuerde sonst eine Stufe tiefer gehen
+    if not tier or tier <= 2 then
+        if fps and fps < 30 then q = math.min(q, current - 2)
+        elseif fps and fps < 45 then q = math.min(q, current - 1) end
+    end
+    q = math.max(0, math.min(9, q))
+    return {
+        graphicsQuality = q,
+        raidGraphicsQuality = math.max(0, q - 3),
+        useMaxFPS = 1, maxFPS = laptop and 60 or 120,
+        useMaxFPSBk = 1, maxFPSBk = 30,
+    }, tier, laptop
+end
+
+G.AUTO_ORDER = {"graphicsQuality", "raidGraphicsQuality", "useMaxFPS", "maxFPS", "useMaxFPSBk", "maxFPSBk"}
+-- Wert eines Unterpunkts fuer eine Stufe (nil = das Spiel kennt die Abfrage nicht)
+function G.SubValue(cvar, quality, raid)
+    local v = tonumber(Call(rawget(_G, "GetGraphicsCVarValueForQualityLevel"), cvar, quality, raid and true or false))
+    if v == nil then return nil end
+    local min = G.SUB_MIN[cvar] or G.SUB_MIN[(cvar:gsub("^raidG", "g"))]
+    if min and v < min then v = min end
+    return v
+end
+-- {cvar = wert} aller Unterpunkte, die es gibt und die abweichen
+function G.SubChanges(rec)
+    local out = {}
+    for _, pair in ipairs({{"graphics", rec.graphicsQuality, false}, {"raidGraphics", rec.raidGraphicsQuality, true}}) do
+        if pair[2] then
+            for _, sub in ipairs(G.QUALITY_SUBS) do
+                local cvar = pair[1] .. sub
+                local now = tonumber(G.Get(cvar) or "")
+                local want = now ~= nil and G.SubValue(cvar, pair[2], pair[3])
+                if want and want ~= now then out[cvar] = want end
+            end
+        end
+    end
+    return out
+end
+
+-- Rueckfrage-Text: nur, was sich wirklich aendert
+function G.Changes(rec)
+    local lines = {}
+    for _, cvar in ipairs(G.AUTO_ORDER) do
+        local now, want = tonumber(G.Get(cvar) or ""), rec[cvar]
+        if want ~= nil and now ~= nil and now ~= want then
+            local s = G.byCVar[cvar]
+            local function F(v)
+                if not s[6] then return v == 1 and T("an") or T("aus") end
+                return G.Format(cvar, v + (s.shown or 0))
+            end
+            lines[#lines + 1] = ("%s: %s › %s"):format(T(s[2]), F(now), F(want))
+        end
+    end
+    if next(G.SubChanges(rec)) then lines[#lines + 1] = T("Schatten, Sichtweite und Details passend zur Stufe") end
+    return lines
+end
+
+-- Kontrolle fuer die Fehlersuche: hat es gewirkt?
+G.SUB_CVARS = {"graphicsQuality", "graphicsShadowQuality", "graphicsViewDistance", "graphicsEnvironmentDetail", "graphicsSSAO"}
+local function Snapshot()
+    local t = {}
+    for _, c in ipairs(G.SUB_CVARS) do t[c] = G.Get(c) end
+    return t
+end
+function G:AutoApply(rec)
+    local store = self:Store()
+    store.autoCheck = {before = Snapshot(), quality = rec.graphicsQuality,
+        subApi = type(rawget(_G, "GetGraphicsCVarValueForQualityLevel")) == "function"}
+    if C_Timer and C_Timer.After then
+        C_Timer.After(1, function() if store.autoCheck then store.autoCheck.after = Snapshot() end end)
+    end
+    -- erst die Unterpunkte, die Stufe zuletzt (wie WoWs Regler)
+    for cvar, v in pairs(G.SubChanges(rec)) do self:Set(cvar, v) end
+    for _, cvar in ipairs(G.AUTO_ORDER) do
+        if rec[cvar] ~= nil and tonumber(G.Get(cvar) or "") ~= rec[cvar] then self:Set(cvar, rec[cvar]) end
+    end
+    self:Store().preset = "auto"
+    ONE:Print(T("Grafik für deinen Rechner eingestellt. Zurück: Optionen › Grafik › „Wie vorher“."))
+    if ONE.UI and ONE.UI.Refresh then pcall(ONE.UI.Refresh, ONE.UI) end
+end
+
+local function Confirm(text, onAccept)
+    if type(StaticPopupDialogs) ~= "table" or type(StaticPopup_Show) ~= "function" then return onAccept() end
+    StaticPopupDialogs.GUILDTRIP_GRAPHICS = {
+        text = text, button1 = T("Übernehmen"), button2 = T("Abbrechen"),
+        OnAccept = function() onAccept() end,
+        timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
+    }
+    StaticPopup_Show("GUILDTRIP_GRAPHICS")
+end
+
+-- Knopf: messen (5 s), dann Vorschlag mit Rueckfrage
+G.MEASURE_SECONDS = 5
+function G:AutoStart()
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then
+        ONE:Print(T("Bitte nach dem Kampf.")) return false
+    end
+    if self.measuring then return false end
+    if type(CreateFrame) ~= "function" or type(GetFramerate) ~= "function" then return false end
+    self.measuring = true
+    ONE:Print(T("Guild Trip misst 5 Sekunden, wie flüssig das Spiel läuft – bitte kurz nichts tun …"))
+    local samples, t = {}, 0
+    local f = self.measureFrame or CreateFrame("Frame")
+    self.measureFrame = f
+    f:SetScript("OnUpdate", function(_, elapsed)
+        t = t + (elapsed or 0)
+        if t >= (#samples + 1) * .1 then samples[#samples + 1] = GetFramerate() end
+        if t < G.MEASURE_SECONDS then return end
+        f:SetScript("OnUpdate", nil)
+        G.measuring = nil
+        local sum = 0
+        for _, v in ipairs(samples) do sum = sum + (tonumber(v) or 0) end
+        G:AutoFinish(#samples > 0 and sum / #samples or nil)
+    end)
+    return true
+end
+
+function G:AutoFinish(fps)
+    local name, low = G.Adapter()
+    local rec, tier, laptop = G.Recommend(name, low, fps, G.Get("graphicsQuality"))
+    local changes = G.Changes(rec)
+    local head = T("Grafikkarte: %s", name or T("unbekannt")) .. (laptop and (" (" .. T("Laptop") .. ")") or "")
+        .. "\n" .. T("Bilder pro Sekunde gerade: %d", math.floor((fps or 0) + .5))
+    if #changes == 0 then
+        ONE:Print(T("Deine Grafik passt schon zu deinem Rechner – nichts zu ändern."))
+        return rec
+    end
+    Confirm(head .. "\n\n" .. T("Guild Trip schlägt vor:") .. "\n" .. table.concat(changes, "\n")
+        .. "\n\n" .. T("Zurück geht es jederzeit mit „Wie vorher“."), function() G:AutoApply(rec) end)
+    return rec, changes
 end
 
 -- ===== Start =====

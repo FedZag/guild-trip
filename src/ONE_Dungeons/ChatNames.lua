@@ -190,7 +190,8 @@ end
 function DC.Open(link)
     local key = DC.KeyOf(link)
     if not key then return false end
-    if dungeons.Page then dungeons.Page.wantKey = key end
+    -- direkt auf die Detailseite dieses Dungeons (auch wenn gerade Gruppen/Ausfluege offen sind)
+    if dungeons.Page then dungeons.Page.wantKey, dungeons.Page.view = key, "dungeons" end
     local UI = ONE.UI
     if UI then
         if UI.Show then pcall(UI.Show, UI) end

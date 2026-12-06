@@ -121,6 +121,29 @@ dungeons.QuestNotes = {
     ["The game hands out one of several interchangeable quest IDs for this action; id is a list, not a single ID (see Core.lua)."] = false,
     ["Undead cannot pick up this quest."] = {de = "Untote können diese Quest nicht annehmen."},
     ["Warlock only."] = {de = "Nur für Hexenmeister."},
+    -- Schluessel-Hinweise der Dungeons (keyNote, Detailseite seit 06.12.2026); Gegenstandsnamen wie in den
+    -- deutschen Questtiteln der Questdatenbank
+    ["At least one player must have the Workshop Key to open the back door (Lockpicking 150 also works)."] =
+        {de = "Jemand in der Gruppe braucht den Werkstattschlüssel für die Hintertür (oder ein Schurke öffnet das Schloss, ab Fertigkeit 150)."},
+    ["At least one player must have The Scarlet Key to open both the Armory and Cathedral wings (Lockpicking 175 also works)."] =
+        {de = "Jemand in der Gruppe braucht den Scharlachroten Schlüssel für Waffenkammer und Kathedrale (oder ein Schurke öffnet das Schloss, ab Fertigkeit 175)."},
+    ["At least one player must have the Mallet of Zul'Farrak to summon Gahz'rilla, the end boss."] =
+        {de = "Jemand in der Gruppe braucht den Schlaghammer von Zul'Farrak, um den Endboss Gahz'rilla zu rufen."},
+    ["At least one player must have the Scepter of Celebras to open the portal to Earth Song Falls (skips the orange/purple sides)."] =
+        {de = "Jemand in der Gruppe braucht das Szepter von Celebras für das Portal nach innen (spart die orange und die lila Seite)."},
+    ["At least one player must have Yeh'kinya's Scroll to summon the Avatar of Hakkar. Also hosts a per-class Sunken Temple class quest."] =
+        {de = "Jemand in der Gruppe braucht Yeh'kinyas Rolle, um den Avatar von Hakkar zu rufen. Dazu gibt es hier für jede Klasse eine Klassenquest."},
+    ["At least one player must have the Shadowforge Key to open the Shadowforge Doors (Lockpicking 280 also works)."] =
+        {de = "Jemand in der Gruppe braucht den Schlüssel zur Schattenschmiede für deren Tore (oder ein Schurke öffnet das Schloss, ab Fertigkeit 280)."},
+    ["At least one player must have the Crescent Key to open the West and North wings of Dire Maul (Lockpicking 300 also works)."] =
+        {de = "Jemand in der Gruppe braucht den Mondsichelschlüssel für Düsterbruch West und Nord (oder ein Schurke öffnet das Schloss, ab Fertigkeit 300)."},
+    ["At least one player must have the Skeleton Key to open the front door in Caer Darrow."] =
+        {de = "Jemand in der Gruppe braucht den Skelettschlüssel für die Eingangstür in Caer Darrow."},
+    ["At least one player needs The Scarlet Key (Live Side, Scarlet Hold) and the Key to the City (side entrance to Undead side); Lockpicking 275 also works for both."] =
+        {de = "Jemand in der Gruppe braucht den Scharlachroten Schlüssel (Haupttor, Scharlachrote Festung) und den Schlüssel zur Stadt (Dienstbotentor). Ein Schurke ab Fertigkeit 275 öffnet beide Schlösser."},
+    ["At least one player must have item #12344 to enter Upper Blackrock Spire."] =
+        {de = "Jemand in der Gruppe braucht das Siegel des Aufstiegs, um in die Obere Blackrockspitze zu kommen.",
+         en = "At least one player must have the Seal of Ascension to enter Upper Blackrock Spire."},
 }
 
 -- Text fuer die Anzeige (nil = nichts zeigen)

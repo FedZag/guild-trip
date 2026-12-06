@@ -160,6 +160,10 @@ EN["Talente bitte nach dem Kampf setzen."] = "Please spend talents after combat.
 EN["Talentpunkt gesetzt: %s (Rang %d)."] = "Talent point spent: %s (rank %d)."
 EN["Forever lässt Guild Trip keine Talentpunkte setzen. Bitte im Talentfenster (Taste N) selbst setzen."] =
     "Forever does not let Guild Trip spend talent points. Please spend them yourself in the talent window (key N)."
+EN["Talente bestätigen"] = "Confirm talents"
+EN["Talente bestätigt."] = "Talents confirmed."
+EN["Guild Trip konnte die Talente nicht bestätigen. Bitte im Talentfenster (Taste N) bestätigen."] =
+    "Guild Trip could not confirm the talents. Please confirm them in the talent window (key N)."
 EN["Gerade gibt es keinen freien Talentpunkt nach Plan."] = "There is no free talent point for the plan right now."
 EN["Talentpunkt setzen: %s (Rang %d › %d)?\nZurücksetzen kostet beim Lehrer Gold."] = "Spend talent point: %s (rank %d › %d)?\nResetting costs gold at the trainer."
 EN["Talentpunkt frei: %s (Rang %d/%d) – Klasse › „Nächsten Punkt setzen“."] = "Talent point free: %s (rank %d/%d) – Class › \"Spend next point\"."

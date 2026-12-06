@@ -202,15 +202,17 @@ Data.classes = {
 }
 -- Talentplaene Disziplin und Heilig (Forever-Guides, Warcraft Tavern Nov. 2026: Kerntalente,
 -- Reihenfolge mit Reihen-Freischaltung selbst gebaut; Schatten-Plan steht oben)
+-- 06.12.2026 gegen Forever 71309 geprueft (Reihen, Voraussetzungen voll, 51 Punkte): Seelenschutz erst nach
+-- vollem Verb. Machtwort: Schild, Gebet der Besserung erst nach Geist der Erloesung
 Data.classes.PRIEST.build[1].talents = {
-    {1225132, 5}, {18551, 5}, {14751, 1}, {14521, 3}, {14748, 1}, {402000, 1}, {14748, 3}, {14520, 2},
+    {1225132, 5}, {18551, 5}, {14751, 1}, {14521, 3}, {14748, 3}, {402000, 1}, {14520, 2},
     {402174, 1}, {425280, 4}, {431622, 3}, {425280, 5}, {14520, 3}, {10060, 1},
     {14908, 3}, {14889, 2}, {18530, 5}, {14892, 3}, {27811, 2}, {14912, 3}, {27789, 2},
 }
 Data.classes.PRIEST.build[2].talents = {
     {14908, 3}, {14889, 2}, {18530, 5}, {14892, 3}, {15237, 1}, {27811, 1}, {1328569, 1}, {14912, 3},
-    {27789, 1}, {14901, 5}, {1317006, 2}, {14898, 3}, {401859, 1}, {20711, 1}, {27900, 1},
-    {1225132, 5}, {18551, 5}, {14751, 1}, {14521, 3}, {14748, 1}, {402000, 1}, {14520, 2},
+    {27789, 1}, {14901, 5}, {1317006, 2}, {14898, 3}, {20711, 1}, {401859, 1}, {27900, 1},
+    {1225132, 5}, {18551, 5}, {14751, 1}, {14521, 3}, {14748, 3}, {402000, 1},
 }
 
 -- Raid-Skillung Heilig (vorlaeufig, siehe DataClasses.lua „Raid-Skillungen Stufe 60“): 18/33/0

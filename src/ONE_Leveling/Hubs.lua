@@ -651,8 +651,24 @@ function H.Decide(ctx, state, later)
         keyOf[key] = s
         return s
     end
+    -- Zwischenquest (Feld 18) als Eintrag wie in Q2: aus Q2, sonst neu (dann auch ohne EP), passend zu dir
+    local helperCache = {}
+    local function HelperQ(id)
+        if helperCache[id] ~= nil then return helperCache[id] or nil end
+        local found
+        for _, x in ipairs(Q2) do if x.id == id then found = x break end end
+        local e = Q.q[id]
+        if not found and e and skip[id] ~= "no" then
+            if inLog(id) then found = {id = id, e = e, log = true, complete = complete(id)}
+            elseif P.Fits(id, e, me, done, inLog) and (e[2] or 0) <= L then found = {id = id, e = e, log = false, pre = PreDone(e)} end
+            if found then found.home = Home(Q, id, e, world, inOrder) end
+        end
+        helperCache[id] = found or false
+        return found
+    end
     -- Quest einplanen: Annehmen (wenn noetig), Ziel (wenn machbar), Abgabe. doIt = Ziel/Abgabe in dieser Runde.
-    local function Plan(q, doIt, preKeys, free)
+    local Plan
+    function Plan(q, doIt, preKeys, free)
         if sel[q.id] then return end
         sel[q.id] = true
         local e = q.e
@@ -680,8 +696,31 @@ function H.Decide(ctx, state, later)
                 if not ok then res.waiting[q.id] = "zone" return end
             end
             if Far(o) then res.waiting[q.id] = "class" return end
+            -- Gegenstands-Ziel ist Belohnung einer Zwischenquest (Feld 18, Spieltest 06.12.2026 "Heilmittel
+            -- benoetigt": das Gegengift gibt es erst fuer "Suche nach dem Gegengift"): erst wenn das Ziel selbst dran
+            -- ist, kommt die Zwischenquest mit in die Runde (auch ohne eigene EP); das Ziel wartet auf ihre Abgabe.
+            -- Geht sie nicht ganz (Abgabe ausserhalb, abgewaehlt …): nichts halb einplanen, die Quest wartet.
+            local helpPre = {}
+            for _, hid in ipairs(o and type(e[18]) == "table" and e[18] or {}) do
+                if not done(hid) then
+                    local mark = #stops
+                    local hq = HelperQ(hid)
+                    local mine = hq and not sel[hid]
+                    if mine then Plan(hq, true, nil, free) end
+                    if keyOf["turnin:" .. hid] then
+                        helpPre[#helpPre + 1] = "turnin:" .. hid
+                    else
+                        for i = #stops, mark + 1, -1 do keyOf[stops[i].key] = nil table.remove(stops, i) end
+                        if mine then sel[hid], res.waiting[hid] = nil, nil end
+                        res.waiting[q.id] = "helper"
+                        return
+                    end
+                end
+            end
             if o then
-                Add("obj:" .. q.id, "obj", o, last and {last} or {}, q.id)
+                local pre = last and {last} or {}
+                for _, k in ipairs(helpPre) do pre[#pre + 1] = k end
+                Add("obj:" .. q.id, "obj", o, pre, q.id)
                 last = "obj:" .. q.id
                 ref = o
             end

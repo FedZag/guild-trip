@@ -1038,6 +1038,12 @@ function P:Plan(ctx)
             -- Stuetzpunkt-Fuehrung: echte Stufe (nach jedem Schritt wird neu geplant), nur geplantes Hauen zaehlt
             local base = ctx.hubs and math.max(L, hubFloor or 0) or PlanLevel()
             if ((Q.q[s.id] or {})[1] or 0) > base + ahead then return false end
+            -- Gegenstands-Ziel ist Belohnung einer Zwischenquest (Feld 18, Spieltest 06.12.2026 "Heilmittel
+            -- benoetigt"): erst nach deren Abgabe machbar – auch wenn man am selben NPC schon steht
+            local help = (Q.q[s.id] or {})[18]
+            if type(help) == "table" then
+                for _, hid in ipairs(help) do if not (done(hid) or turned[hid]) then return false end end
+            end
             return accepted[s.id]
         elseif s.kind == "train" then
             return PlanLevel() >= s.lvl
