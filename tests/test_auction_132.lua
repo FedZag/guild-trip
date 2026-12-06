@@ -186,7 +186,8 @@ assert(not A.Price(98) and A.scanning, "beim Verkaufen: Lesen angehalten")
 AuctionHouseFrame:SetDisplayMode(modes.Buy)
 RunTimers()
 assert(A.Price(98) == 70 and not A.scanning, "danach weitergelesen")
--- automatisch: wartet, bis nicht mehr verkauft wird
+-- automatisch (Spieltest 16:04, zweites Mal): erst nach A.AUTO_WAIT s am Stueck im Kaufen-Reiter;
+-- wer in diesem Besuch zum Verkaufen geht, wird gar nicht mehr gestoert
 ONE.db.ahAuto = true
 now = now + 2 * 3600
 AuctionHouseFrame:SetDisplayMode(modes.CommoditiesSell)
@@ -197,7 +198,20 @@ RunTimers()
 assert(C_AuctionHouse.asked == asked and not A.scanning, "automatisch nicht beim Verkaufen")
 AuctionHouseFrame:SetDisplayMode(modes.Buy)
 RunTimers()
-assert(C_AuctionHouse.asked == asked + 1, "automatisch, sobald nicht mehr verkauft wird")
+assert(C_AuctionHouse.asked == asked, "dieser Besuch: nach Verkaufen nicht mehr automatisch")
+-- neuer Besuch, kurz Kaufen, dann Verkaufen (vor Ablauf der Wartezeit) -> nicht holen
+Fire("AUCTION_HOUSE_CLOSED")
+Fire("AUCTION_HOUSE_SHOW")
+for _ = 1, A.AUTO_WAIT - 3 do if #timers > 0 then table.remove(timers, 1)() end end
+AuctionHouseFrame:SetDisplayMode(modes.CommoditiesSell)
+RunTimers()
+assert(C_AuctionHouse.asked == asked and not A.scanning, "zum Verkaufen gewechselt: nicht holen")
+-- neuer Besuch, im Kaufen-Reiter bleiben -> holen
+AuctionHouseFrame:SetDisplayMode(modes.Buy)
+Fire("AUCTION_HOUSE_CLOSED")
+Fire("AUCTION_HOUSE_SHOW")
+RunTimers()
+assert(C_AuctionHouse.asked == asked + 1, "im Kaufen-Reiter geblieben: automatisch holen")
 RunTimers()
 ONE.db.ahAuto = false
 now = savedNow

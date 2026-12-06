@@ -10,6 +10,13 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["0.9.6-alpha"] = {
+        "Neu: „Deine Reise“ – ein Buch über deine ganze Levelreise: Route durch die Gebiete, Stufen, Dungeons und deine Zahlen (Leveln › Tagebuch oder /trip reise)",
+        "Neu: Gildenchronik (Gilde › Chronik) und „Während du weg warst“ beim Einloggen – Stufen, Dungeons und Berufe deiner Gilde",
+        "Neu: Fertigkeiten – Berufe und Waffen auf einen Blick, als Fenster oder als Randleiste mit Symbolen (Minimap-Menü oder /trip skills)",
+        "Quest-Kasten aufgeräumt: Ziele in normaler Schrift mit Fortschritt rechts; WoWs Questmarkierung folgt der Quest-Führung (nur noch ein Pfeil-Ziel)",
+        "Auktionshaus: automatische Preisabfrage wartet, bis du eine Weile im Kaufen-Reiter bist – Einstellen bleibt ungestört",
+    },
     ["0.9.5-alpha"] = {
         "Neu: Dungeon-Seite mit Bildern – alle Dungeons als Kacheln, ein Klick öffnet eine eigene Seite mit Vorquests, Quests, Bossen & Beute, empfohlenen Stufen und Vorbereitung (Essen, Elixier, Trank)",
         "Neu: Optionen › Grafik › „Für deinen Rechner“ – passende Grafik und Bildraten-Grenze für deine Grafikkarte, mit „Wie vorher“ zum Zurücknehmen",

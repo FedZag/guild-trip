@@ -1091,7 +1091,9 @@ function G:Replan(follow)
             end
             local okD, when = pcall(date, "%Y-%m-%d %H:%M:%S")
             local home = ctx.home
+            -- Volk/Klasse mit (Nachstellung der Lage braucht sie; 06.12.2026 falsch geraten: Schurke als Krieger)
             self:DB().lastPlan = {at = okD and when or nil, level = me.level, map = me.mapID, x = me.x, y = me.y,
+                race = me.race, class = me.class, char = Try(UnitName, "player"),
                 home = home and home.place or nil, homeAt = home and {home[1], home[2], home[3]} or nil,
                 hearthIn = ctx.hearthIn, hearthCount = lev.Hearth and lev.Hearth.ItemCount(lev.Hearth.ITEM) or nil,
                 ports = ctx.ports and #ctx.ports or 0, focus = focus and focus.key or nil, steps = steps,

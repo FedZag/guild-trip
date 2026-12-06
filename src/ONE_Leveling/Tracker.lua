@@ -27,6 +27,7 @@ Tr.PRESETS = {
     wow = {maxNext = 3, bg = "none", noLabels = true, noBlocks = true, nextLines = {nxTitle = true, nxWho = true},
         style = {now = {"GTFont_GameFontNormal", 17, 10}, who = {"GTFont_GameFontHighlightSmall", 14, 22}, where = {"GTFont_GameFontHighlightSmall", 13, 22},
             eta = {"GTFont_GameFontHighlightSmall", 13, 22}, obj = {"GTFont_GameFontHighlightSmall", 14, 22}, obj2 = {"GTFont_GameFontHighlightSmall", 14, 22},
+            goal = {"GTFont_GameFontHighlight", 16, 22}, hint = {"GTFont_GameFontHighlightSmall", 14, 22},
             nxTitle = {"GTFont_GameFontNormal", 16, 10}, nxWho = {"GTFont_GameFontHighlightSmall", 13, 22}, nxGap = {"GTFont_GameFontHighlightSmall", 6, 10},
             gap = {"GTFont_GameFontHighlightSmall", 10, 10}}},
     -- dicht: kleinere Schrift, mehr naechste Schritte (nur der Name je Schritt)
@@ -34,11 +35,13 @@ Tr.PRESETS = {
         style = {now = {"GTFont_GameFontNormal", 16, 14}, who = {"GTFont_GameFontHighlightSmall", 13, 14}, where = {"GTFont_GameFontHighlightSmall", 12, 14},
             eta = {"GTFont_GameFontHighlightSmall", 13, 14}, label = {"GTFont_GameFontNormalSmall", 13, 10}, zone = {"GTFont_GameFontNormalSmall", 13, 10},
             zoneSub = {"GTFont_GameFontHighlightSmall", 12, 10}, nxTitle = {"GTFont_GameFontHighlightSmall", 14, 14}, nxGap = {"GTFont_GameFontHighlightSmall", 1, 10},
-            obj = {"GTFont_GameFontHighlightSmall", 13, 24}, obj2 = {"GTFont_GameFontHighlightSmall", 14, 14}, gap = {"GTFont_GameFontHighlightSmall", 4, 10}}},
+            obj = {"GTFont_GameFontHighlightSmall", 13, 24}, obj2 = {"GTFont_GameFontHighlightSmall", 14, 14},
+            goal = {"GTFont_GameFontHighlightSmall", 14, 14}, hint = {"GTFont_GameFontHighlightSmall", 13, 14}, gap = {"GTFont_GameFontHighlightSmall", 4, 10}}},
     -- nur der naechste Schritt und seine Ziele, kein Kasten
     minimal = {maxNext = 0, bg = "none", noLabels = true, noBlocks = true, noZone = true,
         style = {now = {"GTFont_GameFontNormal", 17, 6}, who = {"GTFont_GameFontHighlightSmall", 14, 6}, where = {"GTFont_GameFontHighlightSmall", 13, 6},
-            eta = {"GTFont_GameFontHighlightSmall", 13, 6}, obj = {"GTFont_GameFontHighlightSmall", 14, 14}, obj2 = {"GTFont_GameFontHighlightSmall", 14, 6}}},
+            eta = {"GTFont_GameFontHighlightSmall", 13, 6}, obj = {"GTFont_GameFontHighlightSmall", 14, 14}, obj2 = {"GTFont_GameFontHighlightSmall", 14, 6},
+            goal = {"GTFont_GameFontHighlight", 16, 6}, hint = {"GTFont_GameFontHighlightSmall", 14, 6}}},
 }
 Tr.LOOK = {
     id = "tracker", title = "Quest-Führung: Aussehen", key = "trackerLook",
@@ -374,7 +377,7 @@ function Tr:Distance()
     self:StrokeAll()
 end
 
--- leicht getoenter Hintergrund mit farbiger Kante links: JETZT gold, ALS NAECHSTES silbergrau
+-- leicht aufgehellter Hintergrund mit farbiger Kante links: JETZT gold, ALS NAECHSTES silbergrau
 Tr.MAX_OFF = 5 -- so viele Quests unter NICHT IM PLAN, dann "(+n)"
 Tr.BLOCK_COLOR = {now = {1, .82, 0}, next = {.75, .75, .75}}
 function Tr:Blocks(list)
@@ -390,7 +393,8 @@ function Tr:Blocks(list)
             self.blockTex[k] = t
         end
         local c = Tr.BLOCK_COLOR[b.color] or Tr.BLOCK_COLOR.now
-        t.bg:SetColorTexture(c[1], c[2], c[3], b.color == "now" and .08 or .05)
+        -- Hintergrund neutral (Spieltest 06.12.2026: "die gelben Hintergruende"), Farbe nur an der Kante
+        t.bg:SetColorTexture(1, 1, 1, b.color == "now" and .05 or .03)
         t.bar:SetColorTexture(c[1], c[2], c[3], b.color == "now" and .85 or .6)
         t.bg:ClearAllPoints()
         t.bg:SetPoint("TOPLEFT", f, "TOPLEFT", 4, b.top + 2)
@@ -416,6 +420,35 @@ function Tr.Objectives(id)
         local text = o.text or ""
         if text == "" or text:match("^%s*:") then text = T("Ziel") .. ": " .. ("%d/%d"):format(o.numFulfilled or 0, o.numRequired or 0) end
         out[#out + 1] = {text = text, done = o.finished}
+    end
+    return out
+end
+
+-- Ziel aus dem Questlog aufteilen: Name links, Fortschritt rechts ("Glatter Felsen: 6/8" -> "Glatter Felsen", "6/8")
+function Tr.SplitGoal(text)
+    text = tostring(text or "")
+    local name, n = text:match("^(.-):%s*(%d+%s*/%s*%d+)%s*$")
+    if not name then n, name = text:match("^(%d+%s*/%s*%d+)%s+(.+)$") end
+    if not name then name, n = text:match("^(.-):%s*(%d+%s*%%)%s*$") end
+    if name and name ~= "" then return name, n end
+    return text, nil
+end
+
+-- Zeilen fuer die Ziele einer Quest (Spieltest 06.12.2026: Fortschritt war zu klein und eingerueckt):
+-- erledigte grau mit Haken
+function Tr.GoalRows(id, kind, extra)
+    local out = {}
+    for _, o in ipairs(Tr.Objectives(id)) do
+        local name, n = Tr.SplitGoal(o.text)
+        local r = {kind = kind or "goal", block = "now"}
+        if o.done then
+            r.text = "|cff808080" .. name .. "|r"
+            r.right = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t"
+        else
+            r.text, r.right = name, n
+        end
+        for k, v in pairs(extra or {}) do r[k] = v end
+        out[#out + 1] = r
     end
     return out
 end
@@ -486,12 +519,6 @@ function Tr:Rows(plan, budget)
             kind = "who", block = "ask", click = function() G:EndFocus() end,
             tip = T("Die übrigen Schritte gehen erst ab dieser Stufe – bis dahin führt dich die normale Quest-Führung. Klicken: Fokus beenden.")}
         rows[#rows + 1] = {kind = "nxGap"}
-    elseif plan.focusOffer then
-        local fo = plan.focusOffer
-        rows[#rows + 1] = {text = Tr.Code("hint") .. T("Vorquest für %s – nur darauf konzentrieren?", fo.name or "?") .. "|r",
-            kind = "who", block = "ask", click = function() G:SetFocus(fo.key) end, menu = function() G:DismissFocusOffer() end,
-            tip = T("Klicken: Die Führung zeigt nur noch die Vorquests und Dungeon-Quests dieses Dungeons, mit dem kürzesten Weg. Rechtsklick: nicht mehr fragen.")}
-        rows[#rows + 1] = {kind = "nxGap"}
     end
     -- Frage zur sehr empfohlenen Reihe (Schlafsack): jetzt mit Vorrang oder weiter schnell leveln?
     local rq = G.RecQuestion and G:RecQuestion(plan)
@@ -542,30 +569,34 @@ function Tr:Rows(plan, budget)
                 local nav = {step = s1, qid = a.id}
                 local high = Tr.focusHigh and Tr.focusHigh[a.id] and (" |cffff4040" .. T("(zu hoch)") .. "|r") or ""
                 rows[#rows + 1] = {text = Tr.Code("title") .. G.Title(a.id) .. "|r" .. high, kind = "obj2", nav = nav, block = "now", tip = tip}
-                for _, o in ipairs(Tr.Objectives(a.id)) do
-                    rows[#rows + 1] = {text = (o.done and "|cff808080" or "") .. o.text .. (o.done and "|r" or ""), kind = "obj",
-                        nav = nav, block = "now", tip = tip}
-                end
+                for _, r in ipairs(Tr.GoalRows(a.id, "obj", {nav = nav, tip = tip})) do rows[#rows + 1] = r end
             end
             if s1.levelUp then rows[#rows + 1] = {text = T("danach Stufe %d", s1.levelUp), kind = "who", block = "now"} end
-        elseif group then
-            for _, r in ipairs(Tr.GroupRows(plan, group)) do rows[#rows + 1] = r end
         else
-            rows[#rows + 1] = {text = Tr.NowTitle(s1), kind = "now", nav = {step = s1}, block = "now", tip = Tr.StepTip(plan, 1)}
-            local who = Tr.NowWho(s1)
-            if who then rows[#rows + 1] = {text = who, kind = "who", block = "now"} end
+            -- Reihenfolge (Spieltest 06.12.2026 "Glatter Felsen 6/8 ziemlich klein", "sinnvolle Reihenfolge"):
+            -- Name – was zu tun ist (Ziele mit Fortschritt rechts, in normaler Schrift) – wo/wie weit – Hinweise.
+            -- Bei einer Ziel-Quest ersetzen die Ziele aus dem Questlog die Zeile "Ziel: …" (die kam aus den
+            -- Questdaten und war oft englisch, z. B. "Smooth Boulder")
+            if group then
+                for _, r in ipairs(Tr.GroupRows(plan, group)) do rows[#rows + 1] = r end
+            else
+                rows[#rows + 1] = {text = Tr.NowTitle(s1), kind = "now", nav = {step = s1}, block = "now", tip = Tr.StepTip(plan, 1)}
+            end
+            local goals = {}
+            if s1.kind == "obj" then
+                for _, a in ipairs(s1.actions) do
+                    for _, r in ipairs(Tr.GoalRows(a.id, "goal")) do goals[#goals + 1] = r end
+                end
+            end
+            if not group then
+                local who = Tr.NowWho(s1, #goals > 0)
+                if who then rows[#rows + 1] = {text = who, kind = "who", block = "now"} end
+            end
+            for _, r in ipairs(goals) do rows[#rows + 1] = r end
         end
         local where = Tr.NowWhere(s1)
         if where then rows[#rows + 1] = {text = where, kind = "where", block = "now"} end
         rows[#rows + 1] = {text = Tr:EtaText(plan, s1) or "", kind = "eta", block = "now"}
-        -- Fortschritt der Quest direkt unter der Quest (Nutzer 22.11.2026), Hinweise erst danach
-        if s1.kind == "obj" and not multi then
-            for _, a in ipairs(s1.actions) do
-                for _, o in ipairs(Tr.Objectives(a.id)) do
-                    rows[#rows + 1] = {text = (o.done and "|cff808080" or "") .. o.text .. (o.done and "|r" or ""), kind = "obj"}
-                end
-            end
-        end
         -- Quests in derselben Gegend, die direkt danach kommen (Nutzer 23.11.2026: "gemeinsam im Kasten", wie die
         -- erste Quest, nur ohne Weg und Zeit – die Zeit steht fuer alle zusammen oben)
         for _, st in ipairs(bundle) do
@@ -577,9 +608,7 @@ function Tr:Rows(plan, budget)
             if who then rows[#rows + 1] = {text = who, kind = "who", block = "now"} end
             if timer then rows[#rows + 1] = {text = timer, kind = "who", block = "now"} end
             for _, a in ipairs(st.actions or {}) do
-                for _, o in ipairs(Tr.Objectives(a.id)) do
-                    rows[#rows + 1] = {text = (o.done and "|cff808080" or "") .. o.text .. (o.done and "|r" or ""), kind = "obj", block = "now"}
-                end
+                for _, r in ipairs(Tr.GoalRows(a.id, "goal")) do rows[#rows + 1] = r end
             end
         end
         local warn = Tr.Warning(s1)
@@ -600,6 +629,16 @@ function Tr:Rows(plan, budget)
                     end
                 end
             end
+        end
+        -- HINWEISE (Spieltest 06.12.2026): alles, was nicht zum Schritt selbst gehoert, unter einer kleinen Luecke
+        -- in eigener, ruhiger Schrift – im selben Block wie JETZT (vorher je Hinweis ein eigener gelber Kasten)
+        local hintStart = #rows
+        -- Vorschlag Dungeon-Fokus (stand frueher ganz oben ueber JETZT und lenkte ab)
+        if plan.focusOffer and not plan.focus and not plan.focusPause then
+            local fo = plan.focusOffer
+            rows[#rows + 1] = {text = Tr.Code("hint") .. T("Vorquest für %s – Fokus? (Klick)", fo.name or "?") .. "|r",
+                kind = "who", block = "now", click = function() G:SetFocus(fo.key) end, menu = function() G:DismissFocusOffer() end,
+                tip = T("Klicken: Die Führung zeigt nur noch die Vorquests und Dungeon-Quests dieses Dungeons, mit dem kürzesten Weg. Rechtsklick: nicht mehr fragen.")}
         end
         -- Abkuerzungen: Ruhestein benutzen/setzen, Geistheiler (Hearth.lua)
         if lev.Hearth then
@@ -684,6 +723,10 @@ function Tr:Rows(plan, budget)
             rows[#rows + 1] = {text = Tr.Code("hint") .. T("Besser für dich: %s", Tr.ItemName(h.item.id)) .. more .. "|r", kind = "who", block = "now",
                 tip = table.concat(tip, "\n"),
                 click = function() if lev.Way then lev.Way:Get(h.src, h.item.id) end end}
+        end
+        if #rows > hintStart then
+            for i = hintStart + 1, #rows do rows[i].kind = "hint" end
+            table.insert(rows, hintStart + 1, {kind = "nxGap", block = "now"})
         end
     end
     -- ALS NAECHSTES (Nutzer 18.11.2026, statt "Noch annehmen"): die naechsten hoechstens MAX_NEXT
@@ -999,8 +1042,8 @@ end
 -- Zeile 2: was zu tun ist und bei wem ("annehmen bei Tonga Runetotem")
 Tr.VERB = {accept = "annehmen", turnin = "abgeben", obj = "erledigen"}
 -- zweite Zeile + Hinweis, wenn dieser Schritt den Aufstieg bringt (Nutzer 20.11.2026)
-function Tr.NowWho(step)
-    local who = Tr.NowWhoBase(step)
+function Tr.NowWho(step, noBase)
+    local who = not noBase and Tr.NowWhoBase(step) or nil
     -- Dungeonquest: warum sie im Log landet (Dungeon selbst ueber den Dungeon-Finder, Nutzer 20.11.2026)
     if step and step.dungeon then
         local c = G.Catalog and G.Catalog(step.dungeon)
@@ -1341,7 +1384,9 @@ Tr.STYLE = {
     nxWho = {"GTFont_GameFontHighlightSmall", .9, .9, .9, 13, 14},
     nxWhere = {"GTFont_GameFontHighlightSmall", .75, .75, .75, 14, 14},
     nxGap = {"GTFont_GameFontHighlightSmall", 0, 0, 0, 4, 10},
-    obj = {"GTFont_GameFontHighlightSmall", .9, .9, .9, 14, 28},
+    obj = {"GTFont_GameFontHighlightSmall", .9, .9, .9, 14, 24},
+    goal = {"GTFont_GameFontHighlight", 1, 1, 1, 17, 14},
+    hint = {"GTFont_GameFontHighlightSmall", .62, .62, .62, 15, 14},
     obj2 = {"GTFont_GameFontHighlight", 1, 1, 1, 16, 14},
     next = {"GTFont_GameFontHighlightSmall", .9, .9, .9, 15, 10},
     label = {"GTFont_GameFontNormalSmall", 1, .82, 0, 15, 10},
@@ -1352,7 +1397,7 @@ Tr.STYLE = {
 }
 
 -- Farbe je Zeilenart (Rollen in Tr.LOOK, frei waehlbar ueber das Zahnrad)
-Tr.KIND_ROLE = {now = "title", nxTitle = "title", who = "text", nxWho = "text", obj = "text", obj2 = "text", next = "text",
+Tr.KIND_ROLE = {now = "title", nxTitle = "title", who = "text", nxWho = "text", obj = "text", goal = "text", hint = "hint", obj2 = "text", next = "text",
     log = "text", where = "place", nxWhere = "place", eta = "dist", zone = "head", label = "head", zoneSub = "hint", dim = "hint", foot = "hint"}
 -- Schrift/Hoehe/Einrueckung einer Zeilenart: Vorlage ueberschreibt {Schrift, Hoehe, Einrueckung}
 function Tr.St(kind)
@@ -1783,6 +1828,7 @@ function Tr:Update(plan, resizing)
         local right = self:Right(i)
         local st = Tr.St(r.kind)
         if fs.SetFontObject and _G[st[1]] then fs:SetFontObject(_G[st[1]]) end
+        if right.SetFontObject and _G[st[1]] then right:SetFontObject(_G[st[1]]) end
         fs:ClearAllPoints()
         fs:SetPoint("TOPLEFT", f, "TOPLEFT", st[6], y)
         right:ClearAllPoints()
@@ -1837,6 +1883,7 @@ function Tr:Update(plan, resizing)
     self:Distance()
     self:StrokeAll()
     self:PlaceItems(items)
+    self:SyncWowTrack(plan)
 end
 
 -- ===== WoW-Questliste ersetzen =====
@@ -1865,16 +1912,64 @@ function Tr:ApplyReplace()
     end
 end
 
+-- ===== WoW-Questmarkierung folgt JETZT (Nutzer 06.12.2026: "wow markiert andere Quests als das Fenster – dadurch
+-- 2 verschiedene Navi-Pfeile") =====
+-- Ziel oder Abgabe einer Quest im Log: genau diese Quest markieren (WoWs Pfeil an der Minimap zeigt dann dorthin).
+-- Sonst (annehmen, Flugpunkt, Reise …): WoWs Questmarkierung weg, nur der Guild-Trip-Pfeil bleibt. Klickt der Spieler
+-- selbst eine Quest in WoWs Liste an, gilt seine Wahl, bis JETZT eine andere Quest zeigt. Ein eigener Wegpunkt des
+-- Spielers bleibt unberuehrt (nur die Questmarkierung wird geaendert).
+function Tr.WowTrackID(plan)
+    local s1 = plan and plan.steps and plan.steps[1]
+    if not (s1 and (s1.kind == "obj" or s1.kind == "turnin")) then return 0 end
+    for _, a in ipairs(s1.actions or {}) do
+        if (a.kind == "obj" or a.kind == "turnin") and a.id and InLog(a.id) then return a.id end
+    end
+    return 0
+end
+local function SuperTrack() local cs = rawget(_G, "C_SuperTrack") return type(cs) == "table" and cs or nil end
+function Tr.WowTrackOn() return not (ONE.FeatureOn and not ONE:FeatureOn("nav.wowTrack")) end
+function Tr:SyncWowTrack(plan, force)
+    local cs = SuperTrack()
+    if not (cs and type(cs.SetSuperTrackedQuestID) == "function" and type(cs.GetSuperTrackedQuestID) == "function") then return end
+    if not Tr.WowTrackOn() then self.wowWant = nil return end
+    local want = Tr.WowTrackID(plan)
+    -- eigene Wahl des Spielers gilt, solange JETZT bei derselben Quest bleibt
+    if self.wowUser and self.wowUser == self.wowWant and want == self.wowWant and not force then return end
+    if want ~= self.wowWant then self.wowUser = nil end
+    self.wowWant = want
+    local ok, cur = pcall(cs.GetSuperTrackedQuestID)
+    cur = ok and cur or 0
+    if cur == want then return end
+    self.wowSetting = true
+    pcall(cs.SetSuperTrackedQuestID, want)
+    self.wowSetting = false
+end
+-- WoW hat die Markierung geaendert: vom Spieler angeklickt -> gilt; von WoW selbst (z. B. neue Quest angenommen) ->
+-- zurueck auf JETZT
+function Tr:OnSuperTrack()
+    if self.wowSetting or not Tr.WowTrackOn() then return end
+    local navns = ONE.ns and ONE.ns.nav
+    local wp = navns and navns.Waypoints
+    local byUser = wp and wp.FocusIsQuestButton and wp.FocusIsQuestButton()
+    if byUser then self.wowUser = self.wowWant return end
+    if C_Timer and C_Timer.After then
+        C_Timer.After(.1, function() if G.plan then Tr:SyncWowTrack(G.plan, true) end end)
+    elseif G.plan then
+        self:SyncWowTrack(G.plan, true)
+    end
+end
+
 function Tr:Initialize()
     G:OnChange(function(plan) Tr:Update(plan) end)
     -- Fortschritt (Ziele) ohne Neuplanung auffrischen; nach dem Kampf ggf. WoW-Liste umhaengen
     local ev = CreateFrame("Frame")
-    for _, e in ipairs({"QUEST_LOG_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "BAG_UPDATE_DELAYED"}) do pcall(ev.RegisterEvent, ev, e) end
+    for _, e in ipairs({"QUEST_LOG_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "BAG_UPDATE_DELAYED", "SUPER_TRACKING_CHANGED"}) do pcall(ev.RegisterEvent, ev, e) end
     -- WoW meldet QUEST_LOG_UPDATE oft mehrmals hintereinander (jeder Questgegner): einmal je Schwung neu aufbauen
     -- (Leistung, 28.11.2026)
     local pending = false
     local function Run() pending = false if G.plan then Tr:Update(G.plan) end end
     ev:SetScript("OnEvent", function(_, event)
+        if event == "SUPER_TRACKING_CHANGED" then return Tr:OnSuperTrack() end
         if (event == "PLAYER_REGEN_ENABLED" and Tr.wantReplace) or event == "PLAYER_ENTERING_WORLD" then Tr.wantReplace = nil Tr:ApplyReplace() end
         -- Quest-Gegenstand kommt in die Tasche / Kampf vorbei: Knoepfe nachziehen
         if (event ~= "QUEST_LOG_UPDATE" and event ~= "BAG_UPDATE_DELAYED") or not (C_Timer and C_Timer.After) then return Run() end

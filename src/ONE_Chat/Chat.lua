@@ -358,6 +358,23 @@ function Chat.BNName(id, fallback)
     if info and info.tag then Chat.bnIds[info.tag] = id return info.tag end
     return fallback
 end
+-- Anzeigename fuer Battle.net-Hinweise (Spielbild 6.12.2026: "ist jetzt online." ohne Namen). Der Name kommt als
+-- geschuetzter Klarname (|K…|k) oder geheim – den zeigt nur WoWs eigener Chat. Darum: BattleTag ohne #Nummer,
+-- sonst Charaktername, sonst "Battle.net-Freund" – nie leer.
+function Chat.PlainName(v)
+    if type(v) ~= "string" or Chat.IsSecret(v) or v == "" or v:find("|K", 1, true) then return nil end
+    return v
+end
+function Chat.BNDisplayName(id, fallback)
+    local info = Chat.BNInfo(id)
+    local tag = info and Chat.PlainName(info.tag)
+    if tag then return (tag:gsub("#%d+$", "")) end
+    local char = info and Chat.PlainName(info.character)
+    if char then return char end
+    local fb = Chat.PlainName(fallback)
+    if fb then return (fb:gsub("#%d+$", "")) end
+    return T("Battle.net-Freund")
+end
 -- Battle.net-Hinweis ("X ist jetzt online", Rundruf …) als Systemtext
 function Chat.BNToastText(event, token, name, text)
     if event == "CHAT_MSG_BN_INLINE_TOAST_BROADCAST" then
@@ -424,7 +441,7 @@ function Chat:OnEvent(event, ...)
             local ok, out = pcall(string.format, type(fmt) == "string" and fmt or "%s ist offline.", author or "?")
             text, author = ok and out or tostring(author), ""
         elseif kind == "system" then
-            text = Chat.BNToastText(event, text, author, args[1])
+            text = Chat.BNToastText(event, text, Chat.BNDisplayName(args[13], author), args[1])
             if not text then return nil end
             author = ""
         end
@@ -694,6 +711,9 @@ function Chat.MotdFromLine(text)
 end
 function Chat:AddBlizzardLine(text)
     text = tostring(text or "")
+    -- Battle.net-Hinweise (online/offline mit Spiel-Symbol) schreibt WoW verzoegert selbst – die zeigt der
+    -- Guild-Trip-Chat schon ueber das Ereignis (sonst doppelt und ohne lesbaren Namen)
+    if text:find("|HBNplayer", 1, true) then return nil end
     if text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):find("^%s*$") then return nil end
     local motd = Chat.MotdFromLine(text)
     if motd then return self:AddMotd(motd) end

@@ -3,6 +3,8 @@
 --   * Quest abgegeben (mit Stufe der Quest)        * Stufe erreicht (und wie lange die Stufe gedauert hat)
 --   * neues Gebiet zum ersten Mal betreten          * Dungeon-Lauf (aus dem Dungeon-Rueckblick)
 -- Nur lokal gespeichert (ONE.db.journal), nichts wird geteilt oder in den Chat geschrieben.
+-- Dazu (06.12.2026) eine Gesamt-Bilanz s.trip fuer das Buch „Deine Reise“ (Reise.lua): Zaehler, die nie
+-- gekuerzt werden (die Liste haelt nur die letzten 2000 Eintraege).
 -- Ansicht: Leveln › Tagebuch (neueste zuerst, je Tag eine Ueberschrift).
 local _, lev = ...
 local ONE = _G.ProjectONE
@@ -25,6 +27,17 @@ local function FeatureOn()
     return not (db and db.journal == false)
 end
 
+-- Werte vom Spiel koennen im Kampf "geheim" sein (Forever): dann nicht vergleichen/rechnen
+local function Plain(v)
+    local check = G("issecretvalue")
+    if type(check) == "function" then
+        local ok, secret = pcall(check, v)
+        if not ok or secret then return nil end
+    end
+    return v
+end
+J.Plain = Plain
+
 local function CharKey()
     local name, realm = Call(G("UnitFullName"), "player")
     name = name or Call(G("UnitName"), "player") or "?"
@@ -40,7 +53,91 @@ function J:Store()
     s.list = type(s.list) == "table" and s.list or {}
     s.zones = type(s.zones) == "table" and s.zones or {}
     s.days = type(s.days) == "table" and s.days or {}
+    s.trip = type(s.trip) == "table" and s.trip or {}
+    local tr = s.trip
+    tr.levelTook = type(tr.levelTook) == "table" and tr.levelTook or {}
+    tr.levelAt = type(tr.levelAt) == "table" and tr.levelAt or {}
+    tr.zoneOrder = type(tr.zoneOrder) == "table" and tr.zoneOrder or {}
+    tr.zoneSecs = type(tr.zoneSecs) == "table" and tr.zoneSecs or {}
+    tr.dungeons = type(tr.dungeons) == "table" and tr.dungeons or {}
+    for _, k in ipairs({"quests", "moneyEarned", "deaths", "playSecs"}) do tr[k] = tonumber(tr[k]) or 0 end
+    tr.dungeons.count = tonumber(tr.dungeons.count) or 0
+    if not tr.backfilled then J.Backfill(s) end
+    tr.started = tr.started or Now()
     return s
+end
+
+-- ===== Gesamt-Bilanz der Reise (s.trip, nie gekuerzt) =====
+-- Bilanz dieser Figur – nur, wenn das Tagebuch an ist (sonst nil: nichts aufschreiben)
+function J:Trip()
+    if not FeatureOn() then return nil end
+    return self:Store().trip
+end
+
+-- Stufe zu einem Zeitpunkt aus den Stufen-Eintraegen schaetzen (fuer alte Tagebuecher)
+local function LevelAtTime(list, t)
+    local before, after
+    for _, e in ipairs(list) do
+        if e.kind == "level" and type(e.level) == "number" and type(e.t) == "number" then
+            if e.t <= t then before = e.level elseif not after then after = e.level end
+        end
+    end
+    return before or (after and after > 1 and after - 1) or nil
+end
+
+-- Einmal aus dem alten Tagebuch nachtragen (Figuren, die schon vor der Bilanz unterwegs waren)
+J.BACKFILL_MAX_TOOK = 12 * 3600   -- laenger: alte Messung lief ueber Pausen (Uhrzeit statt Spielzeit)
+function J.Backfill(s)
+    local tr = s.trip
+    tr.backfilled = true
+    local list = s.list
+    local started
+    local function Earlier(t) if type(t) == "number" and t > 0 and (not started or t < started) then started = t end end
+    local names = {}
+    local firstLevel = true
+    for _, e in ipairs(list) do
+        Earlier(e.t)
+        if e.kind == "quest" then tr.quests = tr.quests + 1
+        elseif e.kind == "level" and type(e.level) == "number" then
+            tr.levelAt[e.level] = tr.levelAt[e.level] or e.t
+            -- erste Stufe im Tagebuch: Messung begann mitten in der Stufe (zu kurz) – weglassen
+            local whole = not (firstLevel and #list < J.max)
+            firstLevel = false
+            if whole and type(e.took) == "number" and e.took > 0 and e.took <= J.BACKFILL_MAX_TOOK then
+                tr.levelTook[e.level] = tr.levelTook[e.level] or e.took
+            end
+        elseif e.kind == "zone" and e.map then names[e.map] = names[e.map] or e.zone
+        elseif e.kind == "dungeon" then J.CountDungeon(tr, e.name, e.secs, e.t) end
+    end
+    -- Gebiete in der Reihenfolge des ersten Besuchs
+    local zones = {}
+    for map, t in pairs(s.zones) do
+        if type(t) == "number" and J.IsArea(map) then zones[#zones + 1] = {map = map, t = t} Earlier(t) end
+    end
+    table.sort(zones, function(a, b) if a.t ~= b.t then return a.t < b.t end return a.map < b.map end)
+    if #tr.zoneOrder == 0 then
+        for _, z in ipairs(zones) do
+            tr.zoneOrder[#tr.zoneOrder + 1] = {map = z.map, zone = names[z.map] or J.ZoneName(z.map), t = z.t, level = LevelAtTime(list, z.t)}
+        end
+    end
+    -- Spielzeit und Geld der letzten Tage (mehr kennt das alte Tagebuch nicht)
+    for _, d in pairs(s.days) do
+        if type(d) == "table" then
+            tr.playSecs = tr.playSecs + math.max(0, tonumber(d.secs) or 0)
+            tr.moneyEarned = tr.moneyEarned + math.max(0, tonumber(d.money) or 0)
+        end
+    end
+    Earlier(s.levelStart)
+    tr.started = tr.started or started
+end
+
+-- Dungeon in die Bilanz: Anzahl, erster, schnellster
+function J.CountDungeon(tr, name, secs, t)
+    local dg = tr.dungeons
+    dg.count = (dg.count or 0) + 1
+    if not dg.first then dg.first = {name = name, t = t or Now()} end
+    secs = tonumber(secs)
+    if secs and secs > 0 and (not dg.best or secs < (dg.best.secs or math.huge)) then dg.best = {name = name, secs = secs} end
 end
 
 -- ===== Tageswerte (Steckbrief, Nutzer 18.11.2026): EP, Geld, Stufen, Quests, Spielzeit je Tag =====
@@ -67,11 +164,25 @@ end
 local function Clock() return Call(G("GetTime")) or 0 end
 -- laufende Sitzung in den Tag buchen (beim Abmelden und vor dem Anzeigen)
 function J:FlushTime()
+    self:BookZone()
     if not self.sessionStart then return end
     local now = Clock()
+    local tr = self:Trip()   -- vor dem Tag: beim ersten Mal wird aus den Tagen nachgetragen
     local d = self:Day()
-    d.secs = (d.secs or 0) + math.max(0, now - self.sessionStart)
+    local add = math.max(0, now - self.sessionStart)
+    d.secs = (d.secs or 0) + add
+    if tr then tr.playSecs = tr.playSecs + add end
     self.sessionStart = now
+end
+
+-- Zeit im aktuellen Gebiet buchen (beim Gebietswechsel und in FlushTime)
+function J:BookZone()
+    local cur = self.curZone
+    if not cur then return end
+    local now = Clock()
+    local tr = self:Trip()
+    if tr then tr.zoneSecs[cur.map] = (tr.zoneSecs[cur.map] or 0) + math.max(0, now - cur.since) end
+    cur.since = now
 end
 function J:OnXP()
     local xp, max, lvl = Call(G("UnitXP"), "player"), Call(G("UnitXPMax"), "player"), Call(G("UnitLevel"), "player")
@@ -86,10 +197,20 @@ function J:OnXP()
     self.lastXP = {xp = xp, max = max, lvl = lvl}
 end
 function J:OnMoney()
-    local m = Call(G("GetMoney"))
-    if not m then return end
-    if self.lastMoney then local d = self:Day() d.money = (d.money or 0) + (m - self.lastMoney) end
+    local m = Plain(Call(G("GetMoney")))
+    if type(m) ~= "number" then return end
+    if self.lastMoney then
+        local d = self:Day() d.money = (d.money or 0) + (m - self.lastMoney)
+        -- Bilanz: nur Einnahmen zaehlen (Ausgaben nicht abziehen)
+        local tr = self:Trip()
+        if tr and m > self.lastMoney then tr.moneyEarned = tr.moneyEarned + (m - self.lastMoney) end
+    end
     self.lastMoney = m
+end
+
+function J:OnDeath()
+    local tr = self:Trip()
+    if tr then tr.deaths = tr.deaths + 1 end
 end
 
 -- 3.200 statt 3200
@@ -186,6 +307,8 @@ function J:OnQuestTurnedIn(questID, xp)
     local nav = ONE.ns and ONE.ns.nav
     local level = nav and nav.QuestLevels and nav.QuestLevels.Level(questID)
     local d = self:Day() d.quests = (d.quests or 0) + 1
+    local tr = self:Trip()
+    if tr then tr.quests = tr.quests + 1 end
     return self:Add({kind = "quest", id = questID, title = title, qlevel = level, xp = tonumber(xp)})
 end
 
@@ -197,6 +320,14 @@ function J:OnLevelUp(level)
     local took = s.levelStart and s.levelStartLevel == level - 1 and (now - s.levelStart) or nil
     s.levelStart, s.levelStartLevel = now, level
     local d = self:Day() d.levels = (d.levels or 0) + 1
+    -- Bilanz: Dauer der Stufe als Spielzeit (ohne Pausen); gemessen erst ab dem ersten Aufstieg
+    local tr = self:Trip()
+    if tr then
+        self:FlushTime()
+        if tr.levelPlayLevel == level - 1 and tr.levelPlayAt then tr.levelTook[level] = math.max(0, tr.playSecs - tr.levelPlayAt) end
+        tr.levelPlayAt, tr.levelPlayLevel = tr.playSecs, level
+        tr.levelAt[level] = now
+    end
     return self:Add({kind = "level", level = level, took = took})
 end
 
@@ -208,12 +339,28 @@ function J.IsArea(mapID)
     return not (type(t) == "number" and t < 3)
 end
 
+function J.ZoneName(mapID)
+    local C = G("C_Map")
+    local info = mapID and C and Call(C.GetMapInfo, mapID)
+    return type(info) == "table" and info.name or nil
+end
+
 function J:OnZone()
     local mapID, _, _, zone = Here()
+    -- bisheriges Gebiet abrechnen, neues Gebiet beginnt
+    if not (self.curZone and self.curZone.map == mapID) then
+        self:BookZone()
+        self.curZone = (mapID and J.IsArea(mapID) and FeatureOn()) and {map = mapID, since = Clock()} or nil
+    end
     if not mapID or not J.IsArea(mapID) then return end
     local s = self:Store()
     if s.zones[mapID] then return end
     s.zones[mapID] = Now()
+    local tr = self:Trip()
+    if tr then
+        local lvl = Plain(Call(G("UnitLevel"), "player"))
+        tr.zoneOrder[#tr.zoneOrder + 1] = {map = mapID, zone = zone, t = s.zones[mapID], level = type(lvl) == "number" and lvl or nil}
+    end
     return self:Add({kind = "zone", map = mapID, zone = zone})
 end
 
@@ -222,6 +369,8 @@ function J:OnDungeon(run)
     if type(run) ~= "table" then return end
     local deaths = 0
     for _, d in pairs(run.deaths or {}) do deaths = deaths + d end
+    local tr = self:Trip()
+    if tr then J.CountDungeon(tr, run.name, run.secs) end
     return self:Add({kind = "dungeon", name = run.name, secs = run.secs, record = run.record, deaths = deaths,
         bosses = #(run.bosses or {})})
 end
@@ -285,7 +434,7 @@ end
 function J:Initialize()
     local f = CreateFrame("Frame")
     for _, ev in ipairs({"QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD",
-        "PLAYER_XP_UPDATE", "PLAYER_MONEY", "PLAYER_LOGOUT"}) do
+        "PLAYER_XP_UPDATE", "PLAYER_MONEY", "PLAYER_LOGOUT", "PLAYER_DEAD"}) do
         pcall(f.RegisterEvent, f, ev)
     end
     f:SetScript("OnEvent", function(_, event, a, b)
@@ -295,6 +444,7 @@ function J:Initialize()
         elseif event == "PLAYER_XP_UPDATE" then J:OnXP()
         elseif event == "PLAYER_MONEY" then J:OnMoney()
         elseif event == "PLAYER_LOGOUT" then J:FlushTime()
+        elseif event == "PLAYER_DEAD" then J:OnDeath()
         else
             if not J.sessionStart then J.sessionStart = Clock() end
             if not J.lastXP then J:OnXP() end

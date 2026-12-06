@@ -119,8 +119,13 @@ function Mini:Initialize()
             local c=ONE.modules.chat
             if c and c.Toggle and ONE:IsEnabled("chat") then c:Toggle() else ONE:Print(T("Das Chat-Modul ist nicht aktiv.")) end
         end},
+        -- Fenster „Fertigkeiten“ (Skills.lua): alle Berufe und Waffen als Kacheln
+        {T("Fertigkeiten"),function()
+            if ONE.Skills and ONE.Skills.Toggle then ONE.Skills:Toggle() end
+        end},
         {T("Optionen"),function() if ONE.UI then ONE.UI:Navigate("options") end end},
     }
+    menu:SetHeight(24+#items*47)
     for i,item in ipairs(items) do
         ONE.Widgets:Button(menu,item[1],154,34,"TOPLEFT",13,-12-(i-1)*47,function()
             menu:Hide()
@@ -142,7 +147,7 @@ function Mini:Initialize()
         GameTooltip:SetOwner(selfButton, "ANCHOR_LEFT")
         GameTooltip:SetText("Guild Trip |cffffffff" .. (ONE.version or "") .. "|r")
         GameTooltip:AddLine(T("Linksklick: Zentrale öffnen"), 0.85, 0.93, 1)
-        GameTooltip:AddLine(T("Rechtsklick: Gildenkarte öffnen"), 0.85, 0.93, 1)
+        GameTooltip:AddLine(T("Rechtsklick: Menü (Gilde, Karte, Chat, Fertigkeiten, Optionen)"), 0.85, 0.93, 1)
         GameTooltip:AddLine(T("Ziehen: am Minimap-Rand verschieben"), 0.7, 0.78, 0.84)
         for _, alert in pairs(self.alerts) do GameTooltip:AddLine("! " .. alert.text, 1, .82, 0, true) end
         GameTooltip:Show()

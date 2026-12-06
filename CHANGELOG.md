@@ -4,6 +4,40 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
+## 0.9.6-alpha (gebaut 06.12.2026)
+
+```
+## 0.9.6-alpha
+
+**English**
+- "Your journey": a book of your whole levelling journey – your route through the zones (level on arrival, time spent there), fastest and slowest level, dungeons (first one, best time) and your numbers (quests, gold earned, deaths, play time). Opens by itself at level 60 with your class melody; any time via Levelling › Journal › "Your journey" or `/trip reise`. "Share in guild chat" posts one line – only when you click.
+- Guild chronicle: a shared timeline of your guild (Guild page › Chronicle): level 10/20/…/60, dungeons with time and new best times, professions at 75/150/225/300. Only members with Guild Trip; whoever logs in later gets the missed entries from guild mates who are online. Switch: Options › Guild.
+- Skills window: your skills at a glance as small tiles – professions (incl. cooking, fishing, first aid) and weapons & defence – with value, progress bar, hints ("Raise at trainer", "maxed") and a total at the bottom. Weapon skills are taken from the game's chat messages ("Your skill in Maces has increased to 45"), since Forever does not report them otherwise. A tile flashes when a value rises; a click leads to the right help (missing recipes, weapons). Minimap right-click › Skills or `/trip skills`. Can also be shown as a slim side bar of icons with a tooltip on mouseover (right-click › Display › As side bar, or `/trip skills leiste`); drag it anywhere, it snaps to the screen edges (horizontal at top/bottom).
+- "While you were away": on login a small window shows what happened in the guild since your last visit and which guild trips are coming up in the next 7 days.
+- Class page: points you set in WoW's own talent window show up right away (before, Guild Trip could still suggest a talent that was already full).
+- Minimap button: the tooltip now says what right-click really does (opens the menu).
+- Quest box tidied up: objectives in normal font with progress on the right, hints below, all in one block, neutral background instead of yellow.
+- WoW's own quest marker now follows Guild Trip's quest guide, so there is only one arrow target instead of two (switch under Navigation › Quest helpers, on by default).
+- Quest guide: a stop never starts at a quest that begins at an object (no more 2 km detour for "Chen's Empty Keg"); with several locations the nearest one counts.
+- Auction house: the automatic price scan only starts after 8 seconds on the Buy tab and not again after you have used the Sell tab – posting stays undisturbed.
+- Chat: Battle.net friends going online/offline show a readable name instead of an empty line.
+
+**Deutsch**
+- „Deine Reise“: ein Buch über deine ganze Levelreise – deine Route durch die Gebiete (Stufe bei Ankunft, Zeit dort), schnellste und langsamste Stufe, Dungeons (erster, Bestzeit) und deine Zahlen (Quests, verdientes Gold, Tode, Spielzeit). Öffnet sich bei Stufe 60 von selbst mit deiner Klassen-Melodie; jederzeit über Leveln › Tagebuch › „Deine Reise“ oder `/trip reise`. „Im Gildenchat teilen“ postet eine Zeile – nur auf Klick.
+- Gildenchronik: eine gemeinsame Zeitleiste deiner Gilde (Gilde › Chronik): Stufe 10/20/…/60, Dungeons mit Zeit und neuen Bestzeiten, Berufe bei 75/150/225/300. Nur Mitglieder mit Guild Trip; wer später einloggt, bekommt Verpasstes von Gildenmitgliedern, die online sind. Schalter: Optionen › Gilde.
+- Fertigkeiten-Fenster: deine Fertigkeiten auf einen Blick als kleine Kacheln – Berufe (mit Kochen, Angeln, Erste Hilfe) und Waffen & Verteidigung – mit Wert, Fortschrittsbalken, Hinweisen („Beim Lehrer erhöhen“, „voll“) und einer Summe unten. Waffen-Fertigkeiten liest Guild Trip aus den Chat-Meldungen des Spiels („Eure Fertigkeit in Streitkolben hat sich auf 45 erhöht“), weil Forever sie sonst nicht verrät. Steigt ein Wert, leuchtet die Kachel kurz auf; ein Klick führt zur passenden Hilfe (fehlende Rezepte, Waffen). Minimap-Rechtsklick › Fertigkeiten oder `/trip skills`. Wahlweise als schmale Randleiste mit Symbolen und Hinweis beim Drüberfahren (Rechtsklick › Anzeige › Als Randleiste oder `/trip skills leiste`); frei verschiebbar, rastet an den Bildschirmrändern ein (oben/unten waagerecht).
+- „Während du weg warst“: Beim Einloggen zeigt ein kleines Fenster, was seit deinem letzten Besuch in der Gilde passiert ist und welche Gildenausflüge in den nächsten 7 Tagen anstehen.
+- Klasse-Seite: Punkte, die du im WoW-Talentfenster setzt, erscheinen sofort (vorher konnte Guild Trip noch ein schon volles Talent vorschlagen).
+- Minimap-Symbol: Der Tooltip sagt jetzt, was der Rechtsklick wirklich macht (Menü öffnen).
+- Quest-Kasten aufgeräumt: Ziele in normaler Schrift mit Fortschritt rechts, Hinweise darunter, alles in einem Block, neutraler Hintergrund statt gelb.
+- WoWs eigene Questmarkierung folgt jetzt der Quest-Führung von Guild Trip – nur noch ein Pfeil-Ziel statt zwei (Schalter unter Navi › Quest-Hilfen, Standard an).
+- Quest-Führung: Ein Stützpunkt liegt nie mehr an einer Quest, die an einem Gegenstand beginnt (kein 2-km-Umweg mehr für „Chens leeres Fässchen“); bei mehreren Orten zählt der nächste.
+- Auktionshaus: Die automatische Preisabfrage startet erst nach 8 Sekunden im Kaufen-Reiter und nach dem Verkaufen-Reiter nicht mehr – Einstellen bleibt ungestört.
+- Chat: Battle.net-Freunde zeigen beim An- und Abmelden einen lesbaren Namen statt einer leeren Zeile.
+```
+
+---
+
 ## 0.9.5-alpha (gebaut 06.12.2026)
 
 ```

@@ -163,6 +163,17 @@ local function Home(Q, id, e, world, inOrder)
     return h or nil
 end
 
+-- Quest beginnt an einem Gegenstand oder Objekt (kein Questgeber, der an einer festen Stelle steht)
+function H.ObjectStart(e)
+    if e[16] then return true end
+    local any = false
+    for _, g in ipairs(type(e[6]) == "table" and e[6] or {}) do
+        if g > 0 then return false end
+        any = true
+    end
+    return any
+end
+
 -- ===== Reihenfolge: kuerzester Weg mit Bedingungen =====
 -- stops = {{key, w = {c, x, y}, pre = {key, …}}}; Start = start (Welt). Offener Weg (Ende egal).
 -- Topologisch einfuegen (billigste Stelle), dann einzelne Halte und Paare verschieben, solange es kuerzer wird.
@@ -402,6 +413,15 @@ function H.Decide(ctx, state, later)
         return Nearest(Q, nodes, ref, world)
     end
     local function EndPt(q, ref) return Nearest(Q, q.e[7], ref, world) end
+    -- Geber mit mehreren Stellen (Spieltest 06.12.2026, Saiten St 13 vor Orgrimmar): die naechste zu ref, nicht die
+    -- erste der Liste. Klassenquest "Veteran Uzzek" (Krieger-Lehrer in Donnerfels, Klingenhuegel, Orgrimmar …) lag
+    -- sonst in Donnerfels, "Chens leeres Faesschen" (Beute von Sturmechsen im ganzen Brachland) ganz im Norden –
+    -- die Runde lief erst ins Brachland, dann per Ruhestein zurueck nach Durotar und wieder hin
+    local function GiverNear(q, ref)
+        if not ref then return GiverPt(q) end
+        local g = not q.class and Nearest(Q, q.e[6], ref, world, q.home) or nil
+        return g or Nearest(Q, q.e[6], ref, world) or GiverPt(q)
+    end
 
     -- Gebiete der Ziele/Abgaben je Quest (aus den Daten, einmal gemerkt)
     local function ZoneSet(nodes)
@@ -562,13 +582,28 @@ function H.Decide(ctx, state, later)
 
     -- ===== 2) Stuetzpunkt =====
     -- Geber aller Quests mit Heimat in diesem Gebiet (auch erledigte nicht noetig: nur fuer die Anzeige/Schluessel)
+    -- Quests, die an einem Gegenstand/Objekt beginnen (Feld 16, oder nur Objekt-Geber < 0), bilden keinen Stuetzpunkt
+    -- (Spieltest 06.12.2026: "Chens leeres Faesschen" liegt verstreut im Brachland – eine Fundstelle ganz im Norden
+    -- wurde zur Mitte der Runde, statt Wegekreuz/Questgeber)
+    -- (bleibt dann im Gebiet nur so eine Quest uebrig, zaehlt sie doch – sonst stuende die Fuehrung still)
+    local workSet = {}
+    for _, q in ipairs(work) do workSet[q.id] = true end
     local givers = {}
-    for _, q in ipairs(Q2) do Slice()
-        if q.home == zone and not q.log and not q.class then
-            local g = GiverPt(q)
-            if g then givers[#givers + 1] = {q = q, w = g} end
+    local function Collect(withObj)
+        givers = {}
+        local doable = false
+        for _, q in ipairs(Q2) do Slice()
+            if q.home == zone and not q.log and not q.class and (withObj or not H.ObjectStart(q.e)) then
+                local g = GiverPt(q)
+                if g then
+                    givers[#givers + 1] = {q = q, w = g}
+                    if workSet[q.id] then doable = true end
+                end
+            end
         end
+        return doable
     end
+    if not Collect(false) then Collect(true) end
     -- Ketten-Gruppen (H.HUB_R): Stuetzpunkt-Schluessel = kleinste Quest-ID der Gruppe ist nicht stabil – deshalb
     -- Schluessel = gerundete Mitte des Gebers mit der kleinsten Entfernung zur Gruppen-Mitte
     local groups, gi = {}, {}
@@ -587,8 +622,6 @@ function H.Decide(ctx, state, later)
             groups[#groups + 1] = grp
         end
     end
-    local workSet = {}
-    for _, q in ipairs(work) do workSet[q.id] = true end
     for _, grp in ipairs(groups) do Slice()
         local sx, sy, n = 0, 0, 0
         for _, m in ipairs(grp.members) do sx, sy, n = sx + m.w[2], sy + m.w[3], n + 1 end
@@ -668,7 +701,7 @@ function H.Decide(ctx, state, later)
     end
     -- Quest einplanen: Annehmen (wenn noetig), Ziel (wenn machbar), Abgabe. doIt = Ziel/Abgabe in dieser Runde.
     local Plan
-    function Plan(q, doIt, preKeys, free)
+    function Plan(q, doIt, preKeys, free, gAt)
         if sel[q.id] then return end
         sel[q.id] = true
         local e = q.e
@@ -677,7 +710,9 @@ function H.Decide(ctx, state, later)
         -- Abstecher (Klassenquest): nur auf dem Kontinent der Runde, nie Schiff/Zeppelin mitten in der Runde
         local function Far(w) return free and center and w and w[1] ~= center[1] end
         if not q.log then
-            local g = GiverPt(q)
+            -- Abstecher: die Stelle nahe bei mir (gleicher Kontinent), sonst nahe der Runde
+            local gref = free and here and center and here[1] == center[1] and here or center
+            local g = gAt or GiverNear(q, gref)
             if not g or Far(g) then return end
             Add(aKey, "accept", g, preKeys, q.id)
             ref = g
@@ -790,7 +825,7 @@ function H.Decide(ctx, state, later)
                     for _, k in ipairs(pre) do if g and D(keyOf[k].w, g) <= H.AREA_NEAR then near = true end end
                     if near then
                         room = room - 1
-                        Plan(q, true, pre)
+                        Plan(q, true, pre, nil, g)
                         added = true
                     end
                 end
@@ -836,6 +871,17 @@ function H.Decide(ctx, state, later)
     for _, q in ipairs(work) do
         if not q.log and not sel[q.id] and room > 0 then
             local g = GiverPt(q)
+            -- Geber/Fundstelle an mehreren Orten (z. B. Chens leeres Faesschen): irgendeine am Weg genuegt
+            if g and not NearPath(g) then
+                local alt
+                for _, nr in ipairs(q.e[6] or {}) do
+                    for _, p in ipairs(Points(Q, nr, world)) do
+                        if p[4] == zone and NearPath(p) then alt = p break end
+                    end
+                    if alt then break end
+                end
+                g = alt or g
+            end
             if g and NearPath(g) then
                 local o = #Targets(q.id) > 0 and ObjPt(q, g, zone) or nil
                 local en = EndPt(q, o or g)
@@ -843,7 +889,7 @@ function H.Decide(ctx, state, later)
                 local okE = en and (NearStops(en, {turnin = true, accept = true}) or D(en, g) <= H.WAY_NEAR)
                 if okO and okE then
                     room = room - 1
-                    Plan(q, true)
+                    Plan(q, true, nil, nil, g)
                     addedWay = true
                 end
             end

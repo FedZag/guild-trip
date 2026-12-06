@@ -70,7 +70,9 @@ ONE:RegisterModule("classes", {
         local events = CreateFrame("Frame")
         for _, ev in ipairs({"SPELLS_CHANGED", "PLAYER_LEVEL_UP", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE",
             "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "GROUP_ROSTER_UPDATE",
-            "CHARACTER_POINTS_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "TRAIT_TREE_CURRENCY_INFO_UPDATED"}) do
+            "CHARACTER_POINTS_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "TRAIT_TREE_CURRENCY_INFO_UPDATED",
+            -- Talentfenster von WoW: Punkt gesetzt (vor dem Bestaetigen) -> Klasse-Seite sofort neu
+            "TRAIT_NODE_CHANGED"}) do
             pcall(events.RegisterEvent, events, ev)
         end
         -- Neue Raenge automatisch auf die Leisten (sofort, nicht verzoegert)

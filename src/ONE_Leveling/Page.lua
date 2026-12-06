@@ -85,6 +85,13 @@ function Page:Build(parent, W, H, getMode)
             if item.header then cells.text:SetTextColor(1, .82, 0) else cells.text:SetTextColor(1, 1, 1) end
         end,
     })
+    -- Buch „Deine Reise“ (06.12.2026): Knopf rechts in der Kopfzeile des Tagebuchs, nur dort sichtbar
+    local reise = ONE.Widgets:Button(parent, T("Deine Reise"), 120, 18, "TOPRIGHT", -26, -5, function()
+        if lev.Reise then lev.Reise:Open() end
+    end)
+    local boxLevel = jlist.box and jlist.box.GetFrameLevel and jlist.box:GetFrameLevel()
+    if reise.SetFrameLevel and type(boxLevel) == "number" then reise:SetFrameLevel(boxLevel + 5) end
+    reise:Hide()
     Page.COL_TITLE = {guide = "SCHRITT", zones = "GEBIET", skipped = "AUSGELASSEN", abandoned = "ABGEBROCHEN"}
     local empty = Text(parent, "GTFont_GameFontHighlight", 8, -70, leftW - 16, "soft")
     if empty.SetWordWrap then empty:SetWordWrap(true) end
@@ -179,7 +186,7 @@ function Page:Build(parent, W, H, getMode)
         if not plan then
             list:SetItems({})
             empty:SetText(G:Available() and T("Die Führung rechnet noch …") or T("Für die Führung fehlen die Questdaten (Guild Trip | Questdaten)."))
-            empty:Show() card:Hide() goal:SetText("")
+            empty:Show() card:Hide() goal:SetText("") reise:Hide()
             return
         end
         local n, minutes = G:ToNextLevel()
@@ -200,6 +207,7 @@ function Page:Build(parent, W, H, getMode)
         if slist.box and slist.box.SetShown then slist.box:SetShown(searching) end
         search:SetShown(searching)
         if jlist.box and jlist.box.SetShown then jlist.box:SetShown(journal) end
+        reise:SetShown(journal and lev.Reise ~= nil)
         if list.headers and list.headers.text and list.headers.text.SetText then list.headers.text:SetText(T(Page.COL_TITLE[mode] or "")) end
         if slist.headers and slist.headers.text and slist.headers.text.SetText then slist.headers.text:SetText(T(Page.COL_TITLE[mode] or "")) end
         if journal then

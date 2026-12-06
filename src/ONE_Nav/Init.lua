@@ -78,6 +78,8 @@ if ONE.RegisterFeature then
         tooltip = "Setzt die nächste Abbiegung als WoW-Wegpunkt – so siehst du sie auch in der Spielwelt. Einen eigenen Wegpunkt von dir überschreibt Guild Trip nicht."})
     ONE:RegisterFeature("nav.trackerNavi", {module = "nav", section = "Quest-Hilfen", order = 34, label = "Klick auf ? oder … in der Zielverfolgung startet das Navi",
         tooltip = "Klickst du in der Quest-Zielverfolgung auf das Fragezeichen oder die drei Punkte, zeigt der Pfeil zur Quest (Ziel bzw. Abgabe)."})
+    ONE:RegisterFeature("nav.wowTrack", {module = "nav", section = "Quest-Hilfen", order = 35, label = "WoW-Questmarkierung folgt der Quest-Führung",
+        tooltip = "WoW markiert dieselbe Quest wie JETZT in der Quest-Führung – sein Pfeil an der Minimap zeigt dann zum selben Ziel. Beim Annehmen, Reisen oder Flugpunkt holen ist WoWs Markierung aus. Klickst du selbst eine Quest in WoWs Liste an, gilt deine Wahl."})
     ONE:RegisterFeature("nav.arriveSound", {module = "nav", section = "Pfeil", order = 13, label = "Klang bei Ankunft",
         tooltip = "Kommst du am Ziel an, spielt Guild Trip einen kurzen Klang – je nach Ziel verschieden: Questgeber, Abgabe, Zielgebiet oder Flugmeister/Lehrer/Händler. Probehören: /trip klang"})
     ONE:RegisterFeature("nav.corpse", {module = "nav", section = "Pfeil", order = 14, label = "Nach dem Tod: Pfeil zur Leiche",

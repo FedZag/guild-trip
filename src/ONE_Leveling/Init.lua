@@ -14,6 +14,7 @@ ONE:RegisterModule("leveling", {
         lev.Guide:Initialize()
         lev.AutoQuest:Initialize()
         lev.Journal:Initialize()
+        if lev.Reise then lev.Reise:Initialize() end
         if lev.XPLog then lev.XPLog:Initialize() end
         if lev.WorkLog then lev.WorkLog:Initialize() end
         if lev.Hearth then lev.Hearth:Initialize() end

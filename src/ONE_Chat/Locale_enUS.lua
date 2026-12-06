@@ -405,3 +405,4 @@ EN["WoWs eigener Flüsterton statt des leisen „Pling“ – lauter und anders 
 EN["Flüstern in der Bildschirmmitte melden"] = "Announce whispers in the middle of the screen"
 EN["Kurzer Hinweis oben in der Mitte („Brakk flüstert dir“), wenn das Gespräch gerade nicht offen ist."] = "Short notice at the top centre (\"Brakk whispers to you\") when the conversation is not open."
 EN["Klick: Link öffnen – Gespräch: Klick aufs Symbol"] = "Click: open link – conversation: click the icon"
+EN["Battle.net-Freund"] = EN["Battle.net-Freund"] or "Battle.net friend"

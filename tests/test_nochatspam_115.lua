@@ -7,6 +7,7 @@ local allowed = {
     ["ONE_Chat/Chat.lua"] = "eigene, selbst getippte Nachrichten im Guild-Trip-Chat",
     ["ONE_Dungeons/Share.lua"] = "Knopf: Gruppengesuch in den Gildenchat",
     ["ONE_Dungeons/Recap.lua"] = "Knopf: Dungeon-Rueckblick in den Gildenchat",
+    ["ONE_Leveling/Reise.lua"] = "Knopf „Im Gildenchat teilen“ im Buch „Deine Reise“ (R:Share)",
     ["ONE_Core/PlayerMenu.lua"] = "Namensmenue: Anstupsen (Emote) auf Klick",
     -- einzige automatische Stelle: vom Nutzer ausdruecklich gewuenscht (19.11.2026), Schalter, Standard an
     ["ONE_Classes/Thanks.lua"] = "WoW-Emote (/danke, /verbeugen …), wenn dich jemand bufft – kein eigener Text",
@@ -29,6 +30,11 @@ local recap = assert(io.open(root .. "/ONE_Dungeons/Recap.lua")):read("*a")
 assert(recap:find("function R:Post%(%)") and recap:find('f.post:SetScript%("OnClick", function%(%) R:Post%(%) end%)'), "Rueckblick nur per Knopf")
 local share = assert(io.open(root .. "/ONE_Dungeons/Share.lua")):read("*a")
 assert(share:find("Nur auf Knopfdruck", 1, true), "Gesuch nur per Knopf")
+local reise = assert(io.open(root .. "/ONE_Leveling/Reise.lua")):read("*a")
+assert(reise:find("function R:Share%(%)") and reise:find('T%("Im Gildenchat teilen"%), 170, 24, "BOTTOMLEFT", 16, 14, function%(%) R:Share%(%) end%)'),
+    "Reise nur per Knopf")
+local _, shares = reise:gsub("R:Share%(%)", "")
+assert(shares == 2, "R:Share nur an zwei Stellen (Definition + Knopf)")
 local th = assert(io.open(root .. "/ONE_Classes/Thanks.lua")):read("*a"):gsub("%-%-[^\n]*", "")
 assert(not th:find("SendChatMessage", 1, true), "Danke nur als WoW-Emote, nie eigener Text (WoW blockt das)")
 assert(not th:find("DoEmote", 1, true), "nicht das gesperrte DoEmote, nur C_ChatInfo.PerformEmote")

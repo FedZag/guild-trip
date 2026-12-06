@@ -622,7 +622,21 @@ function P:Plan(ctx)
         local key = nr or (mapID .. ":" .. x .. ":" .. y)
         local w = wcache[key]
         if w == nil then
-            if nr then mapID, x, y = P.NodePoint(Q, nr, me.mapID) end
+            -- Knoten an mehreren Stellen (verstreute Objekte, z. B. Chens leeres Faesschen; Spieltest 06.12.2026): die
+            -- Stelle nahe der Mitte der Runde, nicht die erste der Liste (die lag ganz im Norden des Brachlands)
+            local hc = ctx.hubCenter
+            local n = nr and hc and ctx.world and Q.n and Q.n[nr]
+            if n and #n > 4 then
+                local bd
+                for i = 2, #n, 3 do
+                    local c, wx, wy = ctx.world(n[i], n[i + 1] / 1000, n[i + 2] / 1000)
+                    if c == hc[1] then
+                        local d = (wx - hc[2]) ^ 2 + (wy - hc[3]) ^ 2
+                        if not bd or d < bd then bd, mapID, x, y = d, n[i], n[i + 1] / 1000, n[i + 2] / 1000 end
+                    end
+                end
+            end
+            if nr and not mapID then mapID, x, y = P.NodePoint(Q, nr, me.mapID) end
             local c, wx, wy
             if mapID and ctx.world then c, wx, wy = ctx.world(mapID, x, y) end
             w = c and {c, wx, wy, mapID, x, y} or false

@@ -221,7 +221,7 @@ do
     local r2 = Tr:Rows({steps = {{kind = "obj", nr = 1, mapID = 1, x = .5, y = .5, actions = {{kind = "obj", id = 1}}}}, offRoute = off})
     local iObj, iOff
     for i, r in ipairs(r2) do
-        if r.kind == "obj" then iObj = iObj or i end
+        if r.kind == "obj" or r.kind == "goal" then iObj = iObj or i end
         if r.off then iOff = i end
     end
     Tr.Objectives = oldObj
@@ -529,7 +529,7 @@ do
     local nowTitles, objs, eta, nextHas2 = 0, 0, nil, false
     for _, r in ipairs(r5) do
         if r.kind == "now" then nowTitles = nowTitles + 1 end
-        if r.kind == "obj" then objs = objs + 1 end
+        if r.kind == "goal" then objs = objs + 1 end
         if r.kind == "eta" then eta = r.text end
         if r.kind == "nxTitle" and r.nav and r.nav.step == plan5.steps[2] then nextHas2 = true end
     end

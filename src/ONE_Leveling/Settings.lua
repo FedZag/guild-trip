@@ -32,6 +32,9 @@ S.SECTIONS = {
     {title = "Reisetagebuch", options = {
         {key = "journal", label = "Reisetagebuch führen", default = true,
             tip = "Merkt sich abgegebene Quests, Stufenaufstiege, neue Gebiete und Dungeon-Läufe mit Datum und Ort (Leveln › Tagebuch). Nur bei dir gespeichert."},
+        -- Buch „Deine Reise“ (Reise.lua, 06.12.2026): einmal von selbst, wenn die Figur Stufe 60 erreicht
+        {key = "reiseAt60", label = "„Deine Reise“ bei Stufe 60 zeigen", default = true,
+            tip = "Erreicht diese Figur Stufe 60, öffnet sich einmal das Buch „Deine Reise“ mit deiner ganzen Levelreise – mit der Melodie deiner Klasse. Jederzeit auch mit /trip reise."},
     }},
 }
 

@@ -782,7 +782,10 @@ function UI:BuildGuild(panel)
     if sidebar then
         lift=46
         ONE.UI:RetireButtons(title,facts)
-        ONE.UI:SetViews("guild",{{key="guild",label="Übersicht"},{key="guild-members",label="Mitglieder"}},"guild")
+        local views={{key="guild",label="Übersicht"},{key="guild-members",label="Mitglieder"}}
+        -- Gildenchronik (Chronicle.lua) als dritte Ansicht
+        if guild.Chronicle and guild.Chronicle.BuildView then views[#views+1]={key="guild-chronicle",label="Chronik"} end
+        ONE.UI:SetViews("guild",views,"guild")
         for _,it in ipairs(ONE.UI.viewSets.guild.items) do
             it.onClick=function(key)
                 if key=="guild-members" and guild.Roster then guild.Roster:Request() end
@@ -1230,6 +1233,12 @@ function UI:RegisterTabs()
     ONE.UI:AddTab("guild", T("Gilde"), function(panel) return self:BuildGuild(panel) end)
     ONE.UI:AddTab("calendar", T("Kalender"), function(panel) return self:BuildCalendar(panel) end)
     ONE.UI:RegisterView("guild-members", function(panel) return self:BuildGuildMembers(panel) end)
+    -- Gildenchronik: eigene Ansicht unter Gilde (Leiste markiert „Gilde“)
+    if guild.Chronicle then
+        if ONE.UI.VIEW_PARENT then ONE.UI.VIEW_PARENT["guild-chronicle"] = "guild" end
+        ONE.UI:RegisterView("guild-chronicle", function(panel) return guild.Chronicle:BuildView(panel) end)
+        if ONE.UI.AddFeed then ONE.UI:AddFeed("chronicle", function() return guild.Chronicle:FeedItems() end) end
+    end
     if ONE.UI.AddSetting then
         ONE.UI:AddSetting({id = "reminderTimes", category = "reminders", section = "Gildentermine", kind = "custom", order = 11, searchText = {"Erinnerungszeiten", "Minuten vorher"},
             module = "guild", visible = function() return ONE.db.remindersEnabled and true or false end,

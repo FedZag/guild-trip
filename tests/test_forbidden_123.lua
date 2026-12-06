@@ -15,6 +15,7 @@ local chatSendAllowed = {
     ["ONE_Chat/Chat.lua"] = true,          -- Chat:Send, nur aus der Eingabezeile (Enter)
     ["ONE_Dungeons/Share.lua"] = true,     -- PostToGuildChat, Knopf "Im Gildenchat posten"
     ["ONE_Dungeons/Recap.lua"] = true,     -- R:Post, Knopf im Dungeon-Rueckblick
+    ["ONE_Leveling/Reise.lua"] = true,     -- R:Share, Knopf „Im Gildenchat teilen“ im Buch „Deine Reise“
 }
 local chatSend = {"SendChatMessage", "ChatEdit_SendText", "BNSendWhisper"}
 local list = io.popen("cd " .. root .. " && find . -name '*.lua'")

@@ -68,18 +68,24 @@ assert(not ok and msg:find("Battle.net"), "Hinweis bei unbekannter BattleTag")
 
 -- 5) Battle.net-Hinweise als Systemzeile, mit BattleTag statt verschluesseltem Namen
 local t = BN("CHAT_MSG_BN_INLINE_TOAST_ALERT", "FRIEND_ONLINE", 42)
-assert(t and t.kind == "system" and t.text == "Kumpel#1234 ist jetzt online.", t and t.text)
+assert(t and t.kind == "system" and t.text == "Kumpel ist jetzt online.", t and t.text)
 BNGetNumFriendInvites = function() return 3 end
 local p = BN("CHAT_MSG_BN_INLINE_TOAST_ALERT", "FRIEND_PENDING", 0, "")
 assert(p and p.text == "Du hast 3 Freundschaftsanfragen.")
 assert(BN("CHAT_MSG_BN_INLINE_TOAST_ALERT", "UNBEKANNT", 42) == nil, "unbekannter Hinweis: nichts Kaputtes zeigen")
 local r = BN("CHAT_MSG_BN_INLINE_TOAST_BROADCAST", "Heute Raid!", 42)
-assert(r and r.kind == "system" and r.text:find("Kumpel#1234", 1, true) and r.text:find("Heute Raid!", 1, true))
+assert(r and r.kind == "system" and r.text:find("Kumpel", 1, true) and r.text:find("Heute Raid!", 1, true))
 
 -- 6) Ohne Battle.net-Funktionen: verschluesselter Name bleibt (zeigt WoW richtig an), nichts bricht
 C_BattleNet, BNGetFriendInfoByID = nil, nil
 local k = BN("CHAT_MSG_BN_WHISPER", "Hallo", 99)
 assert(k and k.author == "|Kq99|k")
+-- Spielbild 6.12.2026: "ist jetzt online." ohne Namen – der verschluesselte Name erscheint im Guild-Trip-Chat leer
+local on = BN("CHAT_MSG_BN_INLINE_TOAST_ALERT", "FRIEND_ONLINE", 99)
+assert(on and on.text == "Battle.net-Freund ist jetzt online.", on and on.text)
+assert(Chat.BNDisplayName(nil, "Mira#1111") == "Mira", "lesbarer Name aus dem Ereignis")
+-- WoWs eigene, verzoegerte Online-Zeile (mit Spiel-Symbol) nicht zusaetzlich holen
+assert(Chat:AddBlizzardLine("|HBNplayer:|Kq99|k:99:0:BN_INLINE_TOAST_ALERT:0|h[|Kq99|k] (Aventorin)|h ist jetzt online.") == nil)
 
 -- 7) Senden per BNSendWhisper nur in Chat.lua (Tastendruck in der Eingabezeile)
 local forb = assert(io.open("tests/test_forbidden_123.lua")):read("*a")

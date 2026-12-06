@@ -48,6 +48,11 @@ end
 local function On() return ONE.FeatureOn and ONE:FeatureOn("core.ahCompare") end
 local function AutoOn() return On() and not (ONE.FeatureOn and not ONE:FeatureOn("core.ahAuto")) end
 A.AUTO_AGE = 3600   -- Preise aelter als 1 Stunde: beim Oeffnen neu holen
+-- Spieltest 06.12.2026 16:04 (zweites Mal): Die automatische Abfrage lief schon, dann ging es zum Verkaufen –
+-- solange die Abfrage beim Server laeuft, liefert WoW keine Anzahlung (Fehler SellFrame.lua:477). Darum
+-- startet die Automatik erst, wenn man so lange im Kaufen-Reiter bleibt; wer zum Verkaufen geht, wird in
+-- diesem Besuch gar nicht mehr gestoert.
+A.AUTO_WAIT = 8
 
 -- Verkaufen-Reiter offen? Spieltest 06.12.2026: Solange Guild Trip alle Preise holt, wirft Blizzards
 -- Einstellen-Fenster Fehler (Anzahlung nil, Blizzard_AuctionHouseSellFrame.lua:477) und der Stapel
@@ -74,7 +79,8 @@ function A:WatchMode()
     hooksecurefunc(f, "SetDisplayMode", function()
         if A.scanning and A.Selling() and not A.scanning.warned then
             A.scanning.warned = true
-            ONE:Print(T("Guild Trip holt gerade die Auktionshaus-Preise. Bitte mit dem Einstellen kurz warten, bis „Auktionshaus-Preise gemerkt“ im Chat steht – sonst meldet WoW einen Fehler."))
+            local text = T("Guild Trip holt gerade die Auktionshaus-Preise. Bitte mit dem Einstellen kurz warten, bis „Auktionshaus-Preise gemerkt“ erscheint – sonst meldet WoW einen Fehler.")
+            if ONE.Notify then ONE:Notify(text, {source = T("Auktionshaus")}) else ONE:Print(text) end
         end
     end)
 end
@@ -218,6 +224,8 @@ function A:ReadScan()
         A.Note("scan", {at = when, step = "fertig", total = total, offers = offers, items = items})
         if A.Share then A.Share:SendPrices(when) end
         ONE:Print(T("Auktionshaus-Preise gemerkt: %d Gegenstände aus %d Angeboten.", items, offers))
+        -- wer beim Holen zum Verkaufen gewechselt hat, bekommt sichtbar Bescheid
+        if run.warned and ONE.Notify then ONE:Notify(T("Auktionshaus-Preise gemerkt – du kannst jetzt einstellen."), {source = T("Auktionshaus")}) end
     end
     Step()
 end
@@ -346,10 +354,19 @@ function A:OnEvent(event)
             local db = A.DB()
             if db and Now() - (db.scanAt or 0) >= A.AUTO_AGE then
                 A.told = true
+                -- erst anfangen, wenn man A.AUTO_WAIT Sekunden am Stueck im Kaufen-Reiter bleibt;
+                -- einmal Verkaufen = in diesem Besuch nicht mehr automatisch holen
+                local visit = (A.visit or 0) + 1
+                A.visit = visit
+                local waited = 0
                 local function Try2()
-                    if not A.open or A.scanning then return end
-                    -- erst anfangen, wenn gerade nicht eingestellt wird
-                    if A.Selling() then After(2, Try2) return end
+                    if not A.open or A.scanning or A.visit ~= visit then return end
+                    if A.Selling() then
+                        A.Note("auto", {at = Now(), step = "uebersprungen (Verkaufen)"})
+                        return
+                    end
+                    waited = waited + 1
+                    if waited < A.AUTO_WAIT then After(1, Try2) return end
                     ONE:Print(T("Auktionshaus-Preise sind älter als eine Stunde – Guild Trip holt sie neu (Fenster offen lassen)."))
                     A:Scan(true)
                 end

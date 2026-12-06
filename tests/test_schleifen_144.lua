@@ -240,7 +240,8 @@ do
         local order = {}
         for k, r in ipairs(rows) do
             if r.kind == "obj2" or (r.kind == "obj" and r.block == "now") then
-                assert(not r.right, "nichts rechts daneben")
+                -- rechts hoechstens der Fortschritt (06.12.2026), nie der Questname (22.11.2026)
+                assert(not r.right or r.right:match("^%d+/%d+$") or r.right:find("ReadyCheck", 1, true), "rechts nur Fortschritt")
                 assert(r.nav and r.nav.qid and #Tr.QuestIDs(r.nav) == 1, "Zeile gehoert zu genau einer Quest")
                 order[#order + 1] = r.kind .. r.nav.qid
                 if r.kind == "obj2" then n2 = n2 + 1 else nObj = nObj + 1 end

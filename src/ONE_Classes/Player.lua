@@ -191,7 +191,9 @@ if type(CreateFrame) == "function" then
     local ok, watch = pcall(CreateFrame, "Frame")
     if ok and watch and watch.RegisterEvent then
         for _, ev in ipairs({"SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "PLAYER_LEVEL_UP", "TRAIT_CONFIG_UPDATED",
-            "PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "TRAIT_TREE_CURRENCY_INFO_UPDATED", "PLAYER_ENTERING_WORLD"}) do
+            "PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "TRAIT_TREE_CURRENCY_INFO_UPDATED", "PLAYER_ENTERING_WORLD",
+            -- Punkt im Talentfenster von WoW gesetzt, aber noch nicht bestaetigt (sonst bis zu 30 s alter Stand)
+            "TRAIT_NODE_CHANGED"}) do
             pcall(watch.RegisterEvent, watch, ev)
         end
         if watch.SetScript then watch:SetScript("OnEvent", function() Player:Invalidate() end) end
