@@ -94,4 +94,16 @@ do
     assert(l3:find("Heute: 1.200 EP") and l3:find("+12 Silber 50 Kupfer", 1, true) and l3:find("2.400 EP pro Stunde"), l3)
     assert(J.Num(1234567) == "1.234.567" and J.Num(999) == "999" and J.Money(-300) == "-3 Silber")
 end
+-- Titel noch nicht geladen (Durchsicht 07.12.2026): kein Platzhalter im Tagebuch, beim Anzeigen nachschlagen
+do
+    local J = lev.Journal
+    local real = lev.Guide.Title
+    lev.Guide.Title = function() return "Quest wird geladen …" end
+    local e = J:OnQuestTurnedIn(4711, 10)
+    assert(e and e.title == nil, "Platzhalter nicht gespeichert")
+    lev.Guide.Title = real
+    assert(J.QuestTitle(e) == "Quest 4711", "beim Anzeigen nachgeschlagen")
+    assert(J.QuestTitle({id = 5, title = "Quest wird geladen …"}) == "Quest 5", "alter Eintrag mit Platzhalter")
+    assert(J.QuestTitle({id = 6, title = "Gute Quest"}) == "Gute Quest")
+end
 print("OK test_journal_117")

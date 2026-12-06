@@ -11,6 +11,15 @@ Liest drei offene Quellen und schreibt src/ONE_Leveling/GearData.lua:
      Dungeon, was faellt mit welcher Chance) - ergaenzt die Dungeons, die (1) nicht abdeckt.
 
 Aufruf: python3 -I scripts/import_gear.py <Polestar_ItemDB-Ordner> <ClassicDB.sql.gz> [ziel=src/ONE_Leveling]
+        [--fdb <forever-db/data>] [--keep <bisherige GearData.lua>] [--note "Quellenstand"]
+
+Stand 06.12.2026: Polestars Forever.lua enthaelt seit November nur noch Quest-Belohnungen (eigene Codex-Daten statt
+ForeverLevelingBiS, das nicht mehr offen ist). Deshalb zusaetzlich:
+  4. forever-db (Polestar, GPL-3.0; Drop-Chancen aus Forever, EG Link CC BY 4.0) - aktualisiert die Chancen der
+     Dungeon-Gegner, die classic-db einem Dungeon zuordnet.
+  5. Dungeon Codex (src/ONE_Dungeons/BossData.lua, mit Erlaubnis) - Beute der Forever-eigenen Dungeons.
+  6. --keep: Herstellung, Welt-Drops und Dungeon-Drops aus der bisherigen GearData.lua, die keine der neuen
+     Quellen kennt (Stand ForeverLevelingBiS v0.12.0-beta, MIT) - damit beim Aktualisieren nichts verloren geht.
 
 Ausgabe (GuildTripGear):
   items[item] = "<inv> <ilvl> <req> <quality> <class> <subclass> [werte ...]"   (Format wie Polestar)
@@ -25,10 +34,18 @@ import sys
 from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if len(sys.argv) < 3:
+args, opts = [], {}
+_argv = sys.argv[1:]
+while _argv:
+    a = _argv.pop(0)
+    if a.startswith("--"):
+        opts[a[2:]] = _argv.pop(0)
+    else:
+        args.append(a)
+if len(args) < 2:
     sys.exit(__doc__)
-itemdb, sqlgz = sys.argv[1], sys.argv[2]
-dest = sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, "src", "ONE_Leveling")
+itemdb, sqlgz = args[0], args[1]
+dest = args[2] if len(args) > 2 else os.path.join(ROOT, "src", "ONE_Leveling")
 
 # Instanz-Karten (Map.db2) -> Dungeon-Schluessel in Guild Trip
 MAPS = {389: "rfc", 43: "wc", 36: "dm", 33: "sfk", 34: "stocks", 48: "bfd", 90: "gnomer", 47: "rfk",
@@ -106,6 +123,70 @@ for item, v in src_raw.items():
         if m:
             prof = professions[int(m.group(2)) - 1] if 0 < int(m.group(2)) <= len(professions) else "?"
             src[item].append(("c", prof, int(m.group(3)), int(m.group(1))))
+codex_rewards = {}
+for q, v in read_entries(section("quests", "npcs")).items():
+    parts = v.split("|")
+    codex_rewards[q] = {int(x) for p in parts[1:3] for x in p.split(",") if x.strip().isdigit()}
+kept = defaultdict(int)
+if opts.get("keep"):
+    old_text = open(opts["keep"], encoding="utf-8").read()
+    old_src = old_text[old_text.index("G.src = {"):old_text.index("\n}", old_text.index("G.src = {"))]
+    old_names = {}
+    if "G.npcs = {" in old_text:
+        a = old_text.index("G.npcs = {")
+        old_names = {int(k): v for k, v in re.findall(r'\[(\d+)\]="((?:[^"\\]|\\.)*)"', old_text[a:old_text.index("\n}", a)])}
+    for line in old_src.splitlines():
+        m = re.match(r"\[(\d+)\]=\{(.*)\},$", line)
+        if not m:
+            continue
+        item = int(m.group(1))
+        for kind, body in re.findall(r'\{"([qdwc])",([^{}]*)\}', m.group(2)):
+            vals = [v.strip() for v in re.findall(r'"(?:[^"\\]|\\.)*"|[^,]+', body)]
+            vals = [v[1:-1] if v.startswith('"') else (float(v) if "." in v else int(v)) for v in vals]
+            if kind == "q":
+                # Quests kommen frisch aus dem Codex; alte nur, wenn der Codex die Quest nicht kennt oder das Teil
+                # dort auch als Belohnung fuehrt (seine Liste "src" ist kuerzer als seine Questbelohnungen)
+                rew = codex_rewards.get(vals[0])
+                if (rew is None or item in rew) and not any(x[0] == "q" and x[1] == vals[0] for x in src[item]):
+                    src[item].append(("q", vals[0]))
+                    kept["q"] += 1
+                continue
+            if kind == "c":
+                if not any(x[0] == "c" and x[3] == vals[2] for x in src[item]):
+                    src[item].append(("c", vals[0], vals[1], vals[2]))
+                    kept["c"] += 1
+            else:
+                if not any(x[0] in ("d", "w") and x[2] == vals[1] for x in src[item]):
+                    src[item].append((kind, vals[0], vals[1], vals[2]))
+                    kept[kind] += 1
+                    if vals[1] in old_names:
+                        npcs[vals[1]] = old_names[vals[1]]
+    # Werte, die keine aktuelle Quelle mehr hat (z. B. Forever-Teile aus ForeverLevelingBiS): bisherige behalten
+    a = old_text.index("G.items = {")
+    for k, v in re.findall(r'\[(\d+)\]="([^"]*)"', old_text[a:old_text.index("\n}", a)]):
+        if int(k) not in stats and int(k) not in era:
+            stats[int(k)] = v
+            kept["werte"] += 1
+    print("uebernommen aus der bisherigen GearData.lua: %s" % dict(kept))
+# Dungeon Codex: Beute der Forever-eigenen Dungeons (Bossnummer, Gegenstaende; Chance unbekannt = 0)
+boss_path = os.path.join(ROOT, "src", "ONE_Dungeons", "BossData.lua")
+codex_added = 0
+if os.path.exists(boss_path):
+    key = None
+    for line in open(boss_path, encoding="utf-8"):
+        m = re.match(r"    (\w+) = \{\s*$", line)
+        if m:
+            key = m.group(1)
+            continue
+        m = re.search(r"npc = (\d+), name = \"([^\"]*)\".*items = \{([\d, ]*)\}", line)
+        if key and m:
+            npc = int(m.group(1))
+            for it in [int(x) for x in m.group(3).split(",") if x.strip()]:
+                if not any(x[0] == "d" and x[2] == npc for x in src[it]):
+                    src[it].append(("d", key, npc, 0))
+                    codex_added += 1
+                npcs[npc] = m.group(2)
+print("Dungeon Codex: %d Boss-Drops" % codex_added)
 covered = {s[1] for v in src.values() for s in v if s[0] == "d"}
 print("ForeverLevelingBiS: %d Gegenstaende, Dungeons: %s" % (len(src_raw), ", ".join(sorted(covered))))
 
@@ -254,12 +335,49 @@ for npc, t in tmpl.items():
         added += 1
 print("classic-db: %d Dungeon-Drops ergaenzt" % added)
 
+# ===== 4: forever-db - Drop-Chancen aus Forever fuer Dungeon-Gegner =====
+fdb_dir = opts.get("fdb")
+if fdb_dir:
+    import json as _json
+    rank = {}
+    for l in open(os.path.join(fdb_dir, "npc.jsonl"), encoding="utf-8"):
+        d = _json.loads(l)
+        rank[d["id"]] = (d.get("rank", 0), d.get("name"))
+    upd = new_d = 0
+    for l in open(os.path.join(fdb_dir, "item_source.jsonl"), encoding="utf-8"):
+        d = _json.loads(l)
+        npc, item, chance = d.get("id"), d.get("item"), d.get("chance")
+        if d.get("kind") != "npc" or chance is None or npc not in npc_dungeon:
+            continue
+        key = npc_dungeon[npc]
+        mine = [k for k, x in enumerate(src[item]) if x[0] == "d" and x[2] == npc]
+        if mine:
+            k = mine[0]
+            if src[item][k][3] != round(chance, 1):
+                src[item][k] = ("d", src[item][k][1], npc, round(chance, 1))
+                upd += 1
+            continue
+        st = stats.get(item) or era.get(item)
+        if not st or int(st.split()[3]) < 2 or chance < MIN_CHANCE:
+            continue
+        r, name = rank.get(npc, (0, None))
+        if r == 0 and chance < 5:
+            continue
+        src[item].append(("d", key, npc, round(chance, 1)))
+        npcs[npc] = name or alltmpl.get(npc, {}).get("name", "?")
+        if item not in stats:
+            stats[item] = st
+        new_d += 1
+    print("forever-db: %d Chancen aktualisiert, %d Dungeon-Drops neu" % (upd, new_d))
+
 # ===== Rezepte: woher lernt man den Herstellungszauber? =====
 # ui_map-Rahmen aus forever-db (Welt-Yards je Gebietskarte) fuer Kartenkoordinaten
 import json
 UIMAPS = []
 uimap_path = os.path.join(os.path.dirname(itemdb.rstrip("/")), "..", "forever-db", "data", "ui_map.jsonl")
 uimap_path = os.path.normpath(uimap_path)
+if opts.get("fdb"):
+    uimap_path = os.path.join(opts["fdb"], "ui_map.jsonl")
 if os.path.exists(uimap_path):
     for l in open(uimap_path, encoding="utf-8"):
         u = json.loads(l)
@@ -379,14 +497,16 @@ known = sum(1 for sp in craft_spells if learn.get(sp))
 print("Rezepte: %d Herstellungszauber, Herkunft bekannt fuer %d (Lehrer/Haendler/Drop/Quest), Orte: %d" % (len(craft_spells), known, len(places)))
 
 # ===== Ausgabe =====
-out_items = {i: stats[i] for i in src if i in stats}
+out_items = {i: stats[i] for i in src if i in stats and src[i]}
 missing = [i for i in src if i not in stats]
 if missing:
     print("ohne Werte (ausgelassen): %d" % len(missing))
 lines = [
     "-- Guild Trip: Ausruestung auf deinem Weg - ERZEUGT von scripts/import_gear.py, nicht von Hand aendern.",
-    "-- Quellen: ForeverLevelingBiS v0.12.0-beta von Thunder (MIT) ueber Polestar_ItemDB (GPL-3.0);",
-    "-- Polestar_ItemDB/Items.lua (Classic-Era-Spieltabellen, Fakten); cmangos classic-db (GPL-3.0). Siehe THIRD_PARTY.md.",
+    "-- Quellen: Polestar_ItemDB (GPL-3.0; Forever-Werte und Quest-Belohnungen aus dem Codex), Items.lua (Classic-Era-",
+    "-- Spieltabellen); forever-db (Polestar, Drop-Chancen); cmangos classic-db (GPL-3.0); Dungeon Codex (mit Erlaubnis);",
+    "-- Herstellung/Welt-Drops weiter aus ForeverLevelingBiS v0.12.0-beta (MIT). Siehe THIRD_PARTY.md.",
+    "-- Stand: %s" % opts.get("note", "?"),
     "-- items[g] = \"<platz> <gstufe> <mindeststufe> <qualitaet> <klasse> <unterklasse> [werte]\"",
     "-- src[g] = {{\"q\", quest} | {\"d\", dungeon, npc, chance% (0 = unbekannt)} | {\"w\", gebiet, npc, chance%} | {\"c\", beruf, fertigkeit, zauber}}",
     "GuildTripGear = GuildTripGear or {}",

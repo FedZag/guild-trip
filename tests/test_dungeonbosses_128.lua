@@ -136,7 +136,7 @@ local it = B.Item(271201)
 assert(it.name == "Welkhaube" and it.quality == 2 and it.kind == "Kopf · Leder" and it.icon == 134001)
 assert(B.Colored(it) == "|cff1eff00Welkhaube|r")
 local unknown = B.Item(271202)
-assert(unknown.name == nil and loads[#loads] == 271202 and B.Colored(unknown):find("#271202", 1, true))
+assert(unknown.name == nil and loads[#loads] == 271202 and B.Colored(unknown):find("wird geladen", 1, true) and not B.Colored(unknown):find("#", 1, true), "noch nicht geladen: Hinweis statt #id")
 
 -- 4) Detailseite (06.12.2026): Reiter "Bosse & Beute" nur bei Dungeons mit Bossdaten, Bossliste + Beute + Nennung
 M:Store().category = "all"
@@ -229,6 +229,11 @@ assert(R:OnLoot() == 1 and boss.loot[280001] == 2 and boss.looted == 2)
 -- ohne mitgelieferte Daten: selbst gesammelte Bosse werden zur Liste
 local list, from = B:For("drowned")
 assert(from == "Roster" and #list == 1 and list[1].name == "Tiefenkoenig" and B:For("drowned", true) == nil)
+-- Boss ohne gemerkten Namen: lesbarer Hinweis statt "#300003"
+roster.drowned.npcs[300003] = {n = 1, boss = true}
+for _, b in ipairs(B:Found("drowned")) do assert(not b.name:find("#", 1, true), b.name) end
+assert(#B:Found("drowned") == 2 and B:Found("drowned")[2].name == "Unbekannter Boss" or B:Found("drowned")[1].name == "Unbekannter Boss")
+roster.drowned.npcs[300003] = nil
 assert(B:Credit("drowned"):find("selbst", 1, true) or B:Credit("drowned"):find("von dir", 1, true))
 local loot = B:LootOf("drowned", list[1])
 assert(#loot == 1 and loot[1].id == 280001 and loot[1].found == 2 and loot[1].looted == 2 and loot[1].own)

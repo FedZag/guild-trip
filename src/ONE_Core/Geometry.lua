@@ -13,8 +13,10 @@ Geometry.tokens = {
     actionGap = 12,
     -- Semantische Rollen fuer einzelne Aktionen. Bei zu kleinen Bereichen
     -- wird die Breite begrenzt, ohne den Elternbereich zu verlassen.
-    actionWidths = {primary=248, card=176, toolbar=184},
+    actionWidths = {primary=248, card=176, toolbar=184, compact=176},
     buttonHeight = 34,
+    -- Abweichende Hoehen je Rolle (sonst buttonHeight): kompakte Knoepfe in Karten
+    actionHeights = {compact=26},
     navButtonHeight = 38,
     cardPadding = 24,
     cardHeaderTop = 25,
@@ -104,7 +106,7 @@ function Geometry:ActionRect(region, profile, align)
     if align=="right" then offset=region.width-width
     elseif align=="center" then offset=(region.width-width)/2
     else assert(align=="left", "Ungueltige Aktionsausrichtung") end
-    local rect={x=region.x+offset,y=region.y,width=width,height=self.tokens.buttonHeight}
+    local rect={x=region.x+offset,y=region.y,width=width,height=self.tokens.actionHeights[profile] or self.tokens.buttonHeight,profile=profile}
     self:AssertActionInside(region,rect)
     return rect
 end
@@ -114,7 +116,7 @@ function Geometry:AssertActionInside(region,rect)
     Positive(rect.width, "Buttonbreite ungueltig")
     assert(rect.x>=region.x-0.01, "Aktion ragt links aus ihrem Bereich")
     assert(rect.x+rect.width<=region.x+region.width+0.01, "Aktion ragt rechts aus ihrem Bereich")
-    assert(rect.height==self.tokens.buttonHeight, "Aktionshoehe weicht vom Standard ab")
+    assert(rect.height==(self.tokens.actionHeights[rect.profile or ""] or self.tokens.buttonHeight), "Aktionshoehe weicht vom Standard ab")
     return true
 end
 

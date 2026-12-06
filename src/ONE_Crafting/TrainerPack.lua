@@ -970,6 +970,16 @@ crafting.TrainerPack = {
         x = 0.519,
         y = 0.555,
     },
+    Whuut = {
+        area = "Orgrimmar",
+        faction = "Horde",
+        kind = "other",
+        map = 1454,
+        title = "Alchimiegeselle",
+        what = "Alchimiegeselle",
+        x = 0.559,
+        y = 0.334,
+    },
     ["William Pickman"] = {area = "Tirisfal", kind = "class", map = 1420, what = "Kochkunstlehrer", x = 0.618, y = 0.515},
     ["Xao'tsu"] = {
         area = "Orgrimmar",

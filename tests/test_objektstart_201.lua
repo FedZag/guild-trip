@@ -81,4 +81,19 @@ for _, s in ipairs(plan.steps) do
     for _, a in ipairs(s.actions or {}) do if a.kind == "accept" and a.id == 210 then acc = s end end
 end
 assert(not acc or math.abs(acc.x - .05) < .01, "ohne Rundenmitte: erste Stelle")
+-- Runde und Pfeil zeigen dieselbe Stelle (Spieltest 06.12.2026, Saiten: Faesschen am Weg bei 56/27 aufgenommen, der
+-- Pfeil zeigte aber die Stelle bei Ratschet, 1 km weiter – ein paar Schritte spaeter war die Quest wieder weg)
+st = {}
+r = H.Decide(Ctx(.06, .06), st)
+local sp = r.spotAt and r.spotAt[-60]
+assert(sp and math.abs(sp[2] - (20000 + 250)) < 10, "Runde merkt die Faesschen-Stelle am Weg (bei mir)")
+ctx = Ctx(.06, .06)
+ctx.tempo, ctx.speed = "all", 7
+ctx.hubCenter, ctx.spotAt = r.hubCenter, r.spotAt
+plan = assert(P:Plan(ctx))
+acc = nil
+for _, s in ipairs(plan.steps) do
+    for _, a in ipairs(s.actions or {}) do if a.kind == "accept" and a.id == 210 then acc = s end end
+end
+assert(acc and math.abs(acc.x - .05) < .01, ("Pfeil zur selben Stelle wie die Runde: %.2f"):format(acc and acc.x or -1))
 print("OK test_objektstart_201")

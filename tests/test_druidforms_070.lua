@@ -41,7 +41,7 @@ local plan = B:Plan(p, D:Build(D.classes.DRUID, 2, "solo"))
 local at = {}
 for _, e in ipairs(plan) do at[e.slot] = e end
 assert(at[73] and at[73].spellID == 5215 and at[73].bar == 7, "Schleichen auf 73")
-assert(at[97] and at[97].spellID == 6795, "Spott auf 97")
-assert(not at[105] or at[105].spellID ~= 1238122, "nicht gelernte Talent-Faehigkeit erscheint nicht")
+assert(at[97] and at[97].spellID == 5229, "Wutanfall auf 97")
+assert(not at[107] or at[107].spellID ~= 1238122, "nicht gelernte Talent-Faehigkeit erscheint nicht")
 assert(at[1] and at[1].bar == 1, "normale Leiste 1 bleibt")
 print("OK test_druidforms_070")

@@ -209,7 +209,8 @@ end
 local byParent = {}
 for _, r in ipairs(made) do
     if r.kind == "FontString" and type(r.text) == "string" and r.text ~= "" and r.point and r.point[1] == "TOPLEFT"
-        and type(r.point[4]) == "number" and type(r.point[5]) == "number" and r.parent then
+        and type(r.point[4]) == "number" and type(r.point[5]) == "number" and r.parent
+        and (r.point[2] == nil or r.point[2] == r.parent) then   -- an einen anderen Text gehaengt: keine Seitenkoordinaten
         byParent[r.parent] = byParent[r.parent] or {}
         table.insert(byParent[r.parent], r)
     end
@@ -238,4 +239,26 @@ assert(S.myAd == nil and Last():find("^GC|"), "Gesuch nach 30 Minuten geschlosse
 -- Ausschalten sendet POFF
 S:SetSharing(false)
 assert(Last() == "POFF" and not S:IsSharing())
+-- Seitenanfang (06.12.2026 "aufgeraeumt"): mit Symbolleiste beginnt die Ansicht bei y = 0 (vorher 30 px Luecke),
+-- Liste direkt unter der Hinweiszeile, Karte 12 darunter bis zum Seitenende; alles bleibt in der Karte
+do
+    ONE.UI.sidebar = UIParent
+    d.Groups.embedded = true
+    local first = #made + 1
+    local gpanel = Region("Frame")
+    d.Groups:Build(gpanel)
+    d.Groups:Refresh()
+    local G, PH = d.Groups, ONE.Geometry.tokens.contentHeight
+    assert(G.intro.point[5] == 0, "Hinweiszeile ganz oben: " .. tostring(G.intro.point[5]))
+    assert(G.list.box.point[5] == -22, "Liste direkt darunter")
+    assert(G.card.point[5] == G.list.box.point[5] - G.list.box.h - 12 and -G.card.point[5] + G.card.h == PH, "Karte 12 unter der Liste bis unten")
+    for i = first, #made do
+        local r = made[i]
+        if r.point and type(r.point[5]) == "number" then
+            if r.parent == gpanel then assert(r.point[5] <= 0, "nichts ueber dem Seitenanfang") end
+            if r.parent == G.card then assert(-r.point[5] + (r.h or 16) <= G.card.h, "liegt in der Karte: " .. tostring(r.text)) end
+        end
+    end
+    ONE.UI.sidebar = nil
+end
 print("OK: 0.4.7a - Gruppenfinder: Teilen mit Zustimmung, Gilden-Bedarf, Gesuche, Dabei, Einladen, Ablauf")

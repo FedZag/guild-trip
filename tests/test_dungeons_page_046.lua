@@ -170,7 +170,9 @@ assert(credit, "Namensnennung fehlt")
 local C = P.cards
 assert(C.levels.note.text:find("schwer ab 9", 1, true) and C.levels.note.text:find("leicht ab 19", 1, true), tostring(C.levels.note.text))
 assert(C.levels.mark.shown, "eigene Stufe als Strich")
-assert(C.door.body.text:find("^%(5%d, 4%d%)$"), "Eingang Orgrimmar: " .. tostring(C.door.body.text))
+-- Eingang: Gebiet bzw. "bekannt" + Herkunft, keine rohen Koordinaten (06.12.2026: "(52, 49)" war ein Platzhalter)
+assert(not C.door.body.text:find("%(%d+, %d+%)") and C.door.body.text:find(d.Entrances:SourceText(d.Entrances:Get("rfc").source), 1, true),
+    "Eingang Orgrimmar: " .. tostring(C.door.body.text))
 assert(C.prep.food.text:find("Kein Händler", 1, true), "ohne Navi-Modul kein Händler")
 -- Dalaran: keine Empfehlung, kein Questdaten-Hinweis
 P:Open("dalaran")
@@ -184,7 +186,7 @@ assert(not backHandlers.dungeons.can(), "auf den Kacheln geht Zurück zum vorige
 -- Schluessel-Hinweis auf Deutsch, Herkunft des Eingangs immer benannt (Spielbild 06.12.2026: englisch, "Ort:" leer)
 P:Open("brd")
 assert(C.door.key.text:find("Schlüssel zur Schattenschmiede", 1, true), tostring(C.door.key.text))
-assert(C.door.source.text ~= "Ort: " and C.door.source.text:find("^Ort: .+"), tostring(C.door.source.text))
+assert(C.door.body.text:find("· .+") and not C.door.body.text:find("Ort: ", 1, true), "Herkunft des Eingangs benannt: " .. tostring(C.door.body.text))
 for _, x in ipairs(d.QuestData.dungeons) do
     if x.keyNote then assert(type(d.QuestNotes[x.keyNote]) == "table", "Schlüssel-Hinweis ohne Deutsch: " .. x.name) end
 end
@@ -193,6 +195,45 @@ P:ShowGrid()
 -- Stufen-Erklaerung in zwei Zeilen, nie mitten im Eintrag
 P:Open("rfc")
 assert(C.levels.note.text:find("machbar ab 12|r\n", 1, true), C.levels.note.text)
+-- Aufgeraeumt (06.12.2026): Liste direkt unter dem Kopfbild, Einzelheiten-Karte mit genug Platz,
+-- rechte Karte und Quellenangabe innerhalb der Seite (726 x 437)
+local PH = ONE.Geometry.tokens.contentHeight
+local function Bottom(r) return -r.point[5] + (r.h or 0) end
+assert(P.questList.box.point[5] == -(P.BANNER_H + 12), "Questliste 12 unter dem Kopfbild")
+assert(P.infoCard.point[5] == P.questList.box.point[5] - P.questList.box.h - 12, "Einzelheiten 12 unter der Liste")
+assert(P.infoCard.h - 24 >= 90, "Einzelheiten: mindestens sechs Zeilen sichtbar (vorher 61 px): " .. P.infoCard.h)
+assert(Bottom(P.infoCard) <= PH - P.CREDIT_H, "Einzelheiten enden über der Quellenangabe")
+assert(P.side.point[5] == P.questList.box.point[5] and P.side.point[4] + P.side.w <= 726 and Bottom(P.side) <= PH,
+    "rechte Karte: gleiche Oberkante, endet auf der Seite")
+assert(P.side.point[4] == P.LEFT_W + 12, "Spaltenabstand 12")
+-- keine Platzhalter ("?", "#123", "(45, 67)") in sichtbaren Texten – in jedem Dungeon, fuer jede Zeile
+local function Visible(r) while r do if r.shown == false then return false end r = r.parent end return true end
+local function NoPlaceholders(where)
+    for _, r in ipairs(made) do
+        if r.kind == "FontString" and type(r.text) == "string" and r.text ~= "" and Visible(r) then
+            local plain = r.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")
+            -- "?" als Platzhalter steht allein (": ?", " ? "), nicht am Ende einer Frage wie "What Is Going On?"
+            assert(not plain:find("^%?") and not plain:find("%s%?") and not plain:find("#%d") and not plain:find("%(%d+, %d+%)")
+                and not plain:find("^Quest %d+") , where .. ": Platzhalter in „" .. plain .. "“")
+        end
+    end
+end
+local checked = 0
+for _, dg in ipairs(M:Dungeons()) do
+    P:Open(dg.key)
+    NoPlaceholders(dg.key)
+    for _, it in ipairs(P.QuestRows(dg.quests)) do
+        P.state.quest, P.state.pre = it.q, it.pre
+        P:Refresh()
+        NoPlaceholders(dg.key .. " / " .. P.Known(M:Title(it.q)))
+        checked = checked + 1
+    end
+end
+assert(checked > 20, "Zeilen geprueft: " .. checked)
+-- fehlender Titel: "wird geladen …" statt "?" bzw. "Quest 1234"
+assert(P.Known("?") == "wird geladen …" and P.Known("Quest 1234") == "wird geladen …" and P.Known(nil) == "wird geladen …")
+assert(P.Known("Erlegt das Untier") == "Erlegt das Untier")
+P:Open("rfc")
 P:ShowGrid()
 -- Auswahl "Alle": alle Dungeons als Kacheln
 M:Store().category = "all"
@@ -224,6 +265,32 @@ assert(P:IsDetail() and P.state.selected.key == "sm")
 P.view = "dungeons"
 P:ShowView("dungeons")
 assert(not P:IsDetail(), "Übersicht fuehrt zurueck zu den Kacheln")
+-- Reisepass-Ansicht (06.12.2026): Liste ab y = 0, Kopf und Pass-Karte rechts innerhalb der Seite,
+-- Ausflug-Stempel ohne gespeicherten Titel zeigt den Dungeon statt "?"
+do
+    UnitName = UnitName or function() return "Testheld" end
+    local first = #made + 1
+    local pp = Region("Frame")
+    d.PassPage:Build(pp)
+    local mine = d.Passport:Mine()
+    d.Passport:Visit("rfc", 5)
+    mine.t[#mine.t + 1] = {id = "z", time = 5, count = 3, key = "wc"}
+    d.PassPage:Refresh()
+    local PP = d.PassPage
+    assert(PP.list.box.point[5] == 0, "Gilde-Liste ganz oben")
+    assert(PP.title.point[5] == 0 and PP.title.text:find("Reisepass", 1, true), "Kopf ganz oben")
+    assert(PP.cover.point[5] == -PP.HEAD_H and PP.cover.point[4] == PP.LEFT_W + 12 and PP.cover.point[4] + PP.cover.w <= 726
+        and Bottom(PP.cover) == PH, "Pass-Karte rechts bis zum Seitenende")
+    local tripStamp = false
+    for i = first, #made do
+        local r = made[i]
+        if r.kind == "FontString" and type(r.text) == "string" and r.text ~= "" then
+            assert(not r.text:find("^%?") and not r.text:find("%s%?"), "Platzhalter im Pass: " .. r.text)
+            if r.text == "Höhlen des Wehklagens" or r.text == "wc" then tripStamp = true end
+        end
+    end
+    assert(tripStamp, "Ausflug-Stempel mit Dungeon-Namen")
+end
 -- 4) Kachel
 local tileBody = ONE.Kit:Stack(Region("Frame"), 0, 0, 120, 4)
 tileBody.Action = function() end

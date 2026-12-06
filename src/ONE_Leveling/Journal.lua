@@ -162,8 +162,11 @@ function J:Day()
     return d
 end
 local function Clock() return Call(G("GetTime")) or 0 end
+-- Tagebuch aus: nichts Laufendes merken (Pruefung 06.12.2026: sonst zaehlte die ausgeschaltete Zeit als Spielzeit)
+function J:Pause() self.sessionStart, self.curZone, self.lastMoney, self.lastXP = nil, nil, nil, nil end
 -- laufende Sitzung in den Tag buchen (beim Abmelden und vor dem Anzeigen)
 function J:FlushTime()
+    if not FeatureOn() then return self:Pause() end
     self:BookZone()
     if not self.sessionStart then return end
     local now = Clock()
@@ -300,10 +303,20 @@ function J:Add(entry)
     return entry
 end
 
+-- Questname eines Eintrags: gespeichert oder (alte Eintraege mit Platzhalter / ohne Namen) neu nachgeschlagen
+function J.QuestTitle(e)
+    local t = e.title
+    if t and t ~= "" and t ~= "Quest wird geladen …" and t ~= T("Quest wird geladen …") then return t end
+    if e.id and lev.Guide and lev.Guide.Title then return lev.Guide.Title(e.id) end
+    return "?"
+end
+
 -- ===== Ereignisse =====
 function J:OnQuestTurnedIn(questID, xp)
     if type(questID) ~= "number" then return end
-    local title = lev.Guide and lev.Guide.Title and lev.Guide.Title(questID) or ("#" .. questID)
+    local title = lev.Guide and lev.Guide.Title and lev.Guide.Title(questID) or nil
+    -- Titel noch nicht geladen: nicht den Platzhalter speichern, sondern beim Anzeigen nachschlagen
+    if title == T("Quest wird geladen …") then title = nil end
     local nav = ONE.ns and ONE.ns.nav
     local level = nav and nav.QuestLevels and nav.QuestLevels.Level(questID)
     local d = self:Day() d.quests = (d.quests or 0) + 1
@@ -387,7 +400,7 @@ J.Duration = Duration
 function J.Text(e)
     if e.kind == "quest" then
         local lvl = e.qlevel and ("[" .. e.qlevel .. "] ") or ""
-        return T("Quest abgegeben: %s", lvl .. (e.title or "?")) .. (e.xp and e.xp > 0 and ("  |cff9d9d9d" .. T("+%d EP", e.xp) .. "|r") or "")
+        return T("Quest abgegeben: %s", lvl .. J.QuestTitle(e)) .. (e.xp and e.xp > 0 and ("  |cff9d9d9d" .. T("+%d EP", e.xp) .. "|r") or "")
     elseif e.kind == "level" then
         return "|cffffd100" .. T("Stufe %d erreicht", e.level) .. "|r" .. (e.took and ("  |cff9d9d9d" .. T("(Stufe dauerte %s)", Duration(e.took)) .. "|r") or "")
     elseif e.kind == "zone" then
@@ -438,7 +451,13 @@ function J:Initialize()
         pcall(f.RegisterEvent, f, ev)
     end
     f:SetScript("OnEvent", function(_, event, a, b)
-        if not FeatureOn() then return end
+        -- ausgeschaltet: laufende Zeit/Gold/EP vergessen, damit die Pause beim Wiedereinschalten nicht mitzaehlt
+        if not FeatureOn() then J:Pause() return end
+        -- (wieder) eingeschaltet: Sitzung und Gebiet ab jetzt
+        if not J.sessionStart and event ~= "PLAYER_LOGOUT" then
+            J.sessionStart = Clock()
+            if not J.curZone and event ~= "ZONE_CHANGED_NEW_AREA" and event ~= "PLAYER_ENTERING_WORLD" then J:OnZone() end
+        end
         if event == "QUEST_TURNED_IN" then J:OnQuestTurnedIn(a, b)
         elseif event == "PLAYER_LEVEL_UP" then J:OnLevelUp(a)
         elseif event == "PLAYER_XP_UPDATE" then J:OnXP()

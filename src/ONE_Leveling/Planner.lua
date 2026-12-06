@@ -624,7 +624,8 @@ function P:Plan(ctx)
         if w == nil then
             -- Knoten an mehreren Stellen (verstreute Objekte, z. B. Chens leeres Faesschen; Spieltest 06.12.2026): die
             -- Stelle nahe der Mitte der Runde, nicht die erste der Liste (die lag ganz im Norden des Brachlands)
-            local hc = ctx.hubCenter
+            -- (die Runde hat eine Stelle gewaehlt, z. B. am Weg: genau die – ctx.spotAt)
+            local hc = nr and ctx.spotAt and ctx.spotAt[nr] or ctx.hubCenter
             local n = nr and hc and ctx.world and Q.n and Q.n[nr]
             if n and #n > 4 then
                 local bd

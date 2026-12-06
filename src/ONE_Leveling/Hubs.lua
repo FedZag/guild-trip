@@ -29,14 +29,19 @@ H.GRIND_XP = 3000    -- hoechstens so viele EP Monster hauen ("ein paar tausend 
 H.GRIND_SHARE = .4   -- ... und hoechstens dieser Teil der aktuellen Stufe
 H.HUB_R = 200        -- Questgeber so nah beieinander (yd, Kette) bilden einen Stuetzpunkt
 H.WAY_NEAR = 150     -- Geber so nah am Weg der Runde: mitnehmen ...
+H.SKILL_SOON = .2    -- Sammel-Abgabe: fehlt hoechstens so viel der Stufe und gibt es dort Neues beim Lehrer, gleich abgeben
+H.HUB_PASS = 250     -- anderer Stuetzpunkt so nah am Weg der Runde: dort alles annehmen
+H.WAY_OBJ = 400      -- ... Fundstelle an vielen Orten (Chens leeres Faesschen): kurzer Abstecher ok (bildet sonst nie
+                     -- eine Runde, Spieltest 06.12.2026: 2.400 EP nur, wenn man genau drueberlaeuft)
 H.AREA_NEAR = 450    -- ... wenn Ziel und Abgabe so nah an Zielen/Abgaben der Runde liegen
 H.OUT_NEAR = 600     -- Ziel knapp ueber der Gebietsgrenze: gehoert noch zur Runde, wenn so nah an einem Halt im Gebiet
 H.FP_NEAR = 400      -- unbekannter Flugpunkt so nah an einem Halt: in die Runde
 H.ZONE_MIN = 3       -- in ein anderes Gebiet erst fuer so viele passende Quests (keine Weltreise fuer eine Quest)
 H.REVISIT_MIN = 5    -- zurueck in ein schon verlassenes Gebiet erst fuer so viele (kein Hin und Her)
 H.LOG_MAX = 35       -- Questlog (Forever 40, etwas Luft)
-H.LOG_SOFT = 25      -- hoehere Quests (noch nicht machbar) nur annehmen, solange das Log hoechstens so voll ist ...
-H.ACCEPT_AHEAD = 3   -- ... und sie hoechstens so viele Stufen ueber einem liegen (Platz fuer das, was jetzt geht)
+H.LOG_SOFT = 25      -- hoehere Quests (noch nicht machbar) nur annehmen, solange das Log hoechstens so voll ist
+                     -- (Platz fuer das, was jetzt geht). Keine Stufengrenze mehr (Nutzer 06.12.2026: "am Stuetzpunkt ALLE
+                     -- Quests annehmen und nach und nach abarbeiten" – bis 3 drueber schickte nach Ratschet zurueck)
 H.FAR = 20000        -- anderer Kontinent (yd, nur fuer die Reihenfolge)
 
 -- Feste Gebietsfolge je Volk (Volks-Bit wie im Planer). Danach die gemeinsame Folge der Fraktion.
@@ -194,6 +199,12 @@ function H.KeepWork(path, id, later)
     return false
 end
 
+-- Fertige Abgabe (Abgabe ohne Vorbedingung in der Runde): sofort, wenn das hoechstens so viel Umweg (Yards) kostet
+-- wie spaeter (Spieltest 06.12.2026, Ratschet: zwei fertige Quests bei Gazlowe – der Plan schickte erst zu den
+-- Piraten und nach Samophlang im Norden und gab sie auf dem Rueckweg ab, weil der Weg fast gleich lang war)
+H.READY_SLACK = 300
+H.READY_NEAR = 120   -- nur Abgaben, bei denen man gerade steht (sonst Umkehr mitten in der Runde)
+local function IsReady(s) return s.kind == "turnin" and #(s.pre or {}) == 0 end
 function H.Order2(stops, start)
     local byKey, succ, indeg = {}, {}, {}
     for _, s in ipairs(stops) do byKey[s.key] = s succ[s.key] = {} indeg[s.key] = 0 end
@@ -301,7 +312,77 @@ function H.Order2(stops, start)
         end
         if not improved then break end
     end
+    -- fertige Abgaben so frueh wie moeglich, solange der Umweg hoechstens READY_SLACK kostet
+    for _, s in ipairs(stops) do
+        if IsReady(s) and D(start, s.w) <= H.READY_NEAR then
+            local at = Pos()
+            local i = at[s.key]
+            if i and i > 1 then
+                table.remove(path, i)
+                local cur = InsCost(s, i) -- Kosten an der jetzigen Stelle
+                local lo = Range(s, Pos())
+                local bi = i
+                for j = lo, i - 1 do if InsCost(s, j) <= cur + H.READY_SLACK then bi = j break end end
+                table.insert(path, bi, s)
+            end
+        end
+    end
     return path
+end
+-- Sammel-Abgabe (Nutzer 06.12.2026: "10 Quests beendet und die dann auf einmal abgeben und vielleicht eine Stufe
+-- aufsteigen"): Abgaben am Stuetzpunkt, die in der Runde nichts freischalten, kommen gesammelt an den letzten Besuch
+-- des Stuetzpunkts – nur spaeter (Vorbedingungen bleiben erfuellt) und nur an einen Halt, der dort ohnehin liegt (kein
+-- Extra-Weg). Fertige Abgaben, bei denen man gerade steht (READY_NEAR), bleiben vorn.
+-- Stufenaufstieg mit neuen Faehigkeiten in Reichweite (lvl = {left = EP bis zur Stufe, xp = function(Halt)}): Abgaben
+-- bis zum Aufstieg bleiben an ihrer Stelle (Nutzer: "natuerlich wuerde ich eine Quest zwischendurch abgeben, wenn nicht
+-- mehr viel zum naechsten Level fehlt und ich dadurch neue Skills lernen koennte")
+function H.BatchTurnins(path, hubC, start, lvl)
+    if not (hubC and #path > 1) then return path end
+    local needed = {}
+    for _, s in ipairs(path) do for _, p in ipairs(s.pre or {}) do needed[p] = true end end
+    if lvl and (lvl.left or 0) > 0 then
+        -- Abgaben bis zum Aufstieg (in der Reihenfolge des Wegs) – nur, wenn er in dieser Runde kommt
+        local sum, upTo = 0, {}
+        for _, s in ipairs(path) do
+            if s.kind == "turnin" then
+                sum = sum + (lvl.xp(s) or 0)
+                upTo[#upTo + 1] = s.key
+                if sum >= lvl.left then
+                    for _, k in ipairs(upTo) do needed[k] = true end
+                    break
+                end
+            end
+        end
+    end
+    local function AtHub(s) return s.w and s.w[1] == hubC[1] and D(s.w, hubC) <= H.HUB_R end
+    local function Movable(s)
+        if s.kind ~= "turnin" or needed[s.key] or not AtHub(s) then return false end
+        return not (#(s.pre or {}) == 0 and start and D(start, s.w) <= H.READY_NEAR)
+    end
+    local keep, block, lastMoved = {}, {}, 0
+    for i, s in ipairs(path) do
+        if Movable(s) then block[#block + 1] = s lastMoved = i else keep[#keep + 1] = s end
+    end
+    if #block == 0 then return path end
+    -- letzter Halt am Stuetzpunkt (der Rest), der nach der letzten verschobenen Abgabe kommt
+    local at
+    local kept = 0
+    for i, s in ipairs(path) do
+        if not Movable(s) then
+            kept = kept + 1
+            if i > lastMoved and AtHub(s) then at = kept end
+        end
+    end
+    if not at then
+        -- kein spaeterer Besuch: dort, wo die letzte der Abgaben stand
+        at = 0
+        for i = 1, lastMoved do if not Movable(path[i]) then at = at + 1 end end
+    end
+    local out = {}
+    for i = 1, at do out[#out + 1] = keep[i] end
+    for _, s in ipairs(block) do out[#out + 1] = s end
+    for i = at + 1, #keep do out[#out + 1] = keep[i] end
+    return out
 end
 function H.PathLength(path, start)
     local sum, prev = 0, start
@@ -429,10 +510,31 @@ function H.Decide(ctx, state, later)
         for _, nr in ipairs(nodes or {}) do for _, p in ipairs(Points(Q, nr, world)) do set[p[4]] = p[1] end end
         return set
     end
+    -- Ziele: die Gebiete, in denen die meisten Ziel-Teile liegen – nicht jedes Gebiet irgendeines Teils (Nachstellung
+    -- 06.12.2026: "Bartolos Yetifellumhang" – Yetifelle nur im Huegelland, ein Teil auch im Sumpfland – galt in beiden
+    -- Gebieten als machbar, die Fuehrung flog endlos Suedstrom <-> Menethil)
+    local function ObjZones(nodes)
+        local count, best = {}, 0
+        for _, nr in ipairs(nodes or {}) do
+            local seen = {}
+            for _, p in ipairs(Points(Q, nr, world)) do
+                if not seen[p[4]] then
+                    seen[p[4]] = true
+                    local c = count[p[4]] or {n = 0, cont = p[1]}
+                    c.n = c.n + 1
+                    count[p[4]] = c
+                    if c.n > best then best = c.n end
+                end
+            end
+        end
+        local set = {}
+        for m, c in pairs(count) do if c.n == best then set[m] = c.cont end end
+        return set
+    end
     local function Stat(q)
         if not q.st then
             local e = q.e
-            q.st = {obj = ZoneSet(e[8]), en = ZoneSet(e[7]), hasObj = #(e[8] or {}) > 0}
+            q.st = {obj = ObjZones(e[8]), en = ZoneSet(e[7]), hasObj = #(e[8] or {}) > 0}
         end
         return q.st
     end
@@ -714,6 +816,12 @@ function H.Decide(ctx, state, later)
             local gref = free and here and center and here[1] == center[1] and here or center
             local g = gAt or GiverNear(q, gref)
             if not g or Far(g) then return end
+            -- Geber an mehreren Stellen (Chens leeres Faesschen): der Planer zeigt genau die Stelle, die die Runde
+            -- gewaehlt hat (Spieltest 06.12.2026: am Weg bei 56/27 aufgenommen, Pfeil aber 1 km weiter bei Ratschet –
+            -- ein paar Schritte spaeter war die Quest wieder weg)
+            for _, nr in ipairs(e[6] or {}) do
+                if #Points(Q, nr, world) > 1 then res.spotAt = res.spotAt or {} res.spotAt[nr] = g end
+            end
             Add(aKey, "accept", g, preKeys, q.id)
             ref = g
         end
@@ -791,8 +899,8 @@ function H.Decide(ctx, state, later)
     local blocked = 0
     for _, q in ipairs(atHub) do Slice()
         local now = workSet[q.id] == true
-        -- machbar: immer (solange Platz); hoeher: nur mit viel Platz und hoechstens H.ACCEPT_AHEAD drueber
-        local okHigh = H.LOG_MAX - room < H.LOG_SOFT and q.e[1] <= lvUse + H.ACCEPT_AHEAD
+        -- machbar: immer (solange Platz); hoeher: alles, was das Spiel schon gibt (Mindeststufe), solange viel Platz ist
+        local okHigh = H.LOG_MAX - room < H.LOG_SOFT
         if room > 0 and (now or okHigh) then
             room = room - 1
             Plan(q, now)
@@ -848,8 +956,9 @@ function H.Decide(ctx, state, later)
     -- d) am Weg: Geber nah am Weg, Ziel und Abgabe nah an Zielen/Abgaben der Runde (Nutzer 26.11.2026)
     local start = here or center
     local path = H.Order2(stops, start)
-    local function NearPath(w)
-        local prev = start
+    -- Abstand zum Weg der Runde (yd; nil = anderer Kontinent)
+    local function PathDist(w)
+        local prev, best = start, nil
         for _, s in ipairs(path) do
             local a, b = prev, s.w
             if a and b and a[1] == w[1] and b[1] == w[1] then
@@ -857,11 +966,16 @@ function H.Decide(ctx, state, later)
                 local l2 = vx * vx + vy * vy
                 local t = l2 > 0 and math.max(0, math.min(1, ((w[2] - a[2]) * vx + (w[3] - a[3]) * vy) / l2)) or 0
                 local px, py = a[2] + t * vx, a[3] + t * vy
-                if math.sqrt((w[2] - px) ^ 2 + (w[3] - py) ^ 2) <= H.WAY_NEAR then return true end
+                local d = math.sqrt((w[2] - px) ^ 2 + (w[3] - py) ^ 2)
+                if not best or d < best then best = d end
             end
             prev = b
         end
-        return false
+        return best
+    end
+    local function NearPath(w, lim)
+        local d = PathDist(w)
+        return d ~= nil and d <= (lim or H.WAY_NEAR)
     end
     local function NearStops(w, kinds)
         for _, s in ipairs(stops) do if kinds[s.kind] and D(s.w, w) <= H.AREA_NEAR then return true end end
@@ -871,18 +985,19 @@ function H.Decide(ctx, state, later)
     for _, q in ipairs(work) do
         if not q.log and not sel[q.id] and room > 0 then
             local g = GiverPt(q)
-            -- Geber/Fundstelle an mehreren Orten (z. B. Chens leeres Faesschen): irgendeine am Weg genuegt
+            local lim = H.ObjectStart(q.e) and H.WAY_OBJ or H.WAY_NEAR
+            -- Geber/Fundstelle an mehreren Orten (z. B. Chens leeres Faesschen): die am Weg (die naechste daran)
             if g and not NearPath(g) then
-                local alt
+                local alt, ad
                 for _, nr in ipairs(q.e[6] or {}) do
                     for _, p in ipairs(Points(Q, nr, world)) do
-                        if p[4] == zone and NearPath(p) then alt = p break end
+                        local d = p[4] == zone and PathDist(p)
+                        if d and (not ad or d < ad) then alt, ad = p, d end
                     end
-                    if alt then break end
                 end
                 g = alt or g
             end
-            if g and NearPath(g) then
+            if g and NearPath(g, lim) then
                 local o = #Targets(q.id) > 0 and ObjPt(q, g, zone) or nil
                 local en = EndPt(q, o or g)
                 local okO = not o or NearStops(o, {obj = true})
@@ -891,6 +1006,35 @@ function H.Decide(ctx, state, later)
                     room = room - 1
                     Plan(q, true, nil, nil, g)
                     addedWay = true
+                end
+            end
+        end
+    end
+    -- d2) andere Stuetzpunkte am Weg (Wegekreuz, Ratschet …): dort wie am eigenen alles annehmen, was das Spiel gibt;
+    -- Machbares kommt in die Runde (Nutzer 06.12.2026: "ALLES annehmen, was geht, erledigen was geht und trotzdem eine
+    -- vernuenftige Schleife – da koennen auch Quests aus Crossroads mit rein, wenn sie in die Schleife passen")
+    if hub then
+        if addedWay then path = H.Order2(stops, start) end
+        for _, grp in ipairs(groups) do
+            local d = grp ~= hub and not grp.city and PathDist(grp.c)
+            if d and d <= H.HUB_PASS then
+                local list = {}
+                for _, m in ipairs(grp.members) do
+                    local q = m.q
+                    if not sel[q.id] and not q.log and q.pre and (q.e[2] or 0) <= lvUse then
+                        local st = Stat(q)
+                        local here2 = (st.hasObj and In(st.obj, zone, q.home)) or (not st.hasObj and In(st.en, zone, q.home))
+                        if here2 then list[#list + 1] = m end
+                    end
+                end
+                table.sort(list, function(a, b) if a.q.e[1] ~= b.q.e[1] then return a.q.e[1] < b.q.e[1] end return a.q.id < b.q.id end)
+                for _, m in ipairs(list) do
+                    local now = workSet[m.q.id] == true
+                    if room > 0 and (now or H.LOG_MAX - room < H.LOG_SOFT) then
+                        room = room - 1
+                        Plan(m.q, now, nil, nil, m.w)
+                        addedWay = true
+                    end
                 end
             end
         end
@@ -907,6 +1051,16 @@ function H.Decide(ctx, state, later)
     end
     -- Stufe im Lauf: Quests, die erst mit den EP dieser Runde passen, kommen ans Ende (zweite Runde)
     if addedWay or #stops > 0 then path = H.Order2(stops, start) end
+    -- naechste Stufe bringt neue Faehigkeiten: Abgaben bis dahin nicht aufheben
+    local soon
+    local tr = ctx.train
+    if tr and tr.next and tr.next[L + 1] and (me.xpMax or 0) > 0 and (me.xpMax - (me.xp or 0)) <= me.xpMax * H.SKILL_SOON then
+        soon = {left = (me.xpMax or 0) - (me.xp or 0), xp = function(s)
+            local e = s.id and Q.q[s.id]
+            return e and P.QuestXP(e[11] or 0, e[1] or L, L) or 0
+        end}
+    end
+    path = H.BatchTurnins(path, hub and hub.c, start, soon)
     -- Elite "Spaeter" (1): Ziel und Abgabe ans Ende
     local tail = {}
     for i = #path, 1, -1 do

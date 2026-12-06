@@ -20,34 +20,34 @@ local function Text(parent, font, x, y, width, role, text)
 end
 
 -- parent: Flaeche unter der Kopfzeile der Quest-Seite; mode: "guide" | "skipped"
+-- Aufbau (06.12.2026, einheitlich mit den anderen Seiten): links die Liste, rechts die Karte „Warum?“
+-- (Kit:Card), beide ab y = 0 mit gleicher Ober- und Unterkante, 12 Abstand. In der Karte werden die
+-- Zeilen untereinander gestapelt (nichts ueberlappt, wenn ein Text umbricht); Knoepfe unten.
+local function Role(fs, role)
+    local p = ONE.Themes and ONE.Themes:Current()
+    local c = p and (ONE.Kit and ONE.Kit:TextColor(p, role) or p[role])
+    if c then fs:SetTextColor(c[1], c[2], c[3]) end
+end
+Page.LEFT_W, Page.GAP = 400, 12
 function Page:Build(parent, W, H, getMode)
-    local L, R
-    local leftW = L and L.width or 420
-    local rightX, rightW = R and R.x or (leftW + 14), R and R.width or (W - leftW - 14)
+    local K = ONE.Kit
+    local leftW, gap = Page.LEFT_W, Page.GAP
+    local rightX, rightW = leftW + gap, W - leftW - gap
     local state = {}
 
-    -- Ziel/Tempo steht in der Kopfzeile des Fensters (G.goalText, statt doppelt "Tagebuch Tagebuch");
-    -- die Zeile hier bleibt leer (Spieltest 18.11.2026)
-    local goal = Text(parent, "GTFont_GameFontHighlightSmall", 4, 0, leftW, "soft")
-    goal:Hide()
     local function Selected(item) return state.sel and item and state.sel.key == item.key end
     local listCfg
-    listCfg = {x = 0, y = -4, width = leftW, height = H - 4, rowHeight = 22,
+    listCfg = {x = 0, y = 0, width = leftW, height = H, rowHeight = 22,
         columns = {
-            {key = "text", title = "SCHRITT", width = leftW - 24 - 8 - 120, indent = 4},
-            {key = "tags", title = "", width = 120, align = "RIGHT"},
+            {key = "text", title = "SCHRITT", width = leftW - 24 - 8 - 110, indent = 4},
+            {key = "tags", title = "", width = 110, align = "RIGHT"},
         },
         render = function(row, item, cells)
             cells.text:SetText(item.text)
             cells.tags:SetText(item.tags or "")
-            if item.header then cells.text:SetTextColor(1, .82, 0) elseif item.dim then cells.text:SetTextColor(.6, .6, .6)
-            else cells.text:SetTextColor(1, 1, 1) end
-            if not row.selection then
-                row.selection = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-                row.selection:SetAllPoints(row)
-                row.selection:SetColorTexture(1, .82, 0, .14)
-            end
-            if Selected(item) or (item.current and not state.sel) then row.selection:Show() else row.selection:Hide() end
+            Role(cells.text, item.header and "accent" or item.dim and "soft" or "text")
+            row.sel = row.sel or K:Selection(row)
+            row.sel:Set(Selected(item) or (item.current and not state.sel))
         end,
         onClick = function(_, item)
             -- Umschalt+Klick: Quest(s) der Zeile in den Chat (wie im WoW-Questlog)
@@ -61,72 +61,97 @@ function Page:Build(parent, W, H, getMode)
             elseif not item.header then state.sel = item ONE.UI:Refresh() end
         end,
     }
-    local list = ONE.Kit:List(parent, listCfg)
-    -- Ausgelassen / Abgebrochen: eigene Liste mit Suchfeld darueber (Nutzer 29.11.2026)
+    local list = K:List(parent, listCfg)
+    -- Ausgelassen / Abgebrochen: Suchfeld oben (Werkzeugzeile), Liste darunter (Nutzer 29.11.2026)
+    local toolH = K.page.toolbarH + gap
     local slistCfg = {}
     for k, v in pairs(listCfg) do slistCfg[k] = v end
-    slistCfg.y, slistCfg.height = -34, H - 34
-    local slist = ONE.Kit:List(parent, slistCfg)
+    slistCfg.y, slistCfg.height = -toolH, H - toolH
+    local slist = K:List(parent, slistCfg)
     local okSearch, search = pcall(CreateFrame, "EditBox", nil, parent, "SearchBoxTemplate")
     if not okSearch or not search then search = CreateFrame("EditBox", nil, parent) end
     search:SetSize(leftW - 8, 22)
-    search:SetPoint("TOPLEFT", parent, "TOPLEFT", 6, -6)
+    search:SetPoint("TOPLEFT", parent, "TOPLEFT", 6, -2)
     if search.SetAutoFocus then search:SetAutoFocus(false) end
     if search.HookScript then search:HookScript("OnTextChanged", function() if ONE.UI then ONE.UI:Refresh() end end) end
     local function Query()
         local t = search.GetText and search:GetText()
         return type(t) == "string" and t:lower() or ""
     end
-    -- Tagebuch: eigene Liste ueber die ganze Breite (es gibt keine Karte rechts)
-    local jlist = ONE.Kit:List(parent, {x = 0, y = -4, width = W, height = H - 4, rowHeight = 22,
+    -- Tagebuch: Werkzeugzeile mit „Deine Reise“ rechts, darunter die Liste ueber die ganze Breite
+    local jlist = K:List(parent, {x = 0, y = -toolH, width = W, height = H - toolH, rowHeight = 22,
         columns = {{key = "text", title = "ERLEBT", width = W - 24 - 8, indent = 4}},
         render = function(_, item, cells)
             cells.text:SetText(item.text)
-            if item.header then cells.text:SetTextColor(1, .82, 0) else cells.text:SetTextColor(1, 1, 1) end
+            Role(cells.text, item.header and "accent" or "text")
         end,
     })
-    -- Buch „Deine Reise“ (06.12.2026): Knopf rechts in der Kopfzeile des Tagebuchs, nur dort sichtbar
-    local reise = ONE.Widgets:Button(parent, T("Deine Reise"), 120, 18, "TOPRIGHT", -26, -5, function()
+    local journalHint = K:Text(parent, "Alles, was du erlebt hast – nur bei dir gespeichert.", "small", "soft", 4, -6, W - 180, "line")
+    -- Buch „Deine Reise“ (06.12.2026)
+    local reise = ONE.Widgets:Button(parent, T("Deine Reise"), 160, K.page.toolbarH, "TOPRIGHT", 0, 0, function()
         if lev.Reise then lev.Reise:Open() end
     end)
-    local boxLevel = jlist.box and jlist.box.GetFrameLevel and jlist.box:GetFrameLevel()
-    if reise.SetFrameLevel and type(boxLevel) == "number" then reise:SetFrameLevel(boxLevel + 5) end
-    reise:Hide()
+    reise:Hide() journalHint:Hide()
     Page.COL_TITLE = {guide = "SCHRITT", zones = "GEBIET", skipped = "AUSGELASSEN", abandoned = "ABGEBROCHEN"}
-    local empty = Text(parent, "GTFont_GameFontHighlight", 8, -70, leftW - 16, "soft")
-    if empty.SetWordWrap then empty:SetWordWrap(true) end
+    local empty = K:Text(parent, "", "body", "soft", 12, -40, leftW - 24, "wrap")
 
     -- rechts: Warum?
-    local card = CreateFrame("Frame", nil, parent)
-    card:SetPoint("TOPLEFT", parent, "TOPLEFT", rightX, -4)
-    card:SetSize(rightW, H - 4)
-    if ONE.Themes then ONE.Themes:RegisterPanel(card) end
-    local title = Text(card, "GTFont_GameFontNormalLarge", 14, -10, rightW - 28, "accent")
-    local sub = Text(card, "GTFont_GameFontHighlightSmall", 14, -34, rightW - 28, "soft")
+    local card = K:Card(parent, rightX, 0, rightW, H)
+    local pad, inner = K.card.pad, card.inner.width
+    local title = K:Text(card, "", "heading", "accent", pad, -14, inner, "wrap", 2)
+    local sub = K:Text(card, "", "small", "soft", pad, 0, inner, "wrap", 2)
     local rows = {}
     for i = 1, 6 do
-        local a = Text(card, "GTFont_GameFontHighlightSmall", 14, -56 - (i - 1) * 17, rightW - 100, "text")
-        local b = Text(card, "GTFont_GameFontHighlightSmall", rightW - 90, -56 - (i - 1) * 17, 76, "text")
+        local a = K:Text(card, "", "small", "text", pad, 0, inner - 86, "line")
+        local b = K:Text(card, "", "small", "text", 0, 0, 80, "line")
         b:SetJustifyH("RIGHT")
         rows[i] = {a, b}
     end
-    local verdict = Text(card, "GTFont_GameFontHighlight", 14, -164, rightW - 28, "text")
-    if verdict.SetWordWrap then verdict:SetWordWrap(true) end
-    local valueHead = Text(card, "GTFont_GameFontNormal", 14, -214, rightW - 28, "accent", "Belohnung")
-    local valueText = Text(card, "GTFont_GameFontHighlightSmall", 14, -232, rightW - 28, "text")
-    if valueText.SetWordWrap then valueText:SetWordWrap(true) end
-    local go = ONE.Widgets:NaviArrow(card, 22, "BOTTOMLEFT", 16, 16, function()
+    local verdict = K:Text(card, "", "body", "text", pad, 0, inner, "wrap", 5)
+    local valueHead = K:Text(card, "BELOHNUNG", "label", "accent", pad, 0, inner, "line")
+    local valueText = K:Text(card, "", "small", "text", pad, 0, inner, "wrap", 6)
+    -- untereinander stapeln; leere Zeilen fallen weg
+    local function Restack()
+        local prev = nil
+        local function Put(fs, dy)
+            fs:ClearAllPoints()
+            if prev then fs:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -dy)
+            else fs:SetPoint("TOPLEFT", card, "TOPLEFT", pad, -14) end
+            prev = fs
+        end
+        Put(title, 0)
+        if (sub:GetText() or "") ~= "" then sub:Show() Put(sub, 4) else sub:Hide() end
+        local first = true
+        for _, r in ipairs(rows) do
+            local on = (r[1]:GetText() or "") ~= ""
+            r[1]:SetShown(on) r[2]:SetShown(on)
+            if on then
+                Put(r[1], first and 12 or 3)
+                first = false
+                r[2]:ClearAllPoints()
+                r[2]:SetPoint("TOP", r[1], "TOP", 0, 0)
+                r[2]:SetPoint("RIGHT", card, "RIGHT", -pad, 0)
+            end
+        end
+        if (verdict:GetText() or "") ~= "" then verdict:Show() Put(verdict, 12) else verdict:Hide() end
+        Put(valueHead, 14)
+        Put(valueText, 4)
+    end
+    -- Knoepfe unten: Navi-Pfeil, dann zwei gleich breite Knoepfe
+    local BH = ONE.Geometry.tokens.actionHeights.compact
+    local go = ONE.Widgets:NaviArrow(card, 22, "BOTTOMLEFT", pad, K.card.bottom + 2, function()
             if state.abandonedID then G.NaviGiver(state.abandonedID) elseif state.step then G:Navi(state.step) end
         end,
         function() return T("Navi zum Schritt"), state.step and G:StepText(state.step, true) or "" end)
-    local toggle = ONE.Widgets:Button(card, T("Nicht machen"), 120, 24, "BOTTOMLEFT", 50, 14, function()
+    local BW = math.floor((inner - 30 - gap) / 2)
+    local toggle = ONE.Widgets:Button(card, T("Nicht machen"), BW, BH, "BOTTOMLEFT", pad + 30, K.card.bottom, function()
         -- abgebrochene Quest: aus der Liste nehmen
         if state.abandonedID then G.AbandonStore()[state.abandonedID] = nil state.sel = nil ONE.UI:Refresh() return end
         if not state.qid then return end
         local o = G.plan and G.plan.info[state.qid]
         G:SetOverride(state.qid, (o and o.why) and "no" or "yes")
     end)
-    local group = ONE.Widgets:Button(card, T("Gruppe suchen"), 120, 24, "BOTTOMLEFT", 176, 14, function()
+    local group = ONE.Widgets:Button(card, T("Gruppe suchen"), BW, BH, "BOTTOMLEFT", pad + 30 + BW + gap, K.card.bottom, function()
         if state.qid then G:FindGroup(state.qid) end
     end)
 
@@ -186,7 +211,7 @@ function Page:Build(parent, W, H, getMode)
         if not plan then
             list:SetItems({})
             empty:SetText(G:Available() and T("Die Führung rechnet noch …") or T("Für die Führung fehlen die Questdaten (Guild Trip | Questdaten)."))
-            empty:Show() card:Hide() goal:SetText("") reise:Hide()
+            empty:Show() card:Hide() reise:Hide() journalHint:Hide()
             return
         end
         local n, minutes = G:ToNextLevel()
@@ -208,6 +233,7 @@ function Page:Build(parent, W, H, getMode)
         search:SetShown(searching)
         if jlist.box and jlist.box.SetShown then jlist.box:SetShown(journal) end
         reise:SetShown(journal and lev.Reise ~= nil)
+        journalHint:SetShown(journal)
         if list.headers and list.headers.text and list.headers.text.SetText then list.headers.text:SetText(T(Page.COL_TITLE[mode] or "")) end
         if slist.headers and slist.headers.text and slist.headers.text.SetText then slist.headers.text:SetText(T(Page.COL_TITLE[mode] or "")) end
         if journal then
@@ -236,14 +262,15 @@ function Page:Build(parent, W, H, getMode)
             title:SetText(a.title)
             sub:SetText((a.level and T("Stufe %d", a.level) or "") .. (g and g.zone and ("  ·  " .. g.zone) or ""))
             for _, r in ipairs(rows) do r[1]:SetText("") r[2]:SetText("") end
-            local when = (type(date) == "function" and a.t and a.t > 0) and date("%d.%m. %H:%M", a.t) or "?"
-            verdict:SetText(T("Abgebrochen am %s.", when) .. "\n" .. (g and (g.item
+            local when = (type(date) == "function" and a.t and a.t > 0) and date("%d.%m. %H:%M", a.t) or nil
+            verdict:SetText((when and T("Abgebrochen am %s.", when) or T("Abgebrochen.")) .. "\n" .. (g and (g.item
                 and T("Neu starten mit: %s", g.name) or T("Wieder annehmen bei: %s", g.name)) or T("Wo man sie wieder bekommt, ist unbekannt.")))
             valueText:SetText(T("Pfeil: Navi dorthin. Hast du sie wieder angenommen, verschwindet sie aus der Liste."))
             go:Enable()
             state.abandonedID = a.id
             toggle:SetText(T("Entfernen"))
             group:Hide()
+            Restack()
             return
         end
         state.abandonedID = nil
@@ -261,6 +288,7 @@ function Page:Build(parent, W, H, getMode)
         if state.step then go:Enable() else go:Disable() end
         toggle:SetText(o and o.why and T("Nicht machen") or T("Doch machen"))
         if o and o.group then group:Show() else group:Hide() end
+        Restack()
     end
 end
 
@@ -277,7 +305,49 @@ Page.SUBTITLE = {
 }
 
 -- ===== Ausrüstung auf deinem Weg (Way.lua) =====
+-- Neu 06.12.2026 (Spielbild Schurke 15, Nutzer: „lass dir was nettes einfallen“): statt einer engen Tabelle mit
+-- abgeschnittenen Texten und „#12345“ ein Charakterbild – je Platz eine Karte (Symbol mit Qualitaetsrahmen, Name,
+-- Herkunft, Schild „+27 %“ / „neu“ / „bald ab 20“) in zwei Spalten wie das WoW-Charakterfenster, rechts „Wohin lohnt
+-- es sich?“ (Verbesserungen nach Ziel gebuendelt, Klick = Navi). Passt ohne Scrollen auf die Seite.
 local QUALITY = {[0] = "9d9d9d", [1] = "ffffff", [2] = "1eff00", [3] = "0070dd", [4] = "a335ee", [5] = "ff8000"}
+local QUALITY_RGB = {[0] = {.62, .62, .62}, [1] = {1, 1, 1}, [2] = {.12, 1, 0}, [3] = {0, .44, .87}, [4] = {.64, .21, .93}, [5] = {1, .5, 0}}
+-- leere Plaetze: die bekannten Platz-Symbole aus dem Charakterfenster
+Page.SLOT_ICON = {head = "Head", neck = "Neck", shoulder = "Shoulder", back = "Chest", chest = "Chest", wrist = "Wrists",
+    hands = "Hands", waist = "Waist", legs = "Legs", feet = "Feet", finger = "Finger", trinket = "Trinket",
+    weapon = "MainHand", offhand = "SecondaryHand", ranged = "Ranged"}
+-- Anordnung wie im Charakterfenster: links Kopf … Handgelenke, rechts Haende … Schmuck, unten die Waffen
+Page.GEAR_GRID = {{"head", "hands"}, {"neck", "waist"}, {"shoulder", "legs"}, {"back", "feet"}, {"chest", "finger"},
+    {"wrist", "trinket"}, {"weapon", "offhand"}, {"ranged", "summary"}}
+Page.GEAR_SIDE_W = 206 -- rechte Spalte „Wohin lohnt es sich?“
+local function Edges(frame, layer)
+    local e = {}
+    for i, p in ipairs({{"TOPLEFT", "TOPRIGHT"}, {"BOTTOMLEFT", "BOTTOMRIGHT"}, {"TOPLEFT", "BOTTOMLEFT"}, {"TOPRIGHT", "BOTTOMRIGHT"}}) do
+        local t = frame:CreateTexture(nil, layer or "OVERLAY", nil, 1)
+        t:SetPoint(p[1], frame, p[1], 0, 0)
+        t:SetPoint(p[2], frame, p[2], 0, 0)
+        if i <= 2 then t:SetHeight(1) else t:SetWidth(1) end
+        e[i] = t
+    end
+    function e.Color(r, g, b, a) for i = 1, 4 do e[i]:SetColorTexture(r, g, b, a) end end
+    function e.Shown(on) for i = 1, 4 do e[i]:SetShown(on) end end
+    return e
+end
+-- Flaeche einer Karte: Glas-Karte, sonst dunkles Feld
+local function CardBack(f)
+    if ONE.Glass and ONE.Glass.Active and ONE.Glass:Active() and ONE.Glass.Surface and ONE.Glass:Surface(f, "card") then return end
+    local bg = f:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints(f)
+    bg:SetColorTexture(0, 0, 0, .32)
+end
+local function Line(parent, font, width, justify)
+    local fs = parent:CreateFontString(nil, "OVERLAY", font)
+    fs:SetWidth(width)
+    fs:SetJustifyH(justify or "LEFT")
+    -- einzeilig ueber Fit (etwas enger statt abgeschnitten); den vollen Text zeigt der Karten-Tooltip
+    if ONE.Fit and ONE.Fit.Line then ONE.Fit:Line(fs, false) end
+    return fs
+end
+
 function Page:BuildGear(parent, W, H)
     local Way = lev.Way
     local head = Text(parent, "GTFont_GameFontHighlightSmall", 4, 0, W - 8, "soft")
@@ -285,176 +355,324 @@ function Page:BuildGear(parent, W, H)
     local function Name(id)
         local name = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (GetItemInfo and GetItemInfo(id))
         if not name and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
-        return name or ("#" .. id)
+        return name or T("wird geladen …")
+    end
+    local function Icon(id)
+        local ok, tex = false, nil
+        if C_Item and type(C_Item.GetItemIconByID) == "function" then ok, tex = pcall(C_Item.GetItemIconByID, id) end
+        return ok and tex or nil
     end
     local function Color(it, text) return "|cff" .. (QUALITY[it.quality] or "ffffff") .. text .. "|r" end
-    local list = ONE.Kit:List(parent, {x = 0, y = -22, width = W, height = H - 46, rowHeight = 24,
-        columns = {
-            {key = "slot", title = "PLATZ", width = 74, indent = 4},
-            {key = "item", title = "BESTES FÜR DICH", width = 198, indent = 22},
-            {key = "plus", title = "BESSER", width = 50, align = "RIGHT"},
-            {key = "src", title = "WOHER", width = 262}, -- Breite auch unten bei SRCW
-            {key = "holds", title = "HÄLT BIS", width = 64, align = "RIGHT"},
-        },
-        render = function(frame, row, cells)
-            -- Symbol des Gegenstands vor dem Namen (Glas: rund mit Ring) – 19.11.2026
-            if not frame.icon then
-                frame.icon = frame:CreateTexture(nil, "ARTWORK")
-                frame.icon:SetSize(18, 18)
-                frame.icon:SetPoint("LEFT", frame, "LEFT", 88, 0)
-                if ONE.Glass and ONE.Glass.RoundIcon then ONE.Glass:RoundIcon(frame, frame.icon) end
-            end
-            -- leerer Platz: das, was als Naechstes kommt (Nutzer 22.11.2026), grau
-            local show = row.now or row.next
-            local tex = show and C_Item and type(C_Item.GetItemIconByID) == "function" and select(2, pcall(C_Item.GetItemIconByID, show.item.id))
-            if tex then frame.icon:SetTexture(tex) frame.icon:Show() else frame.icon:Hide() end
-            if frame.icon.SetDesaturated then frame.icon:SetDesaturated(not row.now and tex and true or false) end
-            if frame.icon.__oneRing then frame.icon.__oneRing:SetShown(tex and true or false) end
-            cells.slot:SetText(T(row.slot.name))
-            cells.slot:SetTextColor(.8, .8, .8)
-            -- Knopf "Anfragen": nur wenn ein Hersteller aus der Gilde gerade online ist (22.11.2026)
-            local SRCW = 262
-            if not frame.ask then
-                frame.ask = ONE.Widgets:Button(frame, T("Anfragen"), 70, 18, "RIGHT", -74, 0, function(b)
-                    local r = frame.askRow
-                    if r and r.now then Way:Ask(r.now.sources[1], r.now.item.id) end
-                end)
-                frame.ask:HookScript("OnEnter", function(b)
-                    local r, g = frame.askRow, frame.askWho
-                    if not (GameTooltip and r and g) then return end
-                    GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
-                    GameTooltip:AddLine(T("Anfrage an %s", g.name:match("^[^%-]+") or g.name), 1, .82, 0)
-                    GameTooltip:AddLine(T("Öffnet ein Flüsterfenster mit fertigem Text – du drückst nur noch Enter."), 1, 1, 1, true)
-                    GameTooltip:Show()
-                end)
-                frame.ask:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-            end
-            local who = row.now and Way.AskTarget(row.now.sources[1])
-            frame.askRow, frame.askWho = row, who
-            if who then frame.ask:Show() cells.src:SetWidth(SRCW - 78) else frame.ask:Hide() cells.src:SetWidth(SRCW) end
-            if row.coveredBy2H then
-                cells.item:SetText("|cff808080" .. T("belegt durch deinen Zweihänder") .. "|r")
-                cells.plus:SetText("") cells.src:SetText("") cells.holds:SetText("")
-                return
-            end
-            if not row.now and row.next then
-                local n = row.next
-                cells.item:SetText("|cff9d9d9d" .. Name(n.item.id) .. "|r")
-                cells.plus:SetText("|cff9d9d9d" .. T("bald") .. "|r")
-                cells.src:SetText("|cff9d9d9d" .. Way.SourceText(n.sources[1], true) .. "|r")
-                cells.src:SetTextColor(1, 1, 1)
-                cells.holds:SetText("|cff9d9d9d" .. T("ab %d", n.at or Way.ReqLevel(n.item)) .. "|r")
-                return
-            end
-            if not row.now then
-                cells.item:SetText("|cff808080" .. T("nichts Passendes gefunden") .. "|r")
-                cells.plus:SetText("") cells.src:SetText("") cells.holds:SetText("")
-                return
-            end
-            local it = row.now.item
-            cells.item:SetText(Color(it, Name(it.id)))
-            if row.upgrade then
-                cells.plus:SetText(row.plus and row.plus >= 100 and "|cff40ff40" .. T("neu") .. "|r" or ("|cff40ff40+" .. (row.plus or 0) .. " %|r"))
-            else
-                cells.plus:SetText("|cff9d9d9d" .. T("hast du") .. "|r")
-            end
-            cells.src:SetText(Way.SourceText(row.now.sources[1], true))
-            cells.src:SetTextColor(row.upgrade and 1 or .6, row.upgrade and 1 or .6, row.upgrade and 1 or .6)
-            cells.holds:SetText(row.holdsTo and T("Stufe %d", row.holdsTo) or "|cff9d9d9d–|r")
-        end,
-        onClick = function(_, row)
-            local show = row.now or row.next
-            if show then Way:Get(show.sources[1], show.item.id) end
-        end,
-        onEnter = function(self, row)
-            if not GameTooltip then return end
-            if not row.now and row.next then
-                -- leerer Platz: kommt bald
-                local n = row.next
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                if GameTooltip.SetHyperlink then pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. n.item.id) end
-                GameTooltip:AddLine(" ")
-                GameTooltip:AddLine(T("Für diesen Platz gibt es auf deiner Stufe noch nichts – das hier kommt ab Stufe %d.", n.at or Way.ReqLevel(n.item)), .7, .9, 1, true)
-                for _, src in ipairs(n.all or n.sources) do
-                    GameTooltip:AddLine("• " .. Way.SourceText(src), src.sure and 1 or .6, src.sure and 1 or .6, src.sure and 1 or .6, true)
-                end
-                GameTooltip:AddLine(T("Klick: Navi zur Quelle mit Anleitung"), .3, 1, .3, true)
-                GameTooltip:Show()
-                return
-            end
-            if not row.now then return end
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            local it = row.now.item
-            if GameTooltip.SetHyperlink then pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. it.id) end
-            GameTooltip:AddLine(" ")
-            GameTooltip:AddLine(T("Guild Trip – so bekommst du es:"), 1, .82, 0)
-            for _, src in ipairs(row.now.all) do
+
+    -- Tooltip einer Karte (wie bisher: Gegenstand, alle Quellen, haelt bis, bald)
+    local function Tip(self, row)
+        if not (GameTooltip and row) then return end
+        local show = row.now or row.next
+        if not show then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if GameTooltip.SetHyperlink then pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. show.item.id) end
+        GameTooltip:AddLine(" ")
+        if not row.now then
+            local n = row.next
+            GameTooltip:AddLine(T("Für diesen Platz gibt es auf deiner Stufe noch nichts – das hier kommt ab Stufe %d.", n.at or Way.ReqLevel(n.item)), .7, .9, 1, true)
+            for _, src in ipairs(n.all or n.sources) do
                 GameTooltip:AddLine("• " .. Way.SourceText(src), src.sure and 1 or .6, src.sure and 1 or .6, src.sure and 1 or .6, true)
-                if src.kind == "c" and (src.status == "learn" or src.status == "soon") then
-                    for i, l in ipairs(src.learn) do
-                        if i > 3 then break end
-                        GameTooltip:AddLine("    " .. Way.LearnText(l), .75, .75, .75, true)
-                    end
-                elseif src.kind == "c" and src.status == "guild" then
-                    for i, g in ipairs(src.guild) do
-                        if i > 4 then break end
-                        GameTooltip:AddLine("    " .. (g.name:match("^[^%-]+") or g.name) .. (g.online and (" |cff40ff40" .. T("(online)") .. "|r") or ""), .8, .8, .8)
-                    end
+            end
+            GameTooltip:AddLine(T("Klick: Navi zur Quelle mit Anleitung"), .3, 1, .3, true)
+            GameTooltip:Show()
+            return
+        end
+        GameTooltip:AddLine(T("Guild Trip – so bekommst du es:"), 1, .82, 0)
+        for _, src in ipairs(row.now.all) do
+            GameTooltip:AddLine("• " .. Way.SourceText(src), src.sure and 1 or .6, src.sure and 1 or .6, src.sure and 1 or .6, true)
+            if src.kind == "c" and (src.status == "learn" or src.status == "soon") then
+                for i, l in ipairs(src.learn) do
+                    if i > 3 then break end
+                    GameTooltip:AddLine("    " .. Way.LearnText(l), .75, .75, .75, true)
+                end
+            elseif src.kind == "c" and src.status == "guild" then
+                for i, g in ipairs(src.guild) do
+                    if i > 4 then break end
+                    GameTooltip:AddLine("    " .. (g.name:match("^[^%-]+") or g.name) .. (g.online and (" |cff40ff40" .. T("(online)") .. "|r") or ""), .8, .8, .8)
                 end
             end
-            if row.holdsTo then GameTooltip:AddLine(T("Hält, bis ab Stufe %d etwas deutlich Besseres kommt.", row.holdsTo), .7, .9, 1, true)
-            else GameTooltip:AddLine(T("Hält lange – nichts deutlich Besseres in Sicht."), .7, .9, 1, true) end
-            if row.next then
-                local n = row.next
-                GameTooltip:AddLine(T("Bald: %s ab Stufe %d – %s", Color(n.item, Name(n.item.id)), n.at or Way.ReqLevel(n.item), Way.SourceText(n.sources[1], true)), .9, .9, .9, true)
+        end
+        if row.holdsTo then GameTooltip:AddLine(T("Hält, bis ab Stufe %d etwas deutlich Besseres kommt.", row.holdsTo), .7, .9, 1, true)
+        else GameTooltip:AddLine(T("Hält lange – nichts deutlich Besseres in Sicht."), .7, .9, 1, true) end
+        if row.next then
+            local n = row.next
+            GameTooltip:AddLine(T("Bald: %s ab Stufe %d – %s", Color(n.item, Name(n.item.id)), n.at or Way.ReqLevel(n.item), Way.SourceText(n.sources[1], true)), .9, .9, .9, true)
+        end
+        GameTooltip:AddLine(T("Klick: Navi zur Quelle mit Anleitung – bei Questreihen zum ersten offenen Teil (Herstellung durch die Gilde: Anfrage im Flüsterchat)"), .3, 1, .3, true)
+        GameTooltip:Show()
+    end
+
+    -- ===== Karten =====
+    local grid = CreateFrame("Frame", nil, parent)
+    grid:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -22)
+    local cards = {}
+    local function Card(key)
+        local c = CreateFrame("Button", nil, grid)
+        CardBack(c)
+        c.edges = Edges(c)
+        c.edges.Color(1, .82, 0, .9)
+        c.edges.Shown(false)
+        -- Streifen links: gruen = jetzt besser
+        c.accent = c:CreateTexture(nil, "ARTWORK")
+        c.accent:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -3)
+        c.accent:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", 0, 3)
+        c.accent:SetWidth(3)
+        c.accent:SetColorTexture(.25, 1, .25, .85)
+        c.icon = c:CreateTexture(nil, "ARTWORK")
+        c.iconEdges = Edges(c)
+        c.slot = Line(c, "GTFont_GameFontDisableSmall", 100)
+        c.badge = Line(c, "GTFont_GameFontHighlightSmall", 90, "RIGHT")
+        c.name = Line(c, "GTFont_GameFontHighlightSmall", 100)
+        c.src = Line(c, "GTFont_GameFontDisableSmall", 100)
+        c.key = key
+        c:SetScript("OnEnter", function(self)
+            self.edges.Shown(true)
+            if self.row then Tip(self, self.row) end
+        end)
+        c:SetScript("OnLeave", function(self)
+            self.edges.Shown(false)
+            if GameTooltip then GameTooltip:Hide() end
+        end)
+        c:SetScript("OnClick", function(self)
+            local row = self.row
+            local show = row and (row.now or row.next)
+            if show and Way then Way:Get(show.sources[1], show.item.id) end
+        end)
+        cards[key] = c
+        return c
+    end
+    for _, pair in ipairs(Page.GEAR_GRID) do for _, key in ipairs(pair) do Card(key) end end
+    local sum = cards.summary
+    sum:SetScript("OnClick", nil)
+    sum.icon:SetTexture("Interface\\PaperDoll\\UI-Backpack-EmptySlot")
+
+    -- Karte fuellen
+    local function Fill(c, row)
+        c.row = row
+        local slotName = T(row.slot.name)
+        c.slot:SetText(slotName)
+        c.accent:SetShown(row.now and row.upgrade and true or false)
+        if c.icon.SetDesaturated then c.icon:SetDesaturated(false) end
+        c.icon:SetAlpha(1)
+        c:SetAlpha(1)
+        local q
+        if row.coveredBy2H then
+            c.icon:SetTexture("Interface\\PaperDoll\\UI-PaperDoll-Slot-SecondaryHand")
+            c.icon:SetAlpha(.6)
+            c.name:SetText("|cff808080" .. T("belegt durch deinen Zweihänder") .. "|r")
+            c.src:SetText("")
+            c.badge:SetText("")
+        elseif row.now then
+            local it = row.now.item
+            q = QUALITY_RGB[it.quality]
+            c.icon:SetTexture(Icon(it.id) or ("Interface\\PaperDoll\\UI-PaperDoll-Slot-" .. (Page.SLOT_ICON[row.slot.key] or "Chest")))
+            c.name:SetText(Color(it, Name(it.id)))
+            local src = Way.SourceText(row.now.sources[1], true)
+            c.src:SetText(src .. (row.holdsTo and ("  ·  " .. T("bis %d", row.holdsTo)) or ""))
+            if row.upgrade then
+                c.badge:SetText(row.plus and row.plus >= 100 and "|cff40ff40" .. T("neu") .. "|r" or ("|cff40ff40+" .. (row.plus or 0) .. " %|r"))
+            else
+                c.badge:SetText("|cff9d9d9d" .. T("hast du") .. "|r")
+                c:SetAlpha(.8)
             end
-            GameTooltip:AddLine(T("Klick: Navi zur Quelle mit Anleitung – bei Questreihen zum ersten offenen Teil (Herstellung durch die Gilde: Anfrage im Flüsterchat)"), .3, 1, .3, true)
+        elseif row.next then
+            local n = row.next
+            c.icon:SetTexture(Icon(n.item.id) or ("Interface\\PaperDoll\\UI-PaperDoll-Slot-" .. (Page.SLOT_ICON[row.slot.key] or "Chest")))
+            if c.icon.SetDesaturated then c.icon:SetDesaturated(true) end
+            c.name:SetText("|cff9d9d9d" .. Name(n.item.id) .. "|r")
+            c.src:SetText(Way.SourceText(n.sources[1], true))
+            c.badge:SetText("|cff8fb8e0" .. T("bald ab %d", n.at or Way.ReqLevel(n.item)) .. "|r")
+        else
+            c.icon:SetTexture("Interface\\PaperDoll\\UI-PaperDoll-Slot-" .. (Page.SLOT_ICON[row.slot.key] or "Chest"))
+            c.name:SetText("|cff808080" .. T("nichts Passendes gefunden") .. "|r")
+            c.src:SetText("")
+            c.badge:SetText("")
+        end
+        if q then c.iconEdges.Color(q[1], q[2], q[3], .9) else c.iconEdges.Color(.35, .35, .35, .8) end
+    end
+
+    -- ===== rechte Spalte: Wohin lohnt es sich? =====
+    local side = CreateFrame("Frame", nil, parent)
+    side:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, -22)
+    side:SetWidth(Page.GEAR_SIDE_W)
+    CardBack(side)
+    local sideTitle = Line(side, "GTFont_GameFontNormal", Page.GEAR_SIDE_W - 20)
+    sideTitle:SetPoint("TOPLEFT", side, "TOPLEFT", 10, -9)
+    sideTitle:SetText(T("Wohin lohnt es sich?"))
+    local sideHint = side:CreateFontString(nil, "OVERLAY", "GTFont_GameFontDisableSmall")
+    sideHint:SetPoint("TOPLEFT", side, "TOPLEFT", 10, -28)
+    sideHint:SetWidth(Page.GEAR_SIDE_W - 20)
+    sideHint:SetJustifyH("LEFT")
+    local targets = {}
+    local function Target(i)
+        local t = targets[i]
+        if t then return t end
+        t = CreateFrame("Button", nil, side)
+        t:SetSize(Page.GEAR_SIDE_W - 12, 40)
+        t.hl = t:CreateTexture(nil, "BACKGROUND")
+        t.hl:SetAllPoints(t)
+        t.hl:SetColorTexture(1, .82, 0, .08)
+        t.hl:Hide()
+        t.title = Line(t, "GTFont_GameFontHighlightSmall", Page.GEAR_SIDE_W - 60)
+        t.title:SetPoint("TOPLEFT", t, "TOPLEFT", 6, -4)
+        t.count = Line(t, "GTFont_GameFontNormalSmall", 50, "RIGHT")
+        t.count:SetPoint("TOPRIGHT", t, "TOPRIGHT", -6, -4)
+        t.detail = t:CreateFontString(nil, "OVERLAY", "GTFont_GameFontDisableSmall")
+        t.detail:SetPoint("TOPLEFT", t, "TOPLEFT", 6, -18)
+        t.detail:SetWidth(Page.GEAR_SIDE_W - 24)
+        t.detail:SetJustifyH("LEFT")
+        if t.detail.SetMaxLines then t.detail:SetMaxLines(2) end
+        t:SetScript("OnEnter", function(self)
+            self.hl:Show()
+            if not (GameTooltip and self.target) then return end
+            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+            GameTooltip:AddLine(self.target.label, 1, .82, 0, true)
+            for _, row in ipairs(self.target.rows) do
+                local it = row.now.item
+                GameTooltip:AddLine(T(row.slot.name) .. ": " .. Color(it, Name(it.id)), 1, 1, 1, true)
+            end
+            GameTooltip:AddLine(Way.SourceText(self.target.src), .8, .8, .8, true)
+            GameTooltip:AddLine(T("Klick: Navi und Anleitung"), .3, 1, .3, true)
             GameTooltip:Show()
-        end,
-    })
-    -- Gegenstandsnamen kommen vom Server nach: dann die Liste neu zeichnen (gebremst)
+        end)
+        t:SetScript("OnLeave", function(self) self.hl:Hide() if GameTooltip then GameTooltip:Hide() end end)
+        t:SetScript("OnClick", function(self) if self.target and Way then Way:Get(self.target.src, self.target.item) end end)
+        targets[i] = t
+        return t
+    end
+
+    -- ===== Masse: Karten fuellen die Hoehe, die die Seite gerade hat =====
+    local foot = Text(parent, "GTFont_GameFontDisableSmall", 4, 0, W - 8, "soft",
+        "Klick auf eine Karte: Navi und Anleitung. Bewertet wie im Tooltip „besser für dich“.")
+    local function Layout()
+        local h = (parent.GetHeight and parent:GetHeight()) or H
+        if not h or h < 200 then h = H end
+        local gridH = h - 22 - 20
+        local gap = 5
+        local rows = #Page.GEAR_GRID
+        local ch = math.floor((gridH - (rows - 1) * gap) / rows)
+        ch = math.max(38, math.min(ch, 54))
+        local gw = W - Page.GEAR_SIDE_W - 10
+        local cw = math.floor((gw - 6) / 2)
+        grid:SetSize(gw, rows * ch + (rows - 1) * gap)
+        side:SetHeight(rows * ch + (rows - 1) * gap)
+        local isz = ch - 10
+        for r, pair in ipairs(Page.GEAR_GRID) do
+            for col, key in ipairs(pair) do
+                local c = cards[key]
+                c:ClearAllPoints()
+                c:SetPoint("TOPLEFT", grid, "TOPLEFT", (col - 1) * (cw + 6), -(r - 1) * (ch + gap))
+                c:SetSize(cw, ch)
+                c.icon:ClearAllPoints()
+                c.icon:SetPoint("LEFT", c, "LEFT", 8, 0)
+                c.icon:SetSize(isz, isz)
+                for i = 1, 4 do c.iconEdges[i]:ClearAllPoints() end
+                c.iconEdges[1]:SetPoint("BOTTOMLEFT", c.icon, "TOPLEFT", -1, 0) c.iconEdges[1]:SetPoint("BOTTOMRIGHT", c.icon, "TOPRIGHT", 1, 0)
+                c.iconEdges[2]:SetPoint("TOPLEFT", c.icon, "BOTTOMLEFT", -1, 0) c.iconEdges[2]:SetPoint("TOPRIGHT", c.icon, "BOTTOMRIGHT", 1, 0)
+                c.iconEdges[3]:SetPoint("TOPRIGHT", c.icon, "TOPLEFT", 0, 1) c.iconEdges[3]:SetPoint("BOTTOMRIGHT", c.icon, "BOTTOMLEFT", 0, -1)
+                c.iconEdges[4]:SetPoint("TOPLEFT", c.icon, "TOPRIGHT", 0, 1) c.iconEdges[4]:SetPoint("BOTTOMLEFT", c.icon, "BOTTOMRIGHT", 0, -1)
+                local tx = 8 + isz + 8
+                local tw = cw - tx - 6
+                local three = ch >= 46
+                c.slot:ClearAllPoints() c.badge:ClearAllPoints() c.name:ClearAllPoints() c.src:ClearAllPoints()
+                c.badge:SetPoint("TOPRIGHT", c, "TOPRIGHT", -6, three and -5 or -4)
+                if three then
+                    c.slot:SetPoint("TOPLEFT", c, "TOPLEFT", tx, -5) c.slot:SetWidth(tw - 90) c.slot:Show()
+                    c.name:SetPoint("TOPLEFT", c, "TOPLEFT", tx, -18) c.name:SetWidth(tw)
+                    c.src:SetPoint("TOPLEFT", c, "TOPLEFT", tx, -31) c.src:SetWidth(tw)
+                else
+                    -- wenig Hoehe: Name oben (Platz steht im Tooltip und am Symbol), Herkunft darunter
+                    c.slot:Hide()
+                    c.name:SetPoint("TOPLEFT", c, "TOPLEFT", tx, -5) c.name:SetWidth(tw - 70)
+                    c.src:SetPoint("TOPLEFT", c, "TOPLEFT", tx, -20) c.src:SetWidth(tw)
+                end
+            end
+        end
+        foot:ClearAllPoints()
+        foot:SetPoint("TOPLEFT", parent, "TOPLEFT", 4, -(22 + rows * ch + (rows - 1) * gap + 6))
+        return rows * ch + (rows - 1) * gap
+    end
+
+    -- Gegenstandsnamen kommen vom Server nach: dann neu zeichnen (gebremst; beide Ereignisse, je nach Spielversion)
+    local refresh
     local ev = CreateFrame("Frame", nil, parent)
     local pendingAt
-    if ev.RegisterEvent then pcall(ev.RegisterEvent, ev, "GET_ITEM_INFO_RECEIVED") end
+    for _, e in ipairs({"GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT"}) do
+        if ev.RegisterEvent then pcall(ev.RegisterEvent, ev, e) end
+    end
     ev:SetScript("OnEvent", function()
         if not (parent.IsVisible and parent:IsVisible()) or pendingAt then return end
         pendingAt = true
         if C_Timer and C_Timer.After then
-            C_Timer.After(.3, function() pendingAt = nil if parent:IsVisible() then list:Update() end end)
-        else pendingAt = nil list:Update() end
+            C_Timer.After(.3, function() pendingAt = nil if parent:IsVisible() and refresh then refresh(true) end end)
+        else pendingAt = nil if refresh then refresh(true) end end
     end)
-    local foot = Text(parent, "GTFont_GameFontDisableSmall", 4, -(H - 18), W - 8, "soft",
-        "Klick auf eine Zeile: Navi und Anleitung, wie du es bekommst. Bewertet wie im Tooltip „besser für dich“.")
-    return function()
+
+    refresh = function(namesOnly)
         local L = (UnitLevel and UnitLevel("player")) or 1
         local now = (GetTime and GetTime()) or 0
         Way = Way or lev.Way
         if not (Way and Way.Data()) then
             head:SetText(T("Ausrüstungsdaten fehlen – ONE_Leveling vollständig installieren."))
-            list:SetItems({})
+            grid:Hide() side:Hide() foot:Hide()
             return
         end
-        if not plan or level ~= L or now - stamp > 10 then
+        grid:Show() side:Show() foot:Show()
+        local gridH = Layout()
+        if not namesOnly and (not plan or level ~= L or now - stamp > 10) then
             local ctx = Way:Context()
             plan, stamp, level = Way:Plan(ctx), now, L
             local ranks = ctx.ranks and #ctx.ranks > 0 and table.concat(ctx.ranks, " › ") or nil
             local text = T("Stufe %d", L) .. (ctx.spec ~= "" and (" · " .. T(ctx.spec)) or "")
                 .. (ranks and (" · " .. T("wichtig: %s", ranks)) or "")
-            -- ab 60: Raid-Vorbereitung (Nutzer 19.11.2026) – wie viele Plaetze lassen sich noch verbessern?
+            -- ab 60: Raid-Vorbereitung (Nutzer 19.11.2026)
             if L >= 60 then
-                local up, all = 0, 0
-                for _, row in ipairs(plan or {}) do
-                    all = all + 1
-                    if row.upgrade then up = up + 1 end
-                end
-                text = T("Raid-Vorbereitung: das Beste vor dem ersten Raid – %d von %d Plätzen kannst du noch verbessern", up, all)
-                    .. (ctx.spec ~= "" and (" · " .. T(ctx.spec)) or "")
+                text = T("Raid-Vorbereitung: das Beste vor dem ersten Raid") .. (ctx.spec ~= "" and (" · " .. T(ctx.spec)) or "")
             end
             head:SetText(text)
         end
-        list:SetItems(plan or {})
-        if foot then foot:Show() end
+        -- Karten
+        local up, soon, have = 0, 0, 0
+        for _, row in ipairs(plan or {}) do
+            local c = cards[row.slot.key]
+            if c then Fill(c, row) end
+            if row.now and row.upgrade then up = up + 1 elseif row.next then soon = soon + 1 elseif row.now then have = have + 1 end
+        end
+        -- Zusammenfassung (letzte Karte)
+        sum.row = nil
+        sum.accent:Hide()
+        sum.iconEdges.Color(.35, .35, .35, .8)
+        sum.slot:SetText(T("Überblick"))
+        sum.badge:SetText("")
+        sum.name:SetText(up > 0 and ("|cff40ff40" .. T("%d Plätze jetzt verbessern", up) .. "|r") or T("Alles auf dem besten Stand"))
+        sum.src:SetText(T("%d bald · %d passen schon", soon, have))
+        -- Ziele
+        local list = Way.Targets(plan)
+        sideHint:SetText(#list > 0 and T("Mehrere Teile an einem Ort:") or T("Gerade gibt es nichts Besseres in deiner Reichweite – schau ab und zu wieder rein."))
+        -- Liste beginnt unter dem Hinweis, auch wenn er umbricht (Spielbild 06.12.: Zeile lag darueber)
+        local hintH = (sideHint.GetStringHeight and sideHint:GetStringHeight()) or 12
+        if type(hintH) ~= "number" or hintH < 10 then hintH = 12 end
+        local top = 28 + math.ceil(hintH) + 6
+        local room = math.max(1, math.floor((gridH - top) / 44))
+        for i, t in ipairs(targets) do t:Hide() t.target = nil end
+        for i = 1, math.min(#list, room) do
+            local tgt = list[i]
+            local b = Target(i)
+            b.target = tgt
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", side, "TOPLEFT", 6, -top - (i - 1) * 44)
+            b.title:SetText(tgt.label)
+            b.count:SetText(#tgt.rows > 1 and T("%d Teile", #tgt.rows) or T("1 Teil"))
+            b.detail:SetText(Way.TargetDetail(tgt))
+            b:Show()
+        end
     end
+    return function() refresh(false) end
 end
 
 function Page:BuildTab(panel)
@@ -494,11 +712,18 @@ function Page:BuildTab(panel)
         box:SetSize(W, H + top)
         return box
     end
-    local guideBox = Box(-36)
-    local guide = self:Build(guideBox, W, H - 36, function() local m = Mode() return (m == "skipped" or m == "zones" or m == "journal" or m == "abandoned") and m or "guide" end)
+    -- einheitlicher Seitenanfang (06.12.2026): Inhalt beginnt auf Hoehe der ersten Ansicht in Spalte 2
+    -- (angehobene Seite: y = -Anhebung), reicht bis unten. Die Ausruestung behaelt ihre abgenommene Lage.
+    local lift = tonumber(rawget(panel, "__oneLifted")) or 0
+    local top = -lift
+    local guideBox = Box(top)
+    guideBox:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, 0)
+    local guide = self:Build(guideBox, W, H + lift + top, function() local m = Mode() return (m == "skipped" or m == "zones" or m == "journal" or m == "abandoned") and m or "guide" end)
     local gearBox = Box(-36)
+    gearBox:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, 0)
     local gear = self:BuildGear(gearBox, W, H - 36)
-    local logBox = Box(0)
+    local logBox = Box(top)
+    logBox:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, 0)
     local nav = ONE.ns and ONE.ns.nav
     local log = nav and nav.Quests and nav.Quests:Build(logBox, true)
     return function()

@@ -157,6 +157,97 @@ function Kit:RegisterTile(id, def)
 end
 function Kit:Tiles() return self.tileOrder end
 
+-- Teil 2b: Karte mit Ueberschrift – EIN Stil fuer alle Seiten (06.12.2026).
+-- Glas: helle Karte mit Leuchtrand, sonst Blizzard-Kasten (Themes:RegisterPanel).
+-- Titel klein in Akzentfarbe oben links, feine Linie darunter, Inhalt als Stapel
+-- ab bodyY; ein kompakter Knopf sitzt unten links (Kit:CardAction).
+Kit.card = {pad = 16, titleY = -12, ruleY = -33, bodyY = -42, bottom = 12}
+function Kit:Card(parent, x, y, width, height, title)
+    local c = self.card
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    f:SetSize(width, height)
+    f.cardWidth, f.cardHeight = width, height
+    if ONE.Themes and ONE.Themes.RegisterPanel then ONE.Themes:RegisterPanel(f) end
+    local inner = width - 2 * c.pad
+    f.inner = {x = c.pad, width = inner}
+    f.bodyY = -c.pad
+    if title and title ~= "" then
+        local fs = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormalSmall")
+        fs:SetPoint("TOPLEFT", f, "TOPLEFT", c.pad, c.titleY)
+        fs:SetWidth(inner)
+        fs:SetJustifyH("LEFT")
+        if ONE.Themes and ONE.Themes.RegisterText then ONE.Themes:RegisterText(fs, "accent") end
+        self:Upgrade(fs, "label")
+        if ONE.Fit then ONE.Fit:Line(fs, f) end
+        fs:SetText(ONE.T and ONE.T(title) or title)
+        local rule = f:CreateTexture(nil, "ARTWORK")
+        rule:SetPoint("TOPLEFT", f, "TOPLEFT", c.pad, c.ruleY)
+        rule:SetSize(inner, 1)
+        if ONE.Themes and ONE.Themes.RegisterRule then ONE.Themes:RegisterRule(rule, "border") end
+        f.title, f.rule, f.bodyY = fs, rule, c.bodyY
+    end
+    f.body = self:Stack(f, c.pad, f.bodyY, inner, 4)
+    return f
+end
+-- Seitenraster (Hauptfenster, nicht angehobene Seite): Inhalt 726 x 437 ab y = 0,
+-- 12 Abstand zwischen Karten, Werkzeugzeile (Suche/Auswahl) 26 hoch oben.
+Kit.page = {width = 726, height = 437, gap = 12, toolbarH = 26}
+
+-- Text mit Schriftstufe und Farbrolle. mode: "line" = einzeilig (notfalls enger, voller Text
+-- im Tooltip, ONE.Fit:Line), "wrap" = bricht um (maxLines, 0 = beliebig), sonst wie gesetzt.
+local FONT_OF = {["title"] = "GTFont_GameFontNormalHuge", heading = "GTFont_GameFontNormalLarge",
+    body = "GTFont_GameFontHighlight", label = "GTFont_GameFontNormalSmall", small = "GTFont_GameFontHighlightSmall"}
+function Kit:Text(parent, text, level, role, x, y, width, mode, maxLines)
+    level = level or "body"
+    local fs = parent:CreateFontString(nil, "OVERLAY", FONT_OF[level] or FONT_OF.body)
+    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", x or 0, y or 0)
+    if width then fs:SetWidth(width) end
+    fs:SetJustifyH("LEFT")
+    if ONE.Themes and ONE.Themes.RegisterText then ONE.Themes:RegisterText(fs, role or "text") end
+    self:Upgrade(fs, level)
+    if mode == "line" and ONE.Fit then ONE.Fit:Line(fs)
+    elseif mode == "wrap" and ONE.Fit then ONE.Fit:Wrap(fs, maxLines) end
+    fs:SetText(ONE.T and ONE.T(text or "") or text or "")
+    return fs
+end
+
+-- Abschnitt innerhalb einer Karte/Seite: kleine Ueberschrift in Akzentfarbe + feine Linie
+-- (derselbe Stil wie der Kartentitel). Inhalt beginnt 30 unter y.
+function Kit:Section(parent, text, x, y, width)
+    local fs = self:Text(parent, text, "label", "accent", x, y, width, "line")
+    local rule = parent:CreateTexture(nil, "ARTWORK")
+    rule:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y - 21)
+    rule:SetSize(width, 1)
+    if ONE.Themes and ONE.Themes.RegisterRule then ONE.Themes:RegisterRule(rule, "border") end
+    return fs, rule
+end
+
+-- Auswahl-Markierung einer Listenzeile: im Glas der Leuchtrahmen ("select"), sonst Gold.
+-- sel:Set(on) schaltet; ersetzt die vielen (1,.82,0,.14)-Kopien.
+function Kit:Selection(row)
+    local sel = {}
+    if ONE.Glass and ONE.Glass.Active and ONE.Glass:Active() and ONE.Glass.Surface then
+        local s = ONE.Glass:Surface(row, "select")
+        function sel:Set(on) if s then s.on = on and true or false ONE.Glass:Paint(s) end end
+    else
+        local tex = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+        tex:SetAllPoints(row)
+        Paint(tex, 1, .82, 0, .14)
+        tex:Hide()
+        function sel:Set(on) if on then tex:Show() else tex:Hide() end end
+    end
+    return sel
+end
+
+-- Kompakter Knopf unten in einer Karte (gemeinsamer Aktionsvertrag, Profil "compact")
+function Kit:CardAction(card, text, onClick, variant, align)
+    local c = self.card
+    local h = ONE.Geometry.tokens.actionHeights.compact
+    local region = {x = c.pad, y = -(card.cardHeight - c.bottom - h), width = card.inner.width}
+    return ONE.Widgets:ActionButton(card, text, region, onClick, variant or "secondary", "compact", align or "left")
+end
+
 -- Teil 3: Stapel. Elemente werden untereinander angeordnet; jedes Element
 -- bekommt seinen Platz aus der Schriftstufe statt aus festen Pixelwerten.
 local Stack = {}

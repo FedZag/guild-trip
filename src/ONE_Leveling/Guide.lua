@@ -56,7 +56,14 @@ function G.Title(id)
     local title = Try(C_QuestLog and C_QuestLog.GetTitleForQuestID, id)
     if type(title) == "string" and title ~= "" then return title end
     local d = rawget(_G, "GuildTripQuestDB")
-    return d and d.titles and d.titles[id] or ("#" .. id)
+    if d and d.titles and d.titles[id] then return d.titles[id] end
+    -- kein „#12345“ fuer den Spieler (06.12.2026): Daten beim Spiel anfordern, bis dahin ein lesbarer Hinweis
+    G.titleAsked = G.titleAsked or {}
+    if id and not G.titleAsked[id] then
+        G.titleAsked[id] = true
+        Try(C_QuestLog and C_QuestLog.RequestLoadQuestByID, id)
+    end
+    return T("Quest wird geladen …")
 end
 
 -- Umschalt+Klick auf eine Quest (Planer, Kasten): Quest-Links in den Chat (Nutzer 23.11.2026)
@@ -772,8 +779,12 @@ end
 -- eingerechnet?" – die Route bleibt fest, nur ein Hinweis im Kasten). Quelle: Seite Ausruestung (Way:Plan).
 -- rows = Way:Plan(...), follow = Fahrplan der Route; Ergebnis nach Verbesserung sortiert.
 G.GEAR_MIN_PLUS = 10   -- erst ab 10 % besser (oder leerer Platz) lohnt der Umweg
-function G.GearHints(rows, follow, planned, done)
+-- Hinweis erst, wenn die (offene) Reihe fuer dich machbar ist (Spielbild 06.12.2026: mit 14 "Waltons zweitliebstes
+-- Gewehr" aus einer Stufe-18-Reihe empfohlen) – wie die Runde: hoechstens so viele Stufen ueber dir
+G.GEAR_HINT_AHEAD = 2
+function G.GearHints(rows, follow, planned, done, level, mapID)
     local out = {}
+    local Q = rawget(_G, "GuildTripQuestDB")
     follow = follow or {}
     -- vom Planer schon eingebaut (G.GearChains): kein Hinweis mehr
     planned = planned or {}
@@ -787,7 +798,25 @@ function G.GearHints(rows, follow, planned, done)
             local W = lev.Way
             local dungeon = (W and W.ChainDungeon and W.ChainDungeon(id, done)) or (P and P.IsDungeonChain and P.IsDungeonChain(id))
             if not dungeon and not (follow["accept:" .. id] or follow["obj:" .. id] or follow["turnin:" .. id]) and not planned[id] then
-                out[#out + 1] = {item = now.item, src = src, plus = plus, slot = row.slot}
+                -- wo die Reihe fuer dich beginnt (erster offener Teil) – fuer Stufe und Entfernung im Kasten
+                local start = W and W.ChainStart and W.ChainStart(id, done) or id
+                local ok = true
+                if level and Q and Q.q then
+                    for _, q in ipairs({start, id}) do
+                        local e = Q.q[q]
+                        if e and (e[1] or 0) > level + G.GEAR_HINT_AHEAD then ok = false end
+                    end
+                end
+                if ok then
+                    local h = {item = now.item, src = src, plus = plus, slot = row.slot, start = start}
+                    local e = Q and Q.q and Q.q[start]
+                    for _, nr in ipairs(e and type(e[6]) == "table" and e[6] or {}) do
+                        local m, x, y
+                        if P and P.NodePoint then m, x, y = P.NodePoint(Q, nr, mapID) end
+                        if m then h.mapID, h.x, h.y = m, x, y break end
+                    end
+                    out[#out + 1] = h
+                end
             end
         end
     end
@@ -1001,7 +1030,7 @@ function G:Replan(follow)
             ctx.route, ctx.flow, ctx.hubs = true, true, true
             ctx.tempo = P.ROUTE_TEMPO
             ctx.follow, ctx.followLoops, ctx.routeGates = hubRes.follow, hubRes.loops, hubRes.gates
-            ctx.objAhead, ctx.hubCenter = hubRes.ahead, hubRes.hubCenter
+            ctx.objAhead, ctx.hubCenter, ctx.spotAt = hubRes.ahead, hubRes.hubCenter, hubRes.spotAt
             ctx.grindMax = math.min(H.GRIND_XP, (ctx.me.xpMax or 0) * H.GRIND_SHARE)
             -- Fokus: nur dessen Quests, kein Monster hauen (zu hohe Vorquests bleiben drin, im Kasten markiert)
             if hubRes.focus then ctx.only, ctx.grindMax = hubRes.only, 0 end
@@ -1073,7 +1102,7 @@ function G:Replan(follow)
             -- Taschen (fast) voll: plan.vendorHint rechnet der Planer (Haendler am Weg zum naechsten Schritt)
             -- bessere Ausruestung aus Quests ausserhalb der Route: nur Hinweis
             G.Phase("Ausrüstung")
-            local gh = G.GearHints(self:GearRows(ctx.me.level or 1), ctx.follow, self.plan.gearIn, ctx.done)
+            local gh = G.GearHints(self:GearRows(ctx.me.level or 1), ctx.follow, self.plan.gearIn, ctx.done, ctx.me.level, ctx.me.mapID)
             if #gh > 0 then self.plan.gearHint = gh end
         end
         if self.plan then
@@ -1526,6 +1555,8 @@ end
 -- Ueberschrift eines Gebietsblocks: "WESTFALL · 12 Schritte · ~40 Min."
 function G.BlockTitle(plan, step)
     local name = G.ZoneName(step.mapID):upper()
+    -- Gebiet (noch) ohne Namen vom Spiel: keine leere Kopfzeile
+    if name == "" then name = T("UNTERWEGS") end
     local b = plan.blocks and step.block and plan.blocks[step.block]
     if not b then return name end
     local steps = b.steps == 1 and T("1 Schritt") or T("%d Schritte", b.steps)

@@ -15,11 +15,10 @@ local INKS = {{.55, .11, .07}, {.16, .21, .45}, {.36, .24, .1}, {.12, .36, .2}}
 local PER_PAGE = 6
 local ROT = {.12, -.09, .05, -.14, .1, -.04}
 
-local function Text(parent, font, role)
-    local fs = parent:CreateFontString(nil, "OVERLAY", font)
-    fs:SetJustifyH("LEFT")
-    if ONE.Themes and ONE.Themes.RegisterText then ONE.Themes:RegisterText(fs, role or "text") end
-    return fs
+-- Farben aus dem Aussehen (Blizzard oder Glas) fuer die Liste links
+local function Palette()
+    local p = ONE.Themes and ONE.Themes.Current and ONE.Themes:Current()
+    return type(p) == "table" and p or {accent = {1, .82, 0}, text = {1, 1, 1}}
 end
 local function Ink(fs, size, c)
     if fs.SetFont then pcall(fs.SetFont, fs, FELL, size, "") end
@@ -28,6 +27,7 @@ local function Ink(fs, size, c)
 end
 local function Day(t) return (type(date) == "function" and t and t > 0) and date("%d.%m.%y", t) or "" end
 
+-- Tinte auf dem Pergament: alte Druckschrift ohne Schatten (gehoert zum Pass, nicht zur Seite drumherum)
 -- Ein Stempelfeld: Grafik (gedreht, eingefaerbt) + Schrift darin
 local function NewStamp(parent, size)
     local f = CreateFrame("Frame", nil, parent)
@@ -67,54 +67,48 @@ local function SetStamp(f, kind, i, name, info, tip)
     f:Show()
 end
 
+-- Seitenaufbau (06.12.2026 "aufgeraeumt"): links die Gilde mit Stempelzahl (Liste ab y = 0, Hinweis unten),
+-- rechts Name + Zahlen als Kopf und darunter der aufgeschlagene Pass in einer Karte (Pergament-Seiten).
+PassPage.LEFT_W, PassPage.HEAD_H = 196, 46
 function PassPage:Build(panel)
+    local K = ONE.Kit
     local W, H = ONE.UI.Layout.width, ONE.Geometry.tokens.contentHeight
-    local leftW = 196
+    local gap = K.page and K.page.gap or 12
+    local leftW = PassPage.LEFT_W
     local state = {}
     local P = dungeons.Passport
-    -- Links: Personen
-    local list = ONE.Kit:List(panel, {x = 0, y = -4, width = leftW, height = H - 4, rowHeight = 24,
+    -- Links: Personen (unten Platz fuer den Hinweis zum Teilen)
+    local hintH = 48   -- bis zu drei Zeilen
+    local list = K:List(panel, {x = 0, y = 0, width = leftW, height = H - hintH - 8, rowHeight = 24,
         columns = {{key = "name", title = "GILDE", width = leftW - 24 - 6 - 54 - 8, indent = 6},
             {key = "count", title = "STEMPEL", width = 54, align = "CENTER"}},
         render = function(row, e, cells)
+            local pal = Palette()
             cells.name:SetText(e.me and (e.name .. "  |cff9d9d9d(" .. T("du") .. ")|r") or e.name)
-            cells.name:SetTextColor(1, .82, 0)
+            cells.name:SetTextColor(pal.accent[1], pal.accent[2], pal.accent[3])
             cells.count:SetText(tostring(e.count))
-            cells.count:SetTextColor(.9, .9, .9)
-            if not row.selection then
-                row.selection = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-                row.selection:SetAllPoints(row)
-                row.selection:SetColorTexture(1, .82, 0, .14)
-            end
-            if state.who == e.name then row.selection:Show() else row.selection:Hide() end
+            cells.count:SetTextColor(pal.text[1], pal.text[2], pal.text[3])
+            row.sel = row.sel or K:Selection(row)
+            row.sel:Set(state.who == e.name)
         end,
         onClick = function(_, e) state.who = e.name PassPage:Refresh() end})
-    local hint = Text(panel, "GTFont_GameFontDisableSmall", "soft")
-    hint:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 8, 8)
-    hint:SetWidth(leftW - 16)
-    if hint.SetWordWrap then hint:SetWordWrap(true) end
+    self.list = list
+    local hint = K:Text(panel, "", "small", "soft", 6, -(H - hintH), leftW - 12, "wrap")
 
-    -- Rechts: Kopf + aufgeschlagener Pass
-    local RX, RW = leftW + 12, W - leftW - 12
-    local title = Text(panel, "GTFont_GameFontNormalLarge", "accent")
-    title:SetPoint("TOPLEFT", panel, "TOPLEFT", RX + 4, -6)
-    local sub = Text(panel, "GTFont_GameFontHighlightSmall", "soft")
-    sub:SetPoint("TOPLEFT", panel, "TOPLEFT", RX + 4, -28)
-    local cover = CreateFrame("Frame", nil, panel)
-    cover:SetPoint("TOPLEFT", panel, "TOPLEFT", RX, -48)
-    cover:SetSize(RW, H - 50)
-    local leather = cover:CreateTexture(nil, "BACKGROUND")
-    leather:SetAllPoints(cover)
-    leather:SetColorTexture(.2, .11, .05, 1)
-    local rim = cover:CreateTexture(nil, "BORDER")
-    rim:SetPoint("TOPLEFT", cover, "TOPLEFT", 3, -3)
-    rim:SetPoint("BOTTOMRIGHT", cover, "BOTTOMRIGHT", -3, 3)
-    rim:SetColorTexture(.33, .19, .08, 1)
-    local pageW, pageH = math.floor((RW - 22) / 2), H - 50 - 16
+    -- Rechts: Kopf (Name gross, Zahlen darunter) + aufgeschlagener Pass in einer Karte
+    local RX, RW = leftW + gap, W - leftW - gap
+    local title = K:Text(panel, "", "heading", "accent", RX, 0, RW, "line")
+    local sub = K:Text(panel, "", "small", "soft", RX, -24, RW, "line")
+    self.title, self.sub = title, sub
+    local coverY = -PassPage.HEAD_H
+    local cover = K:Card(panel, RX, coverY, RW, H + coverY)
+    self.cover = cover
+    local inset = 10
+    local pageW, pageH = math.floor((RW - 2 * inset - 6) / 2), H + coverY - 2 * inset
     local pages = {}
     for side = 1, 2 do
         local pg = CreateFrame("Frame", nil, cover)
-        pg:SetPoint("TOPLEFT", cover, "TOPLEFT", 8 + (side - 1) * (pageW + 6), -8)
+        pg:SetPoint("TOPLEFT", cover, "TOPLEFT", inset + (side - 1) * (pageW + 6), -inset)
         pg:SetSize(pageW, pageH)
         local paper = pg:CreateTexture(nil, "BACKGROUND")
         paper:SetAllPoints(pg)
@@ -154,9 +148,13 @@ function PassPage:Build(panel)
         local S = dungeons.Share
         hint:SetText(S and S.IsSharing and S:IsSharing() and T("Die Gilde sieht deinen Pass.")
             or T("Mit „Fortschritt teilen“ (Optionen) sieht die Gilde deinen Pass – und du ihre."))
-        if not who then return end
+        if not who then
+            title:SetText(T("Reisepass"))
+            sub:SetText("")
+            return
+        end
         local d, t = dungeons.Passport.Stamps(who.pass)
-        title:SetText(who.me and T("Reisepass · %s", who.name) or T("Reisepass · %s", who.name))
+        title:SetText(T("Reisepass · %s", who.name))
         sub:SetText(T("%d Dungeons · %d Gildenausflüge", #d, who.me and #t or (who.pass.trips or 0)))
         -- Dungeons (links): neueste zuerst, freie Felder mit Vorschlag fuer deine Stufe
         local L = pages[1]
@@ -191,8 +189,10 @@ function PassPage:Build(panel)
         for i, s in ipairs(R.stamps) do
             local e = who.me and t[i]
             if e then
-                SetStamp(s, "trip", i + 1, e.title or "?", Day(e.time) .. "  ·  " .. T("%d dabei", e.count or 1),
-                    {e.title or "?", Day(e.time), T("%d dabei", e.count or 1)})
+                -- ohne gespeicherten Titel: Dungeon-Name bzw. "Ausflug" statt "?"
+                local name = e.title or (e.key and S and S.DungeonName and S:DungeonName(e.key)) or T("Ausflug")
+                SetStamp(s, "trip", i + 1, name, Day(e.time) .. "  ·  " .. T("%d dabei", e.count or 1),
+                    {name, Day(e.time), T("%d dabei", e.count or 1)})
             elseif i == (who.me and #t or 0) + 1 and upcoming then
                 local when = type(date) == "function" and date("%a %H:%M", upcoming.start) or ""
                 SetStamp(s, "slot", i, T("nächster:"), when, {dungeons.Trips:Name(upcoming), when})

@@ -10,6 +10,14 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["0.9.7-alpha"] = {
+        "Alle Seiten in einem einheitlichen Stil: Karten mit gleichem Titel, Werkzeugzeile oben, Liste links und Einzelheiten rechts",
+        "Klassen-Builds für alle Klassen mit den aktuellen WoW-Forever-Guides abgeglichen (Leisten, Abläufe, Talentpläne für Leveln, Dungeon und Raid)",
+        "Talente: Das nächste Talent deines Plans leuchtet blau im WoW-Talentfenster",
+        "Neue Ausrüstungs-Seite wie das Charakterfenster, mit „Wohin lohnt es sich?“",
+        "Quest-Führung: nimmt am Stützpunkt alle Quests an, fertige Abgaben vor Ort kommen zuerst",
+        "Neu: Leitfaden „Was Guild Trip kann“ (Minimap-Menü oder /trip leitfaden)",
+    },
     ["0.9.6-alpha"] = {
         "Neu: „Deine Reise“ – ein Buch über deine ganze Levelreise: Route durch die Gebiete, Stufen, Dungeons und deine Zahlen (Leveln › Tagebuch oder /trip reise)",
         "Neu: Gildenchronik (Gilde › Chronik) und „Während du weg warst“ beim Einloggen – Stufen, Dungeons und Berufe deiner Gilde",

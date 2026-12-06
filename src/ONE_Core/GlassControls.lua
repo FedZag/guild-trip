@@ -247,8 +247,9 @@ function Glass:Dropdown(parent, opts, Options, CurrentText, Select)
     local fs = b.GetFontString and b:GetFontString()
     if fs then
         fs:ClearAllPoints()
-        fs:SetPoint("LEFT", b, "LEFT", 10, 0)
-        fs:SetPoint("RIGHT", b, "RIGHT", -22, 0)
+        fs:SetPoint("TOPLEFT", b, "TOPLEFT", 10, 0)
+        fs:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -22, 0)
+        fs.__oneInset = {10, 22} -- Druck-Effekt (Glass:StyleButton) setzt so zurueck
         fs:SetJustifyH("LEFT")
     end
     local arrow = b:CreateTexture(nil, "OVERLAY")

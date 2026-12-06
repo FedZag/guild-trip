@@ -574,6 +574,7 @@ classes.LootPack = {
                 x = 0.448,
                 y = 0.537,
             },
+            c4127 = {count = 1, kind = "normal", mapID = 1413, name = "Fleischreißerhyäne", x = 0.53, y = 0.133},
         },
     },
     [15517] = {
@@ -731,7 +732,7 @@ classes.LootPack = {
         minLevel = 0,
         q = 2,
         slot = "INVTYPE_NON_EQUIP_IGNORE",
-        sources = {o1731 = {count = 2, kind = "object", mapID = 1424, x = 0.181, y = 0.522}},
+        sources = {o1731 = {count = 3, kind = "object", mapID = 1424, x = 0.181, y = 0.522}},
     },
     [249399] = {
         ilvl = 25,
@@ -1444,6 +1445,15 @@ classes.LootPack = {
             c1894 = {count = 1, kind = "elite", mapID = 1421, name = "Pyrewood-Wachposten", x = 0.447, y = 0.733},
         },
     },
+    [4571] = {
+        ilvl = 17,
+        minLevel = 12,
+        q = 2,
+        slot = "INVTYPE_WEAPON",
+        sources = {
+            c3425 = {count = 1, kind = "normal", mapID = 1413, name = "Savannenstreuner", x = 0.585, y = 0.411},
+        },
+    },
     [4576] = {
         ilvl = 21,
         minLevel = 16,
@@ -1580,6 +1590,7 @@ classes.LootPack = {
         slot = "INVTYPE_LEGS",
         sources = {
             c1782 = {count = 1, kind = "normal", mapID = 1421, name = "Moonrage-Dunkelseele", x = 0.561, y = 0.484},
+            o106319 = {count = 1, kind = "object", mapID = 1413, x = 0.567, y = 0.088},
         },
     },
     [6348] = {

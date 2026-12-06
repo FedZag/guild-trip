@@ -43,6 +43,17 @@ local function Shrink(fs)
         s = s - 1
         pcall(fs.__fitRawSetFont or fs.SetFont, fs, path, s, flags)
     end
+    -- fuer /trip schrift (ONE_Dev): welche Texte wurden kleiner gesetzt? (Knoepfe mit zu langem Text finden)
+    if s < size then
+        local okT, text = pcall(fs.GetText, fs)
+        if okT and type(text) == "string" and text ~= "" then
+            Fit.shrunk = Fit.shrunk or {}
+            if not Fit.shrunk[text] and Fit.shrunkCount and Fit.shrunkCount >= 100 then return end
+            if not Fit.shrunk[text] then Fit.shrunkCount = (Fit.shrunkCount or 0) + 1 end
+            local okW, w = pcall(fs.GetWidth, fs)
+            Fit.shrunk[text] = {by = size - s, width = okW and w or nil}
+        end
+    end
 end
 Fit.Shrink = Shrink
 

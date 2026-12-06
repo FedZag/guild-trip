@@ -343,7 +343,7 @@ local function Run(sc)
             if hubRes then
                 ctx.route, ctx.flow, ctx.hubs = true, true, true
                 ctx.follow, ctx.followLoops, ctx.routeGates = hubRes.follow, hubRes.loops, hubRes.gates
-                ctx.objAhead, ctx.hubCenter = hubRes.ahead, hubRes.hubCenter
+                ctx.objAhead, ctx.hubCenter, ctx.spotAt = hubRes.ahead, hubRes.hubCenter, hubRes.spotAt
                 ctx.grindMax = math.min(HUB.GRIND_XP, (me.xpMax or 0) * HUB.GRIND_SHARE)
                 ctx.override = sc.override   -- (Spieltest: von dir abgewaehlte Quests)
                 if hubRes.zone ~= prevZone and not ctx.probe then HubSwitch(prevZone, hubRes.zone) end

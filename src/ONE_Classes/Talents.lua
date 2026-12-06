@@ -164,9 +164,219 @@ function Talents:Check()
     if mini and mini.SetAlert then mini:SetAlert("talent", text, "classes") end
 end
 
+-- ===== Markierung im Talentfenster von WoW (Nutzer 06.12.2026: „kann ich den nächsten Punkt nicht auch im WoW-
+-- Talentfenster angezeigt bekommen?“) =====
+-- Nur aufgelegt: ein pulsierender Rahmen in Guild-Trip-Blau um das Talent, das laut Plan als Naechstes dran ist (WoW
+-- selbst nutzt Gruen = moeglich, Gelb = voll), dazu eine Tooltip-Zeile. Am Fenster selbst wird nichts veraendert.
+-- Nur, wenn ein Punkt frei ist. Optionen › Klasse › Talente.
+Talents.MARK_COLOR = {.25, .75, 1}
+-- bekannte Fenster (Blizzard 10.x/11.x); Forever kann ein eigenes haben -> sonst Suche ueber die globalen Rahmen
+Talents.UI_PATHS = {"PlayerSpellsFrame.TalentsFrame", "ClassTalentFrame.TalentsTab", "ClassTalentFrame", "PlayerSpellsFrame"}
+local function HasNodeLookup(v)
+    local ok, fn = pcall(function() return v.GetTalentButtonByNodeID end)
+    return ok and type(fn) == "function"
+end
+-- echtes Fenster, keine Bauvorlage (Spieltest 06.12.: die Suche fand „TalentFrameBaseMixin“ – nur eine Funktionsliste)
+local function IsFrame(v)
+    local ok, kind = pcall(function() return v:GetObjectType() end)
+    return ok and type(kind) == "string"
+end
+local function Candidate(v) return type(v) == "table" and HasNodeLookup(v) and IsFrame(v) end
+-- Alle Talentbaum-Fenster (Klasse, evtl. auch Berufs-Spezialisierung): bekannte Pfade, sonst alle Fenster des Spiels
+-- (EnumerateFrames, auch ohne globalen Namen – bei Forever heisst das Fenster nicht „…Talent…“).
+function Talents.FindTalentUIs()
+    local list = Talents.uis
+    if list and #list > 0 then return list end
+    list = {}
+    local seen = {}
+    local function Add(v, name)
+        if seen[v] or not Candidate(v) then return end
+        seen[v] = true
+        list[#list + 1] = v
+        Talents.uiPath = Talents.uiPath or name
+    end
+    for _, path in ipairs(Talents.UI_PATHS) do Add(Path(path), path) end
+    -- Suche hoechstens alle 2 Sekunden (das Fenster wird erst beim ersten Oeffnen geladen)
+    local now = type(GetTime) == "function" and GetTime() or 0
+    if #list == 0 and not (Talents.searchedAt and now - Talents.searchedAt < 2) then
+        Talents.searchedAt = now
+        local enum = rawget(_G, "EnumerateFrames")
+        if type(enum) == "function" then
+            local ok, f = pcall(enum)
+            local n = 0
+            while ok and f and n < 50000 do
+                if HasNodeLookup(f) then
+                    local okN, name = pcall(function() return f.GetDebugName and f:GetDebugName() or f:GetName() end)
+                    Add(f, okN and name or "?")
+                end
+                ok, f = pcall(enum, f)
+                n = n + 1
+            end
+        else
+            for name, v in pairs(_G) do
+                if type(name) == "string" and type(v) == "table" then
+                    Add(v, name)
+                    if IsFrame(v) then
+                        for k, c in pairs(v) do if type(k) == "string" and type(c) == "table" then Add(c, name .. "." .. k) end end
+                    end
+                end
+            end
+        end
+    end
+    Talents.uis = #list > 0 and list or nil
+    return list
+end
+-- das sichtbare Fenster, das einen Knopf fuer diesen Knoten hat
+function Talents.FindTalentUI(nodeID)
+    local first
+    for _, ui in ipairs(Talents.FindTalentUIs()) do
+        local okV, vis = pcall(function() return ui:IsVisible() end)
+        if okV and vis then
+            first = first or ui
+            if not nodeID then return ui end
+            local ok, btn = pcall(ui.GetTalentButtonByNodeID, ui, nodeID)
+            if ok and type(btn) == "table" then return ui, btn end
+        end
+    end
+    return first
+end
+local function Visible(f)
+    local ok, on = pcall(function() return f:IsVisible() end)
+    return ok and on == true
+end
+-- Rahmen aus vier Kanten, Kind des Talent-Knopfs (wandert mit Verschieben/Zoomen, verschwindet mit dem Fenster)
+function Talents:MarkFrame(btn)
+    local m = self.mark
+    if not m then
+        m = CreateFrame("Frame", nil, btn)
+        m.edges = {}
+        local c = Talents.MARK_COLOR
+        for i = 1, 4 do
+            local e = m:CreateTexture(nil, "OVERLAY", nil, 7)
+            e:SetColorTexture(c[1], c[2], c[3], 1)
+            m.edges[i] = e
+        end
+        local E = 3
+        m.edges[1]:SetPoint("TOPLEFT", m, "TOPLEFT", 0, 0) m.edges[1]:SetPoint("TOPRIGHT", m, "TOPRIGHT", 0, 0) m.edges[1]:SetHeight(E)
+        m.edges[2]:SetPoint("BOTTOMLEFT", m, "BOTTOMLEFT", 0, 0) m.edges[2]:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", 0, 0) m.edges[2]:SetHeight(E)
+        m.edges[3]:SetPoint("TOPLEFT", m, "TOPLEFT", 0, 0) m.edges[3]:SetPoint("BOTTOMLEFT", m, "BOTTOMLEFT", 0, 0) m.edges[3]:SetWidth(E)
+        m.edges[4]:SetPoint("TOPRIGHT", m, "TOPRIGHT", 0, 0) m.edges[4]:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", 0, 0) m.edges[4]:SetWidth(E)
+        local t = 0
+        m:SetScript("OnUpdate", function(frame, elapsed)
+            t = t + (elapsed or 0)
+            frame:SetAlpha(.55 + .45 * math.abs(math.sin(t * 3)))
+        end)
+        self.mark = m
+    end
+    if m:GetParent() ~= btn then m:SetParent(btn) end
+    m:ClearAllPoints()
+    m:SetPoint("TOPLEFT", btn, "TOPLEFT", -4, 4)
+    m:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 4, -4)
+    if m.SetFrameLevel and btn.GetFrameLevel then m:SetFrameLevel((btn:GetFrameLevel() or 1) + 10) end
+    m:Show()
+    return m
+end
+function Talents:HideMark()
+    self.markButton, self.markText, self.markUI, self.markNode = nil, nil, nil, nil
+    if self.mark then self.mark:Hide() end
+end
+-- Tooltip-Zeile am markierten Talent (Knoepfe werden wiederverwendet: nur am gerade markierten)
+function Talents:HookTooltip(btn)
+    self.hooked = self.hooked or {}
+    if self.hooked[btn] or type(btn.HookScript) ~= "function" then return end
+    self.hooked[btn] = true
+    pcall(btn.HookScript, btn, "OnEnter", function(b)
+        if Talents.markButton ~= b or not Talents.markText then return end
+        local tip = rawget(_G, "GameTooltip")
+        if not (tip and tip.IsShown and tip:IsShown()) then return end
+        local c = Talents.MARK_COLOR
+        tip:AddLine(Talents.markText, c[1], c[2], c[3])
+        tip:Show()
+    end)
+end
+function Talents:Mark()
+    if ONE.FeatureOn and not ONE:FeatureOn("classes.talentMark") then return self:HideMark() end
+    -- beim Oeffnen jedes Talentfensters neu markieren
+    self.uiHooked = self.uiHooked or {}
+    for _, f in ipairs(self.FindTalentUIs()) do
+        if not self.uiHooked[f] and type(f.HookScript) == "function" then
+            self.uiHooked[f] = true
+            pcall(f.HookScript, f, "OnShow", function() Talents:Mark() end)
+        end
+    end
+    if self.uis then self:Watch() end
+    local ok, p, step, t = pcall(self.Next, self)
+    if not (ok and p and step and t and t.node and (p.free or 0) > 0) then return self:HideMark() end
+    local ui, btn = self.FindTalentUI(t.node)
+    if not (ui and Visible(ui) and type(btn) == "table" and btn.GetFrameLevel) then return self:HideMark() end
+    self:MarkFrame(btn)
+    self.markButton, self.markUI, self.markNode = btn, ui, t.node
+    self.markText = T("Guild Trip: als Nächstes (Rang %d/%d)", (t.ranks or 0) + 1, step[2])
+    self:HookTooltip(btn)
+    return btn
+end
+
+-- Spieltest 06.12.2026 („hier leuchtet nichts blau“): Das Talentfenster baut seine Knoepfe erst NACH dem Oeffnen auf
+-- (und verteilt sie beim Neuaufbau neu) – ein einmaliger Versuch beim Oeffnen fand keinen Knopf. Darum: solange ein
+-- Talentfenster offen ist, alle 0,5 s nachsehen (nur dann; bei geschlossenem Fenster nur ein IsVisible je Baum).
+Talents.WATCH_EVERY = .5
+Talents.WATCH_FULL = 2
+function Talents:Watch()
+    if self.watch then return self.watch end
+    local w = CreateFrame("Frame")
+    local acc = 0
+    w:SetScript("OnUpdate", function(_, elapsed)
+        acc = acc + (elapsed or 0)
+        if acc < Talents.WATCH_EVERY then return end
+        acc = 0
+        local open = false
+        for _, ui in ipairs(Talents.uis or {}) do if Visible(ui) then open = true break end end
+        if open then
+            -- Rahmen sitzt schon an einem sichtbaren Knopf: nur alle WATCH_FULL s neu rechnen (spart das Lesen
+            -- von Plan und Figur zweimal pro Sekunde); sonst sofort weitersuchen (Knoepfe entstehen erst spaeter)
+            local now = GetTime and GetTime() or 0
+            -- (Knoepfe werden beim Neuaufbau getauscht/wiederverwendet: der Knoten muss noch zu genau diesem Knopf gehoeren)
+            local placed = false
+            local b, u = Talents.markButton, Talents.markUI
+            if b and u and Talents.mark and Talents.mark:IsShown() and Visible(b) then
+                local ok, cur = pcall(u.GetTalentButtonByNodeID, u, Talents.markNode)
+                placed = ok and cur == b
+            end
+            if not placed or now - (Talents.fullAt or 0) >= Talents.WATCH_FULL then
+                Talents.fullAt = now
+                pcall(Talents.Mark, Talents)
+            end
+        elseif Talents.mark and Talents.mark:IsShown() then
+            Talents:HideMark()
+        end
+    end)
+    self.watch = w
+    return w
+end
+-- Oeffnen ueber Taste N / Menue-Knopf: kurz danach suchen und markieren (auch wenn das Fenster noch nie gefunden wurde)
+function Talents:HookOpeners()
+    local function Soon()
+        local function M()
+            -- gemerkte Baeume ohne sichtbaren (z. B. nur Berufe-Baum gefunden): neu suchen
+            if Talents.uis and not Talents.FindTalentUI() then Talents.uis, Talents.searchedAt = nil, nil end
+            pcall(Talents.Mark, Talents)
+        end
+        if C_Timer and C_Timer.After then C_Timer.After(.3, M) C_Timer.After(1, M) else M() end
+    end
+    local hook = rawget(_G, "hooksecurefunc")
+    if type(hook) == "function" then
+        for _, name in ipairs({"ToggleTalentFrame", "ToggleClassTalentFrame", "ToggleClassTalentOrSpecFrame", "TalentFrame_LoadUI"}) do
+            if type(rawget(_G, name)) == "function" then pcall(hook, name, Soon) end
+        end
+    end
+    local micro = rawget(_G, "TalentMicroButton")
+    if type(micro) == "table" and type(micro.HookScript) == "function" then pcall(micro.HookScript, micro, "OnClick", Soon) end
+end
+
 function Talents:Initialize()
+    pcall(self.HookOpeners, self)
     local f = CreateFrame("Frame")
-    for _, ev in ipairs({"PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE",
+    for _, ev in ipairs({"ADDON_LOADED", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE",
         "CHARACTER_POINTS_CHANGED", "PLAYER_REGEN_ENABLED", "TRAIT_TREE_CURRENCY_INFO_UPDATED"}) do
         pcall(f.RegisterEvent, f, ev)
     end
@@ -180,11 +390,25 @@ function Talents:Initialize()
         end
         -- uebernommen (auch ueber das Talentfenster von WoW) oder neu geladen: nichts mehr offen
         if event == "TRAIT_CONFIG_UPDATED" or (event == "PLAYER_ENTERING_WORLD" and (a1 or a2)) then self.pending = nil end
-        if event == "TRAIT_NODE_CHANGED" then return end
+        -- Talentfenster geladen / Punkt im Fenster vorgemerkt: Markierung gleich nachziehen
+        if event == "ADDON_LOADED" then
+            if type(a1) == "string" and (a1:find("Talent", 1, true) or a1:find("PlayerSpells", 1, true)) then
+                local function M() pcall(Talents.Mark, Talents) end
+                if C_Timer and C_Timer.After then C_Timer.After(.2, M) else M() end
+            end
+            return
+        end
+        if event == "TRAIT_NODE_CHANGED" then
+            if self.mark and self.mark:IsShown() or self.uis then
+                local function M() classes.Player:Invalidate() pcall(Talents.Mark, Talents) end
+                if C_Timer and C_Timer.After then C_Timer.After(.1, M) else M() end
+            end
+            return
+        end
         if event == "PLAYER_REGEN_ENABLED" and not self.waiting then return end
         if pending then return end
         pending = true
-        local function Go() pending = false Talents:Check() end
+        local function Go() pending = false Talents:Check() pcall(Talents.Mark, Talents) end
         if C_Timer and C_Timer.After then C_Timer.After(1, Go) else Go() end
     end)
     self.frame = f

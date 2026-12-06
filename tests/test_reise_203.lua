@@ -136,7 +136,14 @@ money = 9000 J:OnMoney()
 J:OnLevelUp(19)
 assert(tr.quests == 1 and tr.deaths == 2 and tr.moneyEarned == 2500 and tr.levelAt[19] == nil, "aus = nichts")
 assert(J:Trip() == nil)
+-- Pruefung 06.12.: ausgeschaltete Zeit zaehlt beim Wiedereinschalten nicht als Spielzeit
+local playedBefore = tr.playSecs
+clock = clock + 3 * 3600
 guideDB.journal = nil
+events(nil, "PLAYER_XP_UPDATE")
+clock = clock + 60
+J:FlushTime()
+assert(tr.playSecs == playedBefore + 60, "nur die Minute nach dem Einschalten: " .. (tr.playSecs - playedBefore))
 J.lastMoney = 7000 money = 7000
 
 -- 7) Kapiteltexte
@@ -152,12 +159,12 @@ Has("Am schnellsten: Stufe 18 in 10 Min.")
 Has("Am längsten: Stufe 17 in 30 Min.")
 Has("Im Schnitt: 20 Min. pro Stufe (2 Stufen gemessen)")
 Has("Abgeschlossen: 3") Has("Der erste: Die Todesminen am 18.11.2026") Has("Schnellster Lauf: Der Blutkessel in 30 Min.")
-Has("Quests abgegeben: 1") Has("Gold verdient: 25 Silber") Has("Tode: 2") Has("Gebiete besucht: 2") Has("Spielzeit: 50 Min.")
+Has("Quests abgegeben: 1") Has("Gold verdient: 25 Silber") Has("Tode: 2") Has("Gebiete besucht: 2") Has("Spielzeit: 51 Min.")
 assert(R.Long(4 * 86400 + 3 * 3600 + 120) == "4 Tage 3 Std." and R.Long(4 * 86400 + 3 * 3600, true) == "4 Tagen 3 Std.")
 assert(R.Long(86400 + 3600) == "1 Tag 1 Std." and R.Long(5400) == "1 Std. 30 Min.")
 local name, l2, l3 = R:Header()
 assert(name == "|cffc69b6dTester|r" and l2 == "Stufe 18 Krieger", l2)
-assert(l3 == "Unterwegs seit 18.11.2026  ·  Spielzeit: 50 Min.", l3)
+assert(l3 == "Unterwegs seit 18.11.2026  ·  Spielzeit: 51 Min.", l3)
 -- geheime Werte (im Kampf) werden nicht verwendet
 issecretvalue = function(v) return v == 18 end
 local _, l2s = R:Header()
@@ -171,7 +178,7 @@ IsInGuild = function() return false end
 assert(R:Share() == false and #sent == 0, "ohne Gilde nichts senden")
 IsInGuild = function() return true end
 assert(R:Share() == true and #sent == 1 and sent[1][2] == "GUILD")
-assert(sent[1][1] == "[Guild Trip] Meine Reise: Stufe 18 in 50 Min. Spielzeit, 1 Quests, 2 Gebiete.", sent[1][1])
+assert(sent[1][1] == "[Guild Trip] Meine Reise: Stufe 18 in 51 Min. Spielzeit, 1 Quests, 2 Gebiete.", sent[1][1])
 assert(not sent[1][1]:find("|c", 1, true), "keine Farbcodes im Chat")
 tr.playSecs = 4 * 86400 + 3 * 3600
 lvl = 60

@@ -560,6 +560,63 @@ function W.LearnText(l)
     return ""
 end
 
+-- ===== Wohin lohnt es sich? (Seite Ausruestung neu, 06.12.2026: Nutzer „lass dir was nettes einfallen“) =====
+-- Verbesserungen, die du jetzt holen kannst, gebuendelt nach Ziel (ein Dungeon, eine Quest, ein Beruf, das
+-- Auktionshaus): {key, label, kind, rows = {row...}, src, item, gain, price}. Meiste Teile zuerst, dann groesster Gewinn.
+function W.TargetKey(s)
+    if s.kind == "d" then return "d:" .. tostring(s.dungeon) end
+    if s.kind == "q" then return "q:" .. tostring(s.quest) end
+    if s.kind == "c" then return "c:" .. tostring(s.prof) .. ":" .. tostring(s.status) end
+    if s.kind == "w" then return "w:" .. tostring(s.npc) end
+    return tostring(s.kind)
+end
+function W.TargetLabel(s)
+    if s.kind == "d" then local c = Catalog(s.dungeon) return T(c and c.name or tostring(s.dungeon)) end
+    if s.kind == "q" then return lev.Guide and lev.Guide.Title and lev.Guide.Title(s.quest) or ("#" .. s.quest) end
+    if s.kind == "c" then
+        local how = ({self = "stellst du selbst her", learn = "Rezept lernen", soon = "bald selbst", guild = "Gilde stellt her"})[s.status]
+        return how and T("%s – %s", s.prof, T(how)) or s.prof
+    end
+    if s.kind == "w" then return T("Beute von %s", NpcName(s.npc) or "?") end
+    if s.kind == "a" then return T("Auktionshaus") end
+    return "?"
+end
+function W.Targets(plan)
+    local byKey, list = {}, {}
+    for _, row in ipairs(plan or {}) do
+        local s = row.now and row.upgrade and row.now.sources and row.now.sources[1]
+        if s then
+            local key = W.TargetKey(s)
+            local t = byKey[key]
+            if not t then
+                t = {key = key, kind = s.kind, label = W.TargetLabel(s), rows = {}, src = s, item = row.now.item.id, gain = 0, price = 0}
+                byKey[key] = t
+                list[#list + 1] = t
+            end
+            t.rows[#t.rows + 1] = row
+            t.gain = math.max(t.gain, row.plus or 0)
+            if s.kind == "a" then t.price = t.price + (s.price or 0) end
+        end
+    end
+    table.sort(list, function(a, b)
+        if #a.rows ~= #b.rows then return #a.rows > #b.rows end
+        if a.gain ~= b.gain then return a.gain > b.gain end
+        return a.label < b.label
+    end)
+    return list
+end
+-- "Beine +24 % · Waffe neu"
+function W.TargetDetail(t)
+    local parts = {}
+    for _, row in ipairs(t.rows) do
+        local plus = row.plus and row.plus >= 100 and T("neu") or ("+" .. (row.plus or 0) .. " %")
+        parts[#parts + 1] = T(row.slot.name) .. " " .. plus
+    end
+    local text = table.concat(parts, " · ")
+    if t.kind == "a" and t.price > 0 then text = text .. " · " .. T("ca. %s", Money(t.price)) end
+    return text
+end
+
 -- ===== Questreihe: wo anfangen? (Nutzer 22.11.2026: "ich moechte die Ausruestung, weiss aber nicht wie") =====
 -- Reihe rueckwaerts ueber die Vorquests (e[9] alle noetig, e[5] eine von); Liste vom Anfang bis zur Quest.
 -- Ergebnis: erste noch nicht erledigte Quest, ihr Teil und die Laenge der Reihe.

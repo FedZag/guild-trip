@@ -95,11 +95,11 @@ assert(ONE.UI.activeTab == "options" and ONE.UI.optionsCategory == "reminders")
 ONE.UI:Navigate("guild-reminder-settings")
 assert(ONE.UI.activeTab == "options" and ONE.UI.optionsCategory == "reminders")
 local R = guild.Reminders
-Click("30 Min.")
+Click("30")  -- Schnellauswahl: Knopf mit der Minutenzahl (Optionen-Raster 06.12.2026)
 local found = false
 for _, v in ipairs(R:GetThresholds()) do if v == 30 then found = true end end
 assert(found, "30 Min. Schnellwahl fehlt")
-Click("30 Minuten vorher   |   Entfernen")
+Click("30 Min. vorher")  -- aktive Zeit: Klick entfernt
 found = false
 for _, v in ipairs(R:GetThresholds()) do if v == 30 then found = true end end
 assert(not found, "Entfernen funktioniert nicht")
@@ -119,4 +119,15 @@ assert(R:GetThresholds()[1] == 60)
 assert(ONE.UI:CanGoBack())
 assert(ONE.UI:GoBack())
 assert(ONE.UI.activeTab ~= "options")
+-- Optionen-Raster (06.12.2026): Beschriftung links, Bedienelemente rechts ab controlX, Hoehe waechst
+-- mit der Zahl aktiver Zeiten (row.controlH statt fester Hoehe)
+local row = CreateFrame("Frame")
+local gridRefresh, fixedH = guild.UI:BuildReminderSettings(row, 480)
+assert(type(gridRefresh) == "function" and fixedH == nil, "keine feste Hoehe mehr")
+assert(row.cols and row.label and row.label.text == "Erinnerungszeiten" and row.note, "Raster-Spalten und Beschriftung")
+gridRefresh()
+local h4 = row.controlH
+guild.Reminders:AddThreshold(45) guild.Reminders:AddThreshold(90) guild.Reminders:AddThreshold(120)
+gridRefresh()
+assert(type(h4) == "number" and row.controlH > h4, "mehr aktive Zeiten -> Zeile waechst")
 print("OK: UI-Links, Eingabe, Schnellauswahl, Entfernen, Standard, Zurück-Navigation")

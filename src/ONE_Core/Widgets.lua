@@ -8,8 +8,11 @@ ONE.Widgets = Widgets
 
 local function CreateLabel(button, text, alignment, leftInset, rightInset)
     local label = button:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
-    label:SetPoint("LEFT", button, "LEFT", leftInset, 0)
-    label:SetPoint("RIGHT", button, "RIGHT", -rightInset, 0)
+    -- volle Knopfhoehe + MIDDLE: auch eine kleiner gesetzte Schrift (Fit) bleibt senkrecht mittig (Nutzer 06.12.2026:
+    -- „Leisten einrichten“ sass naeher am oberen Rand als „Rückgängig“)
+    label:SetPoint("TOPLEFT", button, "TOPLEFT", leftInset, 0)
+    label:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -rightInset, 0)
+    label.__oneInset = {leftInset, rightInset}
     label:SetJustifyH(alignment)
     label:SetJustifyV("MIDDLE")
     if ONE.Fit then ONE.Fit:Line(label, button) end
@@ -38,7 +41,8 @@ function Widgets:Button(parent, text, width, height, point, x, y, callback, styl
     if native and button.GetFontString and button:GetFontString() then
         button:SetText(ONE.T and ONE.T(text or "") or text or "")
     else
-        CreateLabel(button, text, "CENTER", 11, 11)
+        -- 8 statt 11 Punkte Rand: laengere Knopftexte passen in voller Groesse (06.12.2026)
+        CreateLabel(button, text, "CENTER", 8, 8)
     end
     if callback then button:SetScript("OnClick", callback) end
     if glass then ONE.Glass:StyleButton(button, style) end

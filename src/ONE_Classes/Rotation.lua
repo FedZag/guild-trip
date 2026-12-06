@@ -78,6 +78,16 @@ function Rot.Model(p, def, formBar)
         end
     end
     local model = {title = T(title), steps = {}, notes = {}, situation = p.situation}
+    local function Has(list, v) for _, x in ipairs(list) do if x == v then return true end end return false end
+    local function Fallback(e)
+        for _, id in ipairs(e.ids or {}) do
+            local alt = Data.weaponFallback and Data.weaponFallback[id]
+            for _, other in pairs(alt and byPos or {}) do
+                if Has(other.ids or {}, alt) and other.known and not other.blocked then return other end
+            end
+        end
+        return nil
+    end
     local head, rest = text:match("^([^·]-)%s*·%s*(.*)$")
     if head and (head:find("^Vorher:") or head:find("^Before:")) then model.before, text = head, rest end
     -- Stufen-Text beginnt mit „Stufe 10–19 – vorher: …“: die Ueberschrift ist fuer die Leiste unnoetig
@@ -97,7 +107,9 @@ function Rot.Model(p, def, formBar)
             local entries, keys = {}, {}
             for _, n in ipairs(pos) do
                 local e = byPos[n]
-                if e and e.known then entries[#entries + 1] = e keys[#keys + 1] = n end
+                -- falsche Waffe (z. B. kein Dolch fuer Verstuemmeln): Ersatz von Leiste 1, sonst weglassen
+                if e and e.known and e.blocked then e = Fallback(e) end
+                if e and e.known and not e.blocked and not Has(keys, e.pos) then entries[#entries + 1] = e keys[#keys + 1] = e.pos end
             end
             if #entries > 0 then
                 model.steps[#model.steps + 1] = {entries = entries, keys = keys, label = Short(label), text = token}
@@ -354,7 +366,9 @@ function Rot:Initialize()
     local events = CreateFrame("Frame")
     for _, ev in ipairs({"PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "SPELLS_CHANGED",
         "PLAYER_LEVEL_UP", "UPDATE_BONUS_ACTIONBAR", "UPDATE_SHAPESHIFT_FORM", "ZONE_CHANGED_NEW_AREA",
-        "GROUP_ROSTER_UPDATE", "TRAIT_CONFIG_UPDATED", "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE"}) do
+        "GROUP_ROSTER_UPDATE", "TRAIT_CONFIG_UPDATED", "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE",
+        -- Waffe gewechselt: Dolch-Faehigkeiten (Meucheln, Hinterhalt) kommen dazu oder fallen weg
+        "PLAYER_EQUIPMENT_CHANGED"}) do
         pcall(events.RegisterEvent, events, ev)
     end
     local pending = false

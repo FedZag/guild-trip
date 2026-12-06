@@ -11,6 +11,7 @@ local function Region(kind, parent)
         end
     end})
     function r:SetSize(w, h) self.w, self.h = w, h end
+    function r:SetWidth(w) self.w = w end
     function r:SetPoint(...) self.point = {...} end
     function r:SetText(t) self.text = t end
     function r:GetText() return self.text or "" end
@@ -129,6 +130,38 @@ for _, r in ipairs(made) do
 end
 assert(names.rehgar and names.offi and names.rehgar.point[5] > names.offi.point[5], "online zuerst")
 assert(infos.offline and infos.offline:find("Stand", 1, true))
+-- 06.12.2026 Seitenraster: Werkzeugzeile oben (y = 0), Liste links und Karte rechts mit gleicher
+-- Oberkante und 12 Abstand, alles in 726 x 437 – in beiden Ansichten dieselbe Aufteilung
+local PW, PH = 726, 437
+local function Box(f)
+    local p = f.point
+    assert(p and p[1] == "TOPLEFT" and p[3] == "TOPLEFT", "oben links verankert")
+    return p[4], p[5], f.w, f.h
+end
+local views = c.Page.frames
+for _, key in ipairs({"recipes", "missing"}) do
+    local v = assert(views[key], "Ansicht " .. key)
+    local lx, ly, lw, lh = Box(v.list)
+    local cx, cy, cw, ch = Box(v.card)
+    assert(lx == 0 and cx == lx + lw + 12, key .. ": Spaltenabstand 12")
+    assert(ly == cy and ly == -38, key .. ": gleiche Oberkante unter der Werkzeugzeile")
+    assert(cx + cw == PW and -cy + ch == PH, key .. ": Karte fuellt bis 726 x 437")
+    assert(lx + lw <= PW and -ly + lh <= PH, key .. ": Liste bleibt im Fenster")
+    local ix, iy, iw = Box(v.info)
+    assert(ix == 0 and iw == lw and -iy >= -ly + lh and -iy + 34 <= PH, key .. ": Hinweis unter der Liste")
+    assert(lw == views.recipes.list.w and cw == views.recipes.card.w, "beide Ansichten gleiche Aufteilung")
+end
+local sx, sy = Box(views.recipes.search)
+assert(sy <= 0 and sy >= -4, "Suche in der Werkzeugzeile oben")
+-- Zeilen der Karte bleiben in der Karte; keine Platzhalter
+local card = views.recipes.card
+for _, r in ipairs(made) do
+    if r.kind == "FontString" and r.parent == card and r.point and type(r.text) == "string" and r.text ~= "" then
+        assert(r.point[5] <= 0 and -r.point[5] < card.h, "Text in der Karte: " .. r.text)
+        assert(not r.text:find("%s%?") and r.text ~= "?", "kein Platzhalter: " .. r.text)
+    end
+end
+assert(c.Page:Date(nil) == nil, "kein '?' als Datum")
 -- Anfragen oeffnet Fluesterfenster mit Text und Gegenstands-Link (Spieler sendet selbst)
 local ask
 for _, r in ipairs(made) do if r.kind == "Button" and r.text == "Anfragen" and r.shown then ask = r break end end

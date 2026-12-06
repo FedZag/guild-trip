@@ -527,109 +527,96 @@ function UI:Quip()
 end
 
 local function BuildHome(panel)
-    -- Buch-Aussehen: eigene Doppelseite (Initiale, Siegel, Inhaltsverzeichnis)
     local W=UI.Layout.width
-    local cols=UI.Layout:Columns({5,4})
-    -- Einheitliche Seiteneinfuehrung; alle Karten liegen innerhalb der 726er Spur.
-    -- Buch-Aussehen: Doppelseite – links Begruessung, rechts die Kacheln
-    local L,R=nil,nil
-    local LW=L and L.width or W
-    if not UI:LiftPage(panel) then
-        Label(panel,T("Deine Zentrale"),"GTFont_GameFontNormalLarge",0,-4,LW)
-        Label(panel,T("Dein Gildenalltag. Ein klarer Überblick."),"GTFont_GameFontHighlight",0,-34,LW,"soft")
+    local lifted=UI:LiftPage(panel)
+    if not lifted then
+        Label(panel,T("Deine Zentrale"),"GTFont_GameFontNormalLarge",0,-4,W)
+        Label(panel,T("Dein Gildenalltag. Ein klarer Überblick."),"GTFont_GameFontHighlight",0,-34,W,"soft")
     end
-
-    -- mit Symbolleiste ohne eigenen Titel: das Bild bekommt den frei gewordenen Platz
+    -- Aufteilung (06.12.2026): Begruessung oben, darunter die Modul-Kacheln im Raster.
+    -- Ab vier Kacheln zwei Reihen (2x2 bzw. 3x2), damit keine Kachel zu schmal wird;
+    -- die Begruessung wird dann flacher, ihr Knopf rueckt nach rechts unten.
     local lift=panel.__oneLifted or 0
-    local heroH=190+lift
-    local hero
-    if L then
-        hero=CreateFrame("Frame",nil,panel)
-        hero:SetPoint("TOPLEFT",panel,"TOPLEFT",L.x,-62)
-        hero:SetSize(L.width,190)
-    else
-        hero=Panel(panel,0,-62,W,heroH)
-    end
-    local heroHeader=ONE.Geometry:CardHeader(LW)
-    if L then heroHeader.x=0 heroHeader.width=L.width end
-    local textW=L and L.width or 415
-    -- Reiseroute (eigene Zeichnung, scripts/build_textures.py) ist eine reine dekorative TEXTUR. Darueber liegen echte,
-    -- frei aktualisierbare WoW-Labels und -Schaltflaechen. Gleiche Layoutmaße.
-    -- Ein anderes TGA je Farbpalette verhindert Farbkonflikte auf allen Skins.
+    -- Inhalt beginnt auf Hoehe der ersten Ansicht in Spalte 2 (wie alle Seiten); ohne Anhebung unter dem Titel
+    local TOP,GAP=(lifted and lift>0) and lift or 62,12
+    local BOTTOM=ONE.Geometry.tokens.contentHeight+lift-4
+    local PAD=ONE.Kit.card.pad
+    local hero=Panel(panel,0,-TOP,W,190+lift)
+    -- Reiseroute (eigene Zeichnung, scripts/build_textures.py, 1024x256) als reine Dekoration;
+    -- Ausschnitt so gewaehlt, dass das Bild nicht verzerrt wird
     local art=hero:CreateTexture(nil,"ARTWORK",nil,-7)
-    -- Die Festung liegt hinter der gemeinsamen Lichtreflexion (-6),
-    -- aber vor dem einfachen Kartenhintergrund (BACKGROUND).
-    art:SetPoint("TOPLEFT",hero,"TOPLEFT",2,-2)
-    art:SetPoint("BOTTOMRIGHT",hero,"BOTTOMRIGHT",-2,2)
-    -- Ein Bild fuer den nativen Look; der Inset-Rahmen bleibt sichtbar.
-    local heroTexture="Interface\\AddOns\\ONE_Core\\Textures\\Hero\\TripHero.tga"
-    local artReady=false
-    local function RefreshArt()
-        if artReady then return end
-        art:SetTexture(heroTexture)
-        -- im Buch-Aussehen kein dunkles Bild hinter der Tinte
-        art:ClearAllPoints()
-        art:SetPoint("TOPLEFT",hero,"TOPLEFT",4,-4)
-        art:SetPoint("BOTTOMRIGHT",hero,"BOTTOMRIGHT",-4,4)
-        artReady=true
-    end
-    RefreshArt()
-    Label(hero,"DEIN TAG IN AZEROTH","GTFont_GameFontNormalSmall",heroHeader.x,heroHeader.y,textW)
+    art:SetPoint("TOPLEFT",hero,"TOPLEFT",4,-4)
+    art:SetPoint("BOTTOMRIGHT",hero,"BOTTOMRIGHT",-4,4)
+    art:SetTexture("Interface\\AddOns\\ONE_Core\\Textures\\Hero\\TripHero.tga")
+    local textW=430
+    Label(hero,"DEIN TAG IN AZEROTH","GTFont_GameFontNormalSmall",PAD,-12,textW)
     -- Begruessung mit Namen und einem frechen Spruch (wechselt je Sitzung, manche passen zur Lage)
-    local heading=Label(hero,T("Willkommen zurück!"),"GTFont_GameFontNormalHuge",heroHeader.x,-54,textW)
-    local quip=Label(hero,"","GTFont_GameFontHighlight",heroHeader.x,-90,L and textW or 430,"soft")
+    local heading=Label(hero,T("Willkommen zurück!"),"GTFont_GameFontNormalHuge",PAD,-30,textW)
+    local quip=Label(hero,"","GTFont_GameFontHighlight",PAD,-62,textW,"soft")
     if quip.SetWordWrap then quip:SetWordWrap(true) end
-    Action(hero,T("Heutige Termine ansehen"),{
-        x=heroHeader.x,y=ONE.Geometry:BottomActionY(heroH),width=heroHeader.width,
-    },function() ONE.UI:OpenLink("today") end,"primary","primary","left")
+    if quip.SetMaxLines then quip:SetMaxLines(2) end
+    local todayButton=Action(hero,T("Heutige Termine ansehen"),{x=PAD,y=-100,width=W-2*PAD},
+        function() ONE.UI:OpenLink("today") end,"primary","primary","left")
+    local function PlaceHero(h,compact)
+        hero:SetHeight(h)
+        -- Bild 4:1: flache Flaeche -> oben Himmel abschneiden (Huegel und Sonne bleiben),
+        -- hohe Flaeche -> links/rechts gleich viel abschneiden
+        local iw,ih=W-8,h-8
+        local top=math.max(0,1-4*ih/iw)
+        local side=math.max(0,(1-iw/(4*ih))/2)
+        art:SetTexCoord(side,1-side,top,1)
+        local bh=ONE.Geometry.tokens.buttonHeight
+        local y=-(h-12-bh)
+        todayButton:ClearAllPoints()
+        if compact then
+            local bw=math.min(ONE.Geometry.tokens.actionWidths.primary,W-2*PAD)
+            todayButton:SetPoint("TOPLEFT",hero,"TOPLEFT",W-PAD-bw,y)
+        else
+            todayButton:SetPoint("TOPLEFT",hero,"TOPLEFT",PAD,y)
+        end
+    end
+    PlaceHero(190+lift,false)
 
-    -- Kachelreihe: jedes installierte Modul steuert eine Kachel bei
-    -- (Kit:RegisterTile). Bis zu drei Kacheln teilen sich die Breite.
+    -- Kacheln: jedes installierte Modul steuert eine bei (Kit:RegisterTile)
     local tileCards,builtVersion={},nil
+    local function Grid(n)
+        local cols=n<=3 and n or (n==4 and 2 or 3)
+        -- ohne angehobene Seite reicht der Platz nur fuer eine Reihe
+        if not lifted then cols=math.min(n,4) end
+        return cols,math.ceil(n/cols)
+    end
     local function BuildTiles()
         if ONE.Kit==nil or builtVersion==ONE.Kit.tilesVersion then return end
         for _,card in ipairs(tileCards) do card.frame:Hide() end
         tileCards={}
         local defs={}
-        for i,def in ipairs(ONE.Kit:Tiles()) do if i<=4 then defs[i]=def end end
-        if #defs==0 then builtVersion=ONE.Kit.tilesVersion return end
-        local weights={}
-        for i=1,#defs do weights[i]=1 end
-        local tileCols=UI.Layout:Columns(weights)
-        if R then
-            -- rechte Buchseite: Kacheln zu zweit nebeneinander
-            local cw=math.floor((R.width-12)/2)
-            for i=1,#defs do
-                tileCols[i]={x=R.x+((i-1)%2)*(cw+12),y=-4-math.floor((i-1)/2)*178,width=cw}
-            end
-        end
+        local most=lifted and 6 or 4
+        for i,def in ipairs(ONE.Kit:Tiles()) do if i<=most then defs[i]=def end end
+        builtVersion=ONE.Kit.tilesVersion
+        if #defs==0 then PlaceHero(190+lift,false) return end
+        local cols,rows=Grid(#defs)
+        local heroH=rows>1 and 130 or 190+lift
+        PlaceHero(heroH,rows>1)
+        local y0=TOP+heroH+GAP
+        local tileH=math.floor((BOTTOM-y0-(rows-1)*GAP)/rows)
+        local tileW=math.floor((W-(cols-1)*GAP)/cols)
         for i,def in ipairs(defs) do
-            local col=tileCols[i]
-            local frame=Panel(panel,col.x,col.y or (-267-lift),col.width,166)
-            local header=ONE.Geometry:CardHeader(col.width)
-            Label(frame,def.title or def.id,"GTFont_GameFontNormal",header.x,header.y,header.width)
-            local rule=frame:CreateTexture(nil,"ARTWORK")
-            if ONE.Themes.RegisterRule then ONE.Themes:RegisterRule(rule,"border") end
-            rule:SetPoint("TOPLEFT",header.ruleX,header.ruleY)
-            rule:SetSize(header.ruleWidth,header.ruleHeight)
-            local body=ONE.Kit:Stack(frame,header.x,-66,header.width,4)
-            -- Gemeinsamer Aktionsplatz unten in jeder Kachel
-            body.Action=function(_,label,handler,variant)
-                return Action(frame,label,{x=header.x,y=ONE.Geometry:BottomActionY(166),width=header.width},
-                    handler,variant or "secondary","card","left")
-            end
-            local ok,refresh=pcall(def.build,frame,body,col.width)
+            local col,row=(i-1)%cols,math.floor((i-1)/cols)
+            -- letzte Kachel einer Reihe nimmt den Rundungsrest, damit die rechte Kante buendig ist
+            local w=(col==cols-1) and (W-col*(tileW+GAP)) or tileW
+            local frame=ONE.Kit:Card(panel,col*(tileW+GAP),-(y0+row*(tileH+GAP)),w,tileH,def.title or def.id)
+            local body=frame.body
+            body.Action=function(_,label,handler,variant) return ONE.Kit:CardAction(frame,label,handler,variant) end
+            local ok,refresh=pcall(def.build,frame,body,w)
             tileCards[#tileCards+1]={frame=frame,refresh=ok and refresh or nil}
             if not ok then ONE:Print(T("Kachel '%s' fehlerhaft: %s", def.id, tostring(refresh))) end
         end
-        builtVersion=ONE.Kit.tilesVersion
     end
 
     return function()
         local name=UnitName and UnitName("player") or nil
         heading:SetText(name and T("Na %s!",name) or T("Willkommen zurück!"))
         quip:SetText(UI:Quip())
-        RefreshArt()
         BuildTiles()
         for _,card in ipairs(tileCards) do
             if card.refresh then
@@ -852,46 +839,71 @@ function UI:OpenOptions(cat)
     return true
 end
 
--- Ein Bedienelement in eigener Zeile (Frame), damit Ein-/Ausblenden und Verschieben einfach bleiben
-local ROW_H={check=26,dropdown=34,button=32,text=20}
+-- Optionen-Raster (06.12.2026, „funktional, hübsch und aufgeräumt“): jede Einstellung in einer
+-- eigenen Zeile (Frame). Beschriftung links (bricht um, die Zeile waechst mit), Bedienelement
+-- rechts in einer festen Spalte – Haken, Auswahl, Regler und Knoepfe stehen buendig untereinander.
+local OPT={labelY=5,checkH=24,dropH=26,sliderH=26,buttonH=ONE.Geometry.tokens.actionHeights.compact or 26,
+    gap=8,buttonGap=12,masterGap=16,sectionGap=20,sectionH=30,indent=20,valueW=48,radioStep=26}
+UI.OPTION_GRID=OPT
+-- Spalten einer Zeile der Breite W: Beschriftung ab labelX (eingerueckt je Stufe), Bedienelement ab controlX
+local function OptionColumns(W,indent)
+    local lx=4+(indent or 0)*OPT.indent
+    local cx=math.max(200,math.floor(W*.5))
+    return {labelX=lx,labelW=math.max(80,cx-16-lx),controlX=cx,controlW=math.max(120,W-cx-4)}
+end
+UI.OptionColumns=OptionColumns
+local function RowLabel(row,text,c)
+    return ONE.Kit:Text(row,text or "","body","text",c.labelX,-OPT.labelY,c.labelW,"wrap")
+end
+-- Schieberegler-Zeile im Raster: Beschriftung links, Regler und Wert rechts (auch fuer Module nutzbar,
+-- dann waechst die Zeile wie alle anderen mit der Beschriftung). Liefert slider, value.
+function UI.OptionSliderRow(row,w,label)
+    local c=OptionColumns(w)
+    row.cols,row.controlH=c,OPT.sliderH
+    row.label=RowLabel(row,label,c)
+    local value=ONE.Kit:Text(row,"","body","text",c.controlX+c.controlW-OPT.valueW,-OPT.labelY,OPT.valueW,"line")
+    if value.SetJustifyH then value:SetJustifyH("RIGHT") end
+    local slider=OptionSlider(row,c.controlX,-4,c.controlW-OPT.valueW-8)
+    return slider,value
+end
 local function BuildRow(child,o,W)
     local row=CreateFrame("Frame",nil,child)
-    row:SetSize(W,ROW_H[o.kind] or 26)
-    local x=(o.indent or 0)*22
+    row:SetSize(W,OPT.checkH)
+    local c=OptionColumns(W,o.indent)
+    row.cols=c
     local function Changed() if o.onChange then o.onChange() end UI:Refresh() end
     if o.kind=="check" then
-        row.box=ONE.Kit:Check(row,{point="TOPLEFT",x=x,y=0,label=o.label,tooltip=o.tooltip,get=o.get,set=o.set,onChange=Changed})
-        -- lange Beschriftungen umbrechen (Buch: nur 286 breit)
-        if row.box.label and row.box.label.SetWidth then
-            row.box.label:SetWidth(W-x-34)
-            if row.box.label.SetJustifyH then row.box.label:SetJustifyH("LEFT") end
-            if row.box.label.SetWordWrap then row.box.label:SetWordWrap(true) end
+        row.box=ONE.Kit:Check(row,{point="TOPLEFT",x=c.controlX,y=0,label=o.label,tooltip=o.tooltip,get=o.get,set=o.set,onChange=Changed})
+        row.controlH=OPT.checkH
+        -- Beschriftung in die linke Spalte (bricht um); Klick auf die Beschriftung schaltet mit
+        local lab=row.box.label
+        if lab then
+            if lab.ClearAllPoints then lab:ClearAllPoints() end
+            lab:SetPoint("TOPLEFT",row,"TOPLEFT",c.labelX,-OPT.labelY)
+            if lab.SetWidth then lab:SetWidth(c.labelW) end
+            if lab.SetJustifyH then lab:SetJustifyH("LEFT") end
+            if ONE.Fit then ONE.Fit:Wrap(lab) elseif lab.SetWordWrap then lab:SetWordWrap(true) end
+            row.label=lab
+            -- Modul-Hauptschalter: Beschriftung in Akzentfarbe (Rolle statt fester Farbe)
+            if o.master and ONE.Themes and ONE.Themes.RegisterText then ONE.Themes:RegisterText(lab,"accent") end
         end
-        if o.master and row.box.label and row.box.label.SetFontObject then
-            pcall(row.box.label.SetFontObject,row.box.label,"GTFont_GameFontNormal")
-            if row.box.label.SetTextColor then row.box.label:SetTextColor(1,.82,0) end
-        end
-        if o.note then
-            row.note=Label(row,o.note,"GTFont_GameFontHighlightSmall",x+30,-24,W-x-40,"soft")
-            if row.note.SetWordWrap then row.note:SetWordWrap(true) end
-        end
+        if row.box.SetHitRectInsets then row.box:SetHitRectInsets(-(c.controlX-c.labelX),0,0,0) end
+        if o.note then row.note=ONE.Kit:Text(row,o.note,"small","soft",c.labelX,-OPT.checkH,c.labelW,"wrap") end
         row.refresh=function()
             row.box:Refresh()
             if row.box.SetEnabled then row.box:SetEnabled(not o.enabled or o.enabled() and true or false) end
         end
     elseif o.kind=="dropdown" then
-        local dx,dy=x,-2
-        if o.label then
-            -- schmal (Buch): Auswahl unter die Beschriftung
-            local narrow=W-x<460
-            row.label=Label(row,o.label,"GTFont_GameFontHighlight",x+4,-7,narrow and W-x-8 or 200,"text")
-            if narrow then dx,dy,row.height=x+4,-26,60 else dx=x+210 end
-        end
-        row.dd=ONE.Kit:Dropdown(row,{point="TOPLEFT",x=dx,y=dy,width=math.min(o.width or 240,W-dx),tooltip=o.tooltip and T(o.tooltip),
+        if o.label then row.label=RowLabel(row,o.label,c) end
+        row.dd=ONE.Kit:Dropdown(row,{point="TOPLEFT",x=c.controlX,y=0,width=math.min(o.width or 240,c.controlW),tooltip=o.tooltip and T(o.tooltip),
             options=o.options,get=o.get,set=o.set,onChange=Changed})
+        row.controlH=OPT.dropH
         row.refresh=function() if row.dd.Refresh then row.dd:Refresh() end end
     elseif o.kind=="button" then
-        row.button=ONE.Widgets:Button(row,T(o.label),o.width or 220,24,"TOPLEFT",x+2,-2,function() if o.onClick then o.onClick() end UI:Refresh() end)
+        -- Knopf in der Bedienspalte (unter dem Regler/Haken, zu dem er gehoert), einheitlich hoch
+        row.button=ONE.Widgets:Button(row,T(o.label),math.min(o.width or 220,c.controlW),OPT.buttonH,"TOPLEFT",c.controlX,0,
+            function() if o.onClick then o.onClick() end UI:Refresh() end)
+        row.controlH=OPT.buttonH
         if o.tooltip and row.button.HookScript then
             row.button:HookScript("OnEnter",function(self)
                 if not GameTooltip then return end
@@ -902,27 +914,32 @@ local function BuildRow(child,o,W)
             row.button:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
         end
     elseif o.kind=="radio" then
+        if o.label then row.label=RowLabel(row,o.label,c) end
         row.checks={}
         local list=o.options()
         for i,opt in ipairs(list) do
-            row.checks[i]=ONE.Kit:Check(row,{point="TOPLEFT",x=x,y=-(i-1)*26,label=opt.text,tooltip=opt.tooltip,
+            local b=ONE.Kit:Check(row,{point="TOPLEFT",x=c.controlX,y=-(i-1)*OPT.radioStep,label=opt.text,tooltip=opt.tooltip,
                 get=function() return o.get()==opt.value end,
                 set=function() o.set(opt.value) end,onChange=Changed})
+            if b.label and b.label.SetWidth then b.label:SetWidth(c.controlW-28) end
+            row.checks[i]=b
         end
-        row.height=#list*26
+        row.controlH=math.max(OPT.checkH,#list*OPT.radioStep-2)
         row.refresh=function() for _,b in ipairs(row.checks) do b:Refresh() end end
     elseif o.kind=="text" then
-        row.text=Label(row,"","GTFont_GameFontHighlightSmall",x+4,-2,W-x-12,"soft")
-        if row.text.SetWordWrap then row.text:SetWordWrap(true) end
+        row.text=ONE.Kit:Text(row,"","small","soft",c.labelX,-2,W-c.labelX-4,"wrap")
         row.refresh=function()
             local t=type(o.label)=="function" and o.label() or o.label or ""
             row.text:SetText(T(t))
         end
     elseif o.kind=="custom" then
-        local refresh,height=o.build(row,W-x)
+        -- eigener Aufbau des Moduls; nutzt er UI.OptionSliderRow, gilt das Raster
+        row.cols=nil
+        local refresh,height=o.build(row,W-(o.indent or 0)*OPT.indent)
         row.refresh=refresh
         row.height=height or o.height
     end
+    if row.controlH then row:SetSize(W,row.controlH) end
     return row
 end
 local function StringHeight(fs,fallback)
@@ -930,22 +947,28 @@ local function StringHeight(fs,fallback)
     if type(sh)~="number" or sh<=0 then sh=fallback end
     return sh
 end
+-- Hoehe einer Zeile: hoeher als ihr Bedienelement, sobald Beschriftung oder Erklaerung umbrechen
 local function RowHeight(row,o)
-    if row.height then return row.height end
-    local h=ROW_H[o.kind] or 26
-    if o.kind=="text" then return StringHeight(row.text,14)+8 end
-    if o.kind=="check" then
-        -- umgebrochene Beschriftung: Zeile waechst mit
-        local lh=StringHeight(row.box.label,12)
-        if lh>16 then h=lh+12 end
-        if row.note then
-            row.note:ClearAllPoints()
-            row.note:SetPoint("TOPLEFT",row,"TOPLEFT",(o.indent or 0)*22+30,-h+2)
-            h=h+StringHeight(row.note,14)+8
-        end
+    if o.kind=="text" then return math.ceil(StringHeight(row.text,14))+4 end
+    local c=row.cols
+    if not c then return row.height or OPT.checkH end
+    local bottom=row.label and OPT.labelY+StringHeight(row.label,16) or 0
+    if row.note then
+        local top=math.max(bottom,OPT.labelY+16)+2
+        row.note:ClearAllPoints()
+        row.note:SetPoint("TOPLEFT",row,"TOPLEFT",c.labelX,-top)
+        bottom=top+StringHeight(row.note,14)
     end
-    return h
+    return math.max(row.controlH or OPT.checkH,math.ceil(bottom)+3,row.height or 0)
 end
+-- Abstand vor einer Zeile: Knoepfe 12, nach dem Modul-Hauptschalter etwas mehr, sonst 8
+local function RowGap(prev,o)
+    if not prev then return 0 end
+    if prev.master then return OPT.masterGap end
+    if prev.kind=="button" or o.kind=="button" then return OPT.buttonGap end
+    return OPT.gap
+end
+UI.OptionRowHeight=RowHeight
 
 -- Suche in den Optionen (Gesamtpruefung 23.11.2026, Idee wie Leatrix Plus): Treffer aus allen Bereichen,
 -- gesucht wird in Beschriftung, Erklaerung, Abschnitt und Bereich (deutsch und englisch).
@@ -986,39 +1009,34 @@ function UI:SearchOptions(text)
 end
 
 local function BuildOptions(panel)
+    -- Aufbau (06.12.2026): Werkzeugzeile mit Suche oben (26 hoch), darunter ab y=-38 links die
+    -- Bereiche als Karte, rechts die Einstellungen als Karte (gleiche Oberkante, 12 Abstand).
+    -- Glas: die Bereiche stehen in der mittleren Spalte, rechts nur die Einstellungen.
     local W=UI.Layout.width
     local H=ONE.Geometry.tokens.contentHeight or 437
-    local L,R
-    -- Glas: die Bereiche stehen in der mittleren Spalte, rechts nur die Einstellungen
+    local page=ONE.Kit.page
+    local GAP=page.gap
+    local TOP=page.toolbarH+GAP
     local glass=GlassActive()
-    if glass then R={x=0,width=W} end
-    -- Buch: links die Bereiche, rechts die Einstellungen; sonst Liste 150 breit links
-    local listX,listW=L and L.x or 0,L and math.min(L.width,220) or 150
-    local paneX=R and R.x or listW+10
-    local paneW=R and R.width or W-listW-10
-    local top=0
-    if L then
-        Label(panel,T("Optionen"),"GTFont_GameFontNormalLarge",listX,-4,L.width,"accent")
-        top=-34
-    end
-    local list=L and CreateFrame("Frame",nil,panel) or Panel(panel,listX,top,listW,H+top)
-    if L then list:SetPoint("TOPLEFT",panel,"TOPLEFT",listX,top) list:SetSize(listW,H+top) end
-    local pane=R and CreateFrame("Frame",nil,panel) or Panel(panel,paneX,0,paneW,H)
-    if R then pane:SetPoint("TOPLEFT",panel,"TOPLEFT",paneX,0) pane:SetSize(paneW,H) end
+    local listW=160
+    local paneX=glass and 0 or listW+GAP
+    local paneW,paneH=W-paneX,H-TOP
+    local list
     if glass then
+        list=CreateFrame("Frame",nil,panel)
         list:Hide()
-        ONE.Themes:RegisterPanel(pane)
+    else
+        list=ONE.Kit:Card(panel,0,-TOP,listW,paneH)
     end
-    -- rechts scrollbar (Mausrad); die Leiste der Vorlage sitzt rechts innen
-    local innerW=paneW-44
-    -- Suchfeld ueber den Einstellungen
-    local okSearch,search=pcall(CreateFrame,"EditBox",nil,pane,"SearchBoxTemplate")
+    local pane=ONE.Kit:Card(panel,paneX,-TOP,paneW,paneH)
+    -- Suchfeld in der Werkzeugzeile (Blizzard-Suchfeld; sein Rahmen ragt 5 nach links)
+    local okSearch,search=pcall(CreateFrame,"EditBox",nil,panel,"SearchBoxTemplate")
     if not okSearch or not search then
-        search=CreateFrame("EditBox",nil,pane)
+        search=CreateFrame("EditBox",nil,panel)
         if search.SetFontObject and GameFontHighlight then search:SetFontObject(GTFont_GameFontHighlight) end
     end
-    search:SetSize(math.min(innerW,320),22)
-    search:SetPoint("TOPLEFT",pane,"TOPLEFT",18,-8)
+    search:SetSize(260,20)
+    search:SetPoint("TOPLEFT",panel,"TOPLEFT",6,-math.floor((page.toolbarH-20)/2))
     if search.SetAutoFocus then search:SetAutoFocus(false) end
     if search.HookScript then
         search:HookScript("OnTextChanged",function(box)
@@ -1034,10 +1052,13 @@ local function BuildOptions(panel)
         search:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
     end
     UI.optionsSearchBox=search
+    -- Einstellungen scrollen (Mausrad); die Leiste der Vorlage sitzt rechts innen in der Karte
+    local PAD,SCROLLBAR=12,30
+    local innerW=paneW-PAD-SCROLLBAR
     local ok,scroll=pcall(CreateFrame,"ScrollFrame",nil,pane,"UIPanelScrollFrameTemplate")
     if not ok or not scroll then scroll=CreateFrame("ScrollFrame",nil,pane) end
-    scroll:SetPoint("TOPLEFT",pane,"TOPLEFT",12,-38)
-    scroll:SetSize(innerW,H-48)
+    scroll:SetPoint("TOPLEFT",pane,"TOPLEFT",PAD,-PAD)
+    scroll:SetSize(innerW,paneH-2*PAD)
     if scroll.EnableMouseWheel and not scroll.ScrollBar then
         scroll:EnableMouseWheel(true)
         scroll:SetScript("OnMouseWheel",function(self,delta)
@@ -1049,54 +1070,73 @@ local function BuildOptions(panel)
     local child=CreateFrame("Frame",nil,scroll)
     child:SetSize(innerW,10)
     scroll:SetScrollChild(child)
-    UI.optionsScroll,UI.optionsChild=scroll,child
+    UI.optionsScroll,UI.optionsChild,UI.optionsPane=scroll,child,pane
     local catButtons,rows,heads={},{},{}
+    UI.optionsRows,UI.optionsHeads=rows,heads
     local shownCat
+    -- Bereichsliste: Trennlinie zwischen Kern-Bereichen und Modulen
+    local listRule=list:CreateTexture(nil,"ARTWORK")
+    listRule:SetSize(math.max(1,listW-16),1)
+    if ONE.Themes and ONE.Themes.RegisterRule then ONE.Themes:RegisterRule(listRule,"border") end
+    listRule:Hide()
+    local function Tint(fs,role)
+        if not (fs and fs.SetTextColor and ONE.Themes and ONE.Themes.Current and ONE.Kit) then return end
+        local col=ONE.Kit:TextColor(ONE.Themes:Current(),role)
+        if col then fs:SetTextColor(col[1],col[2],col[3]) end
+    end
     local function CatButton(i)
         local b=catButtons[i]
         if b then return b end
         b=CreateFrame("Button",nil,list)
-        b:SetSize(listW-8,22)
-        local sel=b:CreateTexture(nil,"BACKGROUND")
-        sel:SetAllPoints(b)
-        sel:SetColorTexture(1,.82,0,.15)
+        b:SetSize(listW-16,24)
+        b.sel=ONE.Kit:Selection(b)
         local hover=b:CreateTexture(nil,"HIGHLIGHT")
         hover:SetAllPoints(b)
         hover:SetColorTexture(1,1,1,.07)
-        local text=b:CreateFontString(nil,"OVERLAY","GTFont_GameFontNormal")
+        local text=ONE.Kit:Text(b,"","body","accent",10,0,listW-36,"line")
+        text:ClearAllPoints()
         text:SetPoint("LEFT",b,"LEFT",10,0)
-        text:SetJustifyH("LEFT")
-        if ONE.Themes and ONE.Themes.RegisterText then ONE.Themes:RegisterText(text,"accent") end
-        b.caption,b.sel=text,sel
+        b.caption=text
         b.SetText=function(_,t) text:SetText(t) end
         b.GetText=function() return text:GetText() end
         catButtons[i]=b
         return b
     end
+    -- Abschnittskopf wie ein Kartentitel: Ueberschrift in Akzentfarbe mit feiner Linie
     local function Head(key,title)
         local h=heads[key]
         if not h then
-            h=Label(child,title,"GTFont_GameFontNormal",2,0,innerW-4,"accent")
+            local fs,rule=ONE.Kit:Section(child,title,4,0,innerW-4)
+            h={fs=fs,rule=rule}
             heads[key]=h
         end
         return h
     end
-    local noHit=Label(child,"","GTFont_GameFontHighlight",4,-4,innerW-12,"soft")
-    if noHit.SetWordWrap then noHit:SetWordWrap(true) end
+    local function PlaceHead(h,y,used)
+        h.fs:ClearAllPoints() h.fs:SetPoint("TOPLEFT",child,"TOPLEFT",4,y) h.fs:Show()
+        h.rule:ClearAllPoints() h.rule:SetPoint("TOPLEFT",child,"TOPLEFT",4,y-21) h.rule:Show()
+        h.y=y
+        used[h]=true
+        return y-OPT.sectionH
+    end
+    local noHit=ONE.Kit:Text(child,"","body","soft",4,-4,innerW-8,"wrap")
     local function Place(o,y,used)
         local row=rows[o.id]
         if not row then row=BuildRow(child,o,innerW) rows[o.id]=row end
         if row.refresh then row.refresh() end
+        local h=RowHeight(row,o)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT",child,"TOPLEFT",0,y)
+        row:SetHeight(h)
         row:Show()
+        row.y,row.h=y,h
         used[row]=true
-        return y-RowHeight(row,o)-(o.master and 6 or 0)
+        return y-h
     end
     local function Finish(y,used,key)
         for _,row in pairs(rows) do if not used[row] then row:Hide() end end
-        for _,h in pairs(heads) do if not used[h] then h:Hide() end end
-        child:SetHeight(math.max(10,-y+10))
+        for _,h in pairs(heads) do if not used[h] then h.fs:Hide() h.rule:Hide() end end
+        child:SetHeight(math.max(10,-y+8))
         if shownCat~=key then
             shownCat=key
             if scroll.SetVerticalScroll then scroll:SetVerticalScroll(0) end
@@ -1105,35 +1145,35 @@ local function BuildOptions(panel)
     end
     -- Suchergebnis: je Bereich und Abschnitt eine Ueberschrift "Bereich › Abschnitt"
     local function LayoutSearch(text)
-        local y,used,last=0,{},nil
+        local y,used,last,prev=0,{},nil,nil
         local hits=UI:SearchOptions(text)
         for _,hit in ipairs(hits) do
             local o,c=hit.entry,hit.cat
             local key=c.id.."|"..(o.section or "")
             if key~=last then
                 last=key
-                if y<0 then y=y-10 end
+                if y<0 then y=y-OPT.sectionGap end
                 local title=T(c.title)..((o.section and o.section~="") and ("  ›  "..T(o.section)) or "")
-                local h=Head("search|"..key,title)
-                h:SetText(title)
-                h:ClearAllPoints() h:SetPoint("TOPLEFT",child,"TOPLEFT",2,y) h:Show()
-                used[h]=true
-                y=y-22
+                local h=Head("search|"..key,"")
+                h.fs:SetText(title)
+                y=PlaceHead(h,y,used)
+                prev=nil
             end
+            y=y-RowGap(prev,o)
             y=Place(o,y,used)
+            prev=o
         end
         if #hits==0 then
             noHit:SetText(T("Nichts gefunden zu „%s“. Anders schreiben oder links einen Bereich wählen.",text))
             noHit:Show()
-            y=-30
+            y=-math.ceil(StringHeight(noHit,16))-8
         else noHit:Hide() end
         Finish(y,used,"search:"..Fold(text))
         return #hits
     end
     local function Layout(cat)
         noHit:Hide()
-        local y=0
-        local used={}
+        local y,used,prev=0,{},nil
         local lastSection
         for _,o in ipairs(UI:CategoryEntries(cat)) do
             if not o.visible or o.visible() then
@@ -1141,14 +1181,14 @@ local function BuildOptions(panel)
                 if sec~=lastSection then
                     lastSection=sec
                     if sec~="" then
-                        if y<0 then y=y-10 end
-                        local h=Head(cat.."|"..sec,T(sec))
-                        h:ClearAllPoints() h:SetPoint("TOPLEFT",child,"TOPLEFT",2,y) h:Show()
-                        used[h]=true
-                        y=y-22
+                        if y<0 then y=y-OPT.sectionGap end
+                        y=PlaceHead(Head(cat.."|"..sec,sec),y,used)
+                        prev=nil
                     end
                 end
+                y=y-RowGap(prev,o)
                 y=Place(o,y,used)
+                prev=o
             end
         end
         Finish(y,used,cat)
@@ -1157,12 +1197,18 @@ local function BuildOptions(panel)
         local cats=UI:CategoryList()
         local cat=UI.optionsCategory
         if not (cat and UI.categories[cat]) then cat="general" UI.optionsCategory=cat end
-        local y,title=-6,""
+        local y,title=-8,""
+        listRule:Hide()
         for i,c in ipairs(cats) do
             local b=CatButton(i)
-            if i>1 and c.core~=cats[i-1].core then y=y-10 end
+            if i>1 and c.core~=cats[i-1].core then
+                listRule:ClearAllPoints()
+                listRule:SetPoint("TOPLEFT",list,"TOPLEFT",8,y-5)
+                listRule:Show()
+                y=y-10
+            end
             b:ClearAllPoints()
-            b:SetPoint("TOPLEFT",list,"TOPLEFT",4,y)
+            b:SetPoint("TOPLEFT",list,"TOPLEFT",8,y)
             b:SetText(T(c.title))
             b.categoryId=c.id
             b:SetScript("OnClick",function()
@@ -1170,10 +1216,10 @@ local function BuildOptions(panel)
                 UI:ClearOptionsSearch()
                 UI:Refresh()
             end)
-            if c.id==cat then b.sel:Show() if b.caption.SetTextColor then b.caption:SetTextColor(1,1,1) end
-            else b.sel:Hide() if b.caption.SetTextColor then b.caption:SetTextColor(1,.82,0) end end
+            b.sel:Set(c.id==cat)
+            Tint(b.caption,c.id==cat and "text" or "accent")
             b:Show()
-            y=y-24
+            y=y-26
             if c.id==cat then title=c.title end
         end
         for i=#cats+1,#catButtons do catButtons[i]:Hide() end
@@ -1220,24 +1266,16 @@ local function RegisterCoreSettings()
         set=function(v) if ONE.MinimapButton then ONE.MinimapButton:SetVisible(v) end end})
     -- Darstellung
     Set("look","Fenster",{id="windowScale",kind="custom",order=10,searchText={"Fenstergröße"},build=function(row,w)
-        local sw=math.min(w-80,300)
-        Label(row,T("Fenstergröße"),"GTFont_GameFontHighlight",4,-2,sw-60,"text")
-        local value=Label(row,"","GTFont_GameFontHighlight",sw-56,-2,60,"text")
-        if value.SetJustifyH then value:SetJustifyH("RIGHT") end
-        local slider=OptionSlider(row,4,-22,sw)
+        local slider,value=UI.OptionSliderRow(row,w,"Fenstergröße")
         slider:SetValueStep(.05)
         ONE.WindowScale:AttachControls(slider,value)
-        return nil,48
+        return nil
     end})
     Set("look","Fenster",{id="windowReset",kind="button",label="Fenstergröße zurücksetzen",order=11,
         onClick=function() ONE.WindowScale:Reset() end})
     local scales=ONE.Kit and ONE.Kit.scales or {1}
     Set("look","Schrift",{id="fontScale",kind="custom",order=20,searchText={"Schriftgröße"},build=function(row,w)
-        local sw=math.min(w-80,300)
-        Label(row,T("Schriftgröße"),"GTFont_GameFontHighlight",4,-2,sw-60,"text")
-        local value=Label(row,"","GTFont_GameFontHighlight",sw-56,-2,60,"text")
-        if value.SetJustifyH then value:SetJustifyH("RIGHT") end
-        local slider=OptionSlider(row,4,-22,sw)
+        local slider,value=UI.OptionSliderRow(row,w,"Schriftgröße")
         slider:SetMinMaxValues(1,#scales)
         slider:SetValueStep(1)
         slider:SetScript("OnValueChanged",function(_,v)
@@ -1249,7 +1287,7 @@ local function RegisterCoreSettings()
             local kit=ONE.Kit.Settings()
             value:SetText(math.floor(kit.fontScale*100+.5).." %")
             for i,s in ipairs(scales) do if math.abs(s-kit.fontScale)<.001 and slider.SetValue then slider:SetValue(i) end end
-        end,48
+        end
     end})
     Set("look","Schrift",{id="contrast",label="Hoher Kontrast",order=21,
         tooltip="Nebentexte werden so hell wie normaler Text.",

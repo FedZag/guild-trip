@@ -576,7 +576,7 @@ function Arrow:Refresh()
         end
     end
     if not peer then
-        self:Stop("Navi beendet: keine Position von " .. ShortName(self.target) .. " seit über 5 Minuten.")
+        self:Stop(T("Navi beendet: keine Position von %s seit über 5 Minuten.", ShortName(self.target)))
         return
     end
     local pc, px, py = Travel.PlayerWorld()

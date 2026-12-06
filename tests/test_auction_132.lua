@@ -206,6 +206,15 @@ for _ = 1, A.AUTO_WAIT - 3 do if #timers > 0 then table.remove(timers, 1)() end 
 AuctionHouseFrame:SetDisplayMode(modes.CommoditiesSell)
 RunTimers()
 assert(C_AuctionHouse.asked == asked and not A.scanning, "zum Verkaufen gewechselt: nicht holen")
+-- Pruefung 06.12.: kurz Verkaufen und zurueck zwischen zwei Sekunden-Pruefungen zaehlt auch
+AuctionHouseFrame:SetDisplayMode(modes.Buy)
+Fire("AUCTION_HOUSE_CLOSED")
+Fire("AUCTION_HOUSE_SHOW")
+if #timers > 0 then table.remove(timers, 1)() end
+AuctionHouseFrame:SetDisplayMode(modes.ItemSell)
+AuctionHouseFrame:SetDisplayMode(modes.Buy)
+RunTimers()
+assert(C_AuctionHouse.asked == asked and not A.scanning, "kurzer Verkaufen-Besuch: nicht holen")
 -- neuer Besuch, im Kaufen-Reiter bleiben -> holen
 AuctionHouseFrame:SetDisplayMode(modes.Buy)
 Fire("AUCTION_HOUSE_CLOSED")

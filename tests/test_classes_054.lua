@@ -11,6 +11,10 @@ local function Region(kind, parent)
     function r:Hide() self.shown = false end
     function r:SetScript(e, fn) self.scripts[e] = fn end
     function r:SetPoint(...) self.point = {...} end
+    function r:ClearAllPoints() self.point = nil end
+    function r:SetSize(w, h) self.w, self.h = w, h end
+    function r:SetWidth(w) self.w = w end
+    function r:SetHeight(h) self.h = h end
     function r:CreateTexture() return Region("Texture", self) end
     function r:CreateFontString() return Region("FontString", self) end
     function r:GetFrameLevel() return 1 end
@@ -29,7 +33,10 @@ ONE.UI = {AddTab = function(_, id, title, builder) tabs[id] = {title = title, re
         assert(o.id ~= "classSpec", "Spielstil nicht doppelt in den Optionen")
         if o.id == "classSituation" then assert(o.category == "classes") ONE.sit = o end
         return true end}
-ONE.Kit = {List = function(_, parent, opts)
+-- echte Kit-Bausteine (Card, Text, Section, Selection, CardAction); Liste/Auswahl/Haekchen als Attrappe
+assert(loadfile(root .. "/ONE_Core/Kit.lua"))("ONE_Core", ONE)
+ONE.Geometry = {tokens = {actionHeights = {compact = 26}, actionWidths = {compact = 176}}}
+local kitMock = {List = function(_, parent, opts)
         assert(parent, "Liste ohne Elternfenster")
         local l = Region("Frame", parent)
         function l:SetItems(items) self.items = items end
@@ -48,11 +55,22 @@ ONE.Kit = {List = function(_, parent, opts)
         if opts.label == "Leisten automatisch aktuell halten" then ONE.check = opts end
         local b = Region("CheckButton", parent)
         function b:Refresh() self.checked = opts.get() end return b end}
+for k, fn in pairs(kitMock) do ONE.Kit[k] = fn end
+-- alle Karten der Seite merken (Lage/Groesse fuer die Raster-Pruefung)
+local cards = {}
+local realCard = ONE.Kit.Card
+ONE.Kit.Card = function(self, parent, x, y, w, h, title)
+    local f = realCard(self, parent, x, y, w, h, title)
+    cards[#cards + 1] = f
+    return f
+end
 local buttons = {}
 ONE.Widgets = {
     NaviArrow = function(_, parent, size, point, x, y, cb, tip)
         local b = Region("Button", parent); b:SetScript("OnClick", cb); b.tip = tip; return b end,
-    Button = function(_, parent, text, w, h, point, x, y, cb) assert(parent, "Knopf ohne Elternfenster: " .. tostring(text)) local b = Region("Button", parent); b.text = text; b.click = cb; buttons[text] = b; return b end,
+    Button = function(_, parent, text, w, h, point, x, y, cb) assert(parent, "Knopf ohne Elternfenster: " .. tostring(text)) local b = Region("Button", parent); b.text = text; b.click = cb; b:SetSize(w, h); b:SetPoint(point, parent, point, x, y); buttons[text] = b; return b end,
+    ActionButton = function(self, parent, text, region, cb)
+        local b = self:Button(parent, text, 176, 26, "TOPLEFT", region.x, region.y, cb); b.region = region; return b end,
     PageHeader = function(_, parent) return Region("FontString", parent), Region("FontString", parent) end,
     EmptyState = function(_, parent) return Region("Frame", parent) end,
 }
@@ -132,6 +150,85 @@ assert(not p:Knows(15407), "Gedankenschinden noch nicht gelernt")
 -- 2) Seite: Kopf und Leisten
 local Page = c.Page
 tabs.classes.refresh()
+
+-- Raster (Gestaltungsregeln 06.12.2026): alle sichtbaren Karten einer Ansicht liegen unter der
+-- Werkzeugzeile (ab y = -38) innerhalb 726 x 437 und ueberlappen sich nicht; Knoepfe der Werkzeugzeile
+-- liegen in 0..-26; Inhalte (Leisten-Abschnitte, Tipp, Symbole, Kartenknoepfe, Talente) bleiben in ihrer Karte.
+local function Abs(f)
+    local x, y, a = 0, 0, f
+    while a and a.point do
+        assert(a.point[1] == "TOPLEFT" and a.point[3] == "TOPLEFT" and type(a.point[2]) == "table",
+            "Lage nur relativ zur oberen linken Ecke erwartet")
+        x, y, a = x + (a.point[4] or 0), y + (a.point[5] or 0), a.point[2]
+    end
+    return x, y
+end
+local function Visible(f)
+    while f do if f.shown == false then return false end f = f.parent end
+    return true
+end
+local function Rect(f) local x, y = Abs(f) return {x = x, y = y, w = f.w, h = f.h} end
+local function Inside(r, box, what)
+    assert(r.w and r.h and box.w and box.h, "Groesse fehlt: " .. what)
+    assert(r.x >= box.x - .01 and r.x + r.w <= box.x + box.w + .01 and r.y <= box.y + .01 and r.y - r.h >= box.y - box.h - .01,
+        string.format("%s ragt hinaus: %d,%d %dx%d in %d,%d %dx%d", what, r.x, r.y, r.w, r.h, box.x, box.y, box.w, box.h))
+end
+local function CheckLayout(view)
+    local page = {x = 0, y = 0, w = 726, h = 437}
+    local body = {x = 0, y = -38, w = 726, h = 399}
+    local shown = {}
+    for _, card in ipairs(cards) do
+        if Visible(card) then
+            local r = Rect(card)
+            r.card = card
+            Inside(r, body, view .. ": Karte " .. tostring(card.title and card.title.text))
+            shown[#shown + 1] = r
+        end
+    end
+    assert(#shown >= 2, view .. ": Karten fehlen")
+    for i = 1, #shown do for j = i + 1, #shown do
+        local a, b = shown[i], shown[j]
+        local apart = a.x + a.w <= b.x + .01 or b.x + b.w <= a.x + .01 or a.y - a.h >= b.y - .01 or b.y - b.h >= a.y - .01
+        assert(apart, view .. ": Karten ueberlappen (" .. tostring(a.card.title and a.card.title.text) .. " / "
+            .. tostring(b.card.title and b.card.title.text) .. ")")
+        -- Abstand zwischen Karten genau oder mindestens 12
+        local gapX = math.max(b.x - (a.x + a.w), a.x - (b.x + b.w))
+        local gapY = math.max((a.y - a.h) - b.y, (b.y - b.h) - a.y)
+        assert(math.max(gapX, gapY) >= 12 - .01, view .. ": weniger als 12 zwischen Karten")
+    end end
+    for _, b in pairs(buttons) do
+        if Visible(b) and b.point and b.h and b.h <= 26 and b.point[1] == "TOPLEFT" then
+            local r = Rect(b)
+            if r.y > -38 then Inside(r, {x = 0, y = 0, w = 726, h = 26}, view .. ": Knopf " .. b.text) end
+        end
+    end
+    -- Inhalte bleiben in ihrer Karte
+    local function In(f, card, what) if f and Visible(f) and f.w then Inside(Rect(f), Rect(card), view .. ": " .. what) end end
+    if view == "Leisten" then
+        for i, block in ipairs(Page.bars) do In(block, Page.barsCard, "Leiste " .. i) end
+        In(Page.tipHit, Page.barsCard, "Tipp")
+        for i, icon in ipairs(Page.unused) do In(icon, Page.barsCard, "nicht eingeplant " .. i) end
+        In(Page.spendButton, Page.talentCard, "Knopf Talentpunkt")
+        In(Page.commitButton, Page.talentCard, "Knopf bestaetigen")
+        In(Page.talentIcon, Page.talentCard, "Talent-Symbol")
+        -- Tipp und nicht eingeplante Zauber liegen unter der letzten Leiste
+        local last = Rect(Page.bars[3])
+        assert(Rect(Page.tipHit).y < last.y - last.h, "Tipp unter den Leisten")
+    elseif view == "Talente" then
+        for _, node in ipairs(Page.treeView.nodes) do
+            if Visible(node) then In(node, Page.treeView.cards[node.talent.group], "Talent " .. node.talent.spell) end
+        end
+        local lr = Rect(Page.treeView.legend)
+        for _, card in ipairs(Page.treeView.cards) do
+            if Visible(card) then local r = Rect(card) assert(lr.y <= r.y - r.h - 12 + .01, "Legende 12 unter den Baum-Karten") end
+        end
+        assert(lr.y - 16 >= -437 - .01, "Legende innerhalb 437")
+    end
+    for _, r in ipairs(shown) do Inside(r, page, view) end
+end
+CheckLayout("Leisten")
+assert(Page.barsCard.h == 399 and Page.talentCard.h + Page.trainerCard.h + Page.gearCard.h + 24 == 399,
+    "beide Spalten fuellen die Hoehe gleich")
 assert(Page.heading.text == "Priester · Stufe 20" and Page.sub.text == "Schatten · Leveln · 11 Talentpunkte", Page.sub.text)
 -- Situationen: Automatisch erkennt die Instanz; Plaetze bleiben, Ablauf/Werte/Tipp aendern sich
 local soloFlow = Page.flowFull
@@ -162,18 +259,19 @@ local function BarText(card)
     end
     return table.concat(out, ",")
 end
-assert(Page.bars[1].title.text == "Leiste 1 · Kampf" and Page.bars[1].note.text == "Tasten 1–8")
-assert(BarText(Page.bars[1]) == "1:17,2:970,3:2944,4:8102,5:15286(bald),6:15407(bald),7:5019,8:15473(bald)", BarText(Page.bars[1]))
-assert(Page.bars[2].title.text == "Leiste 2 · Notfall & Heilung" and Page.bars[3].title.text == "Leiste 3 · Hilfe")
+assert(Page.bars[1].title.text == "LEISTE 1 · KAMPF" and Page.bars[1].note.text == "Tasten 1–9")
+assert(BarText(Page.bars[1]) == "1:17,2:8102,3:970,4:2944,5:15286(bald),6:15407(bald),7:1309595(bald),8:5019,9:15473(bald)", BarText(Page.bars[1]))
+assert(Page.bars[2].title.text == "LEISTE 2 · NOTFALL & HEILUNG" and Page.bars[3].title.text == "LEISTE 3 · HILFE")
 assert(Page.bars[2].icons[1].spellID == 1277324 and Page.bars[2].icons[1].key.text == "", "Leiste 2 ohne Tastenzahl")
-assert(Page.flowFull == "Vorher: Seelenstärke, Inneres Feuer, ab 40 Schattengestalt · 1 vorher · 2 · 3 · 4 · 5 · 6 Füller · Mana: 7", Page.flowFull)
+-- 06.12.2026: Ablauf nach Wowhead (Schattenwort: Tod neu auf Taste 7)
+assert(Page.flowFull == "Vorher: Seelenstärke, Inneres Feuer, Schattengestalt (ab 42) · 1 vor dem Ziehen · 2 zum Eröffnen und bei Abklingen · 3 · 4 nur bei zähen Gegnern · 5 halten, heilt dich · 6 Füller, nie früh abbrechen · 7 zum Erledigen (ab 32; schadet dir, wenn er überlebt) · 8 zum Erledigen, spart Mana · mehrere: 3 auf jeden", Page.flowFull)
 -- Ablauf als Symbole: Schild (4) vorher › Gedankenschlag (1) Start › Schmerz (2) › Schinden (3) bis tot › Zauberstab (5) Mana knapp
 local flowIcons = {}
 for i = 1, Page.flowRow.used.icons do flowIcons[i] = Page.flowRow.icons[i].spellID end
 assert(table.concat(flowIcons, ",") == "1243,588", table.concat(flowIcons, ","))
 local flowTexts = {}
 for i = 1, Page.flowRow.used.texts do flowTexts[i] = Page.flowRow.texts[i].text end
-assert(table.concat(flowTexts, "|") == "Buffs:|||Ablauf:|1|vorher|›|2|›|3|›|4|›|5|›|6|Füller|›|7|Mana", table.concat(flowTexts, "|"))
+assert(table.concat(flowTexts, "|") == "Buffs:|||Ablauf:|1|›|2|›|3|›|4|›|5|›|6|›|7|›|8", table.concat(flowTexts, "|"))
 -- Zerlegen einzelner Schritte
 local P = c.Page.ParseStep
 local pos, label = P("6 oder 5 von hinten", 8)
@@ -188,15 +286,15 @@ pos, label = P("6 unter 20 %", 8)
 assert(pos[1] == 6 and label == "unter 20 %")
 pos, label = P("9 zu gross", 8)
 assert(#pos == 0 and label == "9 zu gross", "nur vorhandene Plaetze")
-assert(Page.talentName.text == "Willensentzug" and Page.talentRank.text == "Rang 0 / 5", "naechster Talentpunkt")
+assert(Page.talentName.text == "Zauberstab-Spezialisierung" and Page.talentRank.text == "Rang 0 / 2", "naechster Talentpunkt")
 assert(Page.trainer.text == "Stufe 22" and Page.stats.text == "Willenskraft › Intelligenz › Ausdauer")
 assert(Page.gearNote.text == "", "Zauberstab vorhanden")
-assert(Page.tip.text:find("Willensentzug zuerst"), "Tipp passt")
+assert(Page.tip.text:find("Willensentzug gleich nach"), "Tipp passt")
 -- Tooltip zeigt den eigenen Rang; ausgegraute Plaetze sagen "noch nicht gelernt"
 local shown, extra
 GameTooltip = {SetOwner = function() end, SetSpellByID = function(_, id) shown = id end, Show = function() end,
     Hide = function() end, AddLine = function(_, t) extra = t end}
-Page.bars[1].icons[2].scripts.OnEnter(Page.bars[1].icons[2])
+Page.bars[1].icons[3].scripts.OnEnter(Page.bars[1].icons[3])
 assert(shown == 970 and extra == nil, "Tooltip mit eigenem Rang")
 Page.bars[1].icons[5].scripts.OnEnter(Page.bars[1].icons[5])
 assert(extra and extra:find("Noch nicht gelernt"))
@@ -227,16 +325,24 @@ for _, node in ipairs(Page.treeView.nodes) do if node.shown then byspell[node.ta
 local count = 0
 for _ in pairs(byspell) do count = count + 1 end
 assert(count == 7 and not byspell[14889], "7 Talente, Ausreisser ignoriert")
-assert(byspell[15270].border.color[1] == 1 and byspell[15270].border.color[2] == .82, "naechster Punkt gold")
+assert(byspell[14524].border.color[1] == 1 and byspell[14524].border.color[2] == .82, "naechster Punkt gold")
 assert(byspell[15260].border.color[2] == .85 and byspell[15260].rank.text == "5/5", "gesetzt gruen")
-assert(byspell[15270].order.text:find("1") and byspell[15270].planText == "Plan: Schritt 1, bis Rang 5")
-assert(byspell[14524].order.text == "" and byspell[14524].planText == nil, "nicht im Plan")
+assert(byspell[15270].order.text:find("2") and byspell[15270].planText == "Plan: Schritt 2, bis Rang 5")
+assert(byspell[14524].order.text:find("1") and byspell[14524].planText == "Plan: Schritt 1, bis Rang 2")
+assert(byspell[14914].order.text == "" and byspell[14914].planText == nil, "nicht im Plan")
 -- Lage: Schatten-Spalten 0..2 rechts, Reihen nach y
 local swp, mb = byspell[15275], byspell[15273]
 assert(swp.point[4] > mb.point[4] and swp.point[5] == mb.point[5], "gleiche Reihe, Spalten nach x")
 assert(byspell[15473].point[5] < swp.point[5], "Schattengestalt weiter unten")
 assert(byspell[14524].point[4] < byspell[14914].point[4] and byspell[14914].point[4] < mb.point[4], "Baeume nebeneinander")
-assert(Page.treeView.headers[3].text:find("Schatten · 11") and Page.treeView.headers[1].text:find("Disziplin · 0"))
+assert(Page.treeView.headers[3].text:find("SCHATTEN · 11") and Page.treeView.headers[1].text:find("DISZIPLIN · 0"))
+CheckLayout("Talente")
+-- echte Baumnamen statt Platzhalter, auch ohne Bauplan-Namen (vom Spiel)
+assert(c.Page.TreeName({specs = {}}, 2) == nil, "kein Name -> nil (kein 'Baum 2')")
+GetTalentTabInfo = function(g) return 200 + g, "Baum vom Spiel " .. g end
+assert(c.Page.TreeName({specs = {}}, 2) == "Baum vom Spiel 2", "Name aus GetTalentTabInfo")
+GetTalentTabInfo = nil
+for _, h in ipairs(Page.treeView.headers) do assert(not h.text:find("?", 1, true) and not h.text:find("Baum ", 1, true)) end
 local tipLine
 GameTooltip.AddLine = function(_, t) tipLine = t end
 byspell[15270].scripts.OnEnter(byspell[15270])
@@ -247,6 +353,9 @@ assert(Page.weaponView.shown and not Page.barView.shown and not Page.treeView.sh
 local wl = Page.weaponView.list.items
 assert(wl and #wl == 4 and wl[1].key == "mace1" and wl[4].key == "wand", "Priester: 4 Waffenarten")
 assert(Page.weaponView.info.text and Page.weaponView.info.text ~= "")
+CheckLayout("Bewaffnung")
+-- Liste so hoch wie ihre 4 Zeilen (42 Titel + 24 Kopf + 4 x 22 + 12), Hinweise darunter bis zur Unterkante
+assert(Page.weaponView.listCard.h == 166 and Page.weaponView.infoCard.h == 399 - 166 - 12, Page.weaponView.listCard.h)
 -- Navi nur ueber den eigenen Knopf, nicht beim Klick auf die Zeile
 local wlist
 for _, l in ipairs(ONE.lists) do if l.list == Page.weaponView.list then wlist = l.opts end end
@@ -287,16 +396,16 @@ StaticPopup_Show = function(name) accepted = StaticPopupDialogs[name] end
 buttons["Leisten einrichten"].click()
 assert(accepted and accepted.text:find("Rückgängig"), "Rueckfrage")
 accepted.OnAccept()
--- Leiste in Ablauf-Reihenfolge: 1 Schild, 2 Schmerz, 3 Seuche, 4 Gedankenschlag, 5 Umarmung (ungelernt), 6 Füller (ungelernt), 7 Zauberstab
-assert(actions[1][2] == 17 and actions[2][1] == "macro" and actions[2][2] == 8 and actions[4][1] == "macro" and actions[4][2] == 7
+-- Leiste in Tasten-Reihenfolge: 1 Schild, 2 Gedankenschlag, 3 Schmerz, 4 Seuche, 5 Umarmung (ungelernt), 6 Füller (ungelernt), 7 Tod, 8 Zauberstab
+assert(actions[1][2] == 17 and actions[2][1] == "macro" and actions[2][2] == 7 and actions[3][1] == "macro" and actions[3][2] == 8
     and actions[20] == nil and actions[6] == nil,
-    "Gedankenschlag-Makro wandert von 1 auf 4, Schmerz-Makro von 20 auf 2, ungelernte Plaetze bleiben frei")
+    "Gedankenschlag-Makro wandert von 1 auf 2, Schmerz-Makro von 20 auf 3, ungelernte Plaetze bleiben frei")
 assert(Said("2 Makros auf den Platz ihres Zaubers verschoben"), "Hinweis verschoben")
 assert(Said("2 Zauber nutzen dein vorhandenes Makro"), "Makros genutzt")
 assert(actions[30] == nil and actions[31][2] == 20577, "nicht eingeplanter Klassenzauber weg, Volksfaehigkeit bleibt")
 assert(Said("1 nicht eingeplante Zauber von den Leisten genommen"), "Hinweis aufgeraeumt")
 assert(ONE.db.classGuide.backup[30].id == 14914, "aufgeraeumter Platz gesichert")
-assert(actions[3][2] == 2944 and actions[5][1] == "macro" and actions[7][2] == 5019 and actions[61][2] == 1277324,
+assert(actions[4][2] == 2944 and actions[5][1] == "macro" and actions[8][2] == 5019 and actions[61][2] == 1277324,
     "fremdes Makro auf dem (noch ungelernten) Umarmungs-Platz bleibt liegen")
 assert(actions[49][2] == 1243, "Leiste 3")
 local bk = ONE.db.classGuide.backup
@@ -317,7 +426,7 @@ assert(actions[2] == nil and actions[20][2] == 8, "Makro wieder auf seinem alten
 assert(actions[30][2] == 14914, "aufgeraeumter Zauber zurueck")
 -- Seite zeigt "M" bei Zaubern mit Makro
 tabs.classes.refresh()
-assert(Page.bars[1].icons[4].macro.text:find("M") and Page.bars[1].icons[2].macro.text:find("M") and Page.bars[1].icons[1].macro.text == "")
+assert(Page.bars[1].icons[3].macro.text:find("M") and Page.bars[1].icons[2].macro.text:find("M") and Page.bars[1].icons[1].macro.text == "")
 extra = nil
 GameTooltip.AddLine = function(_, t) extra = t end
 Page.bars[1].icons[2].scripts.OnEnter(Page.bars[1].icons[2])
@@ -374,11 +483,12 @@ actions = {
 }
 ONE.db.classGuide.backup = {}
 local placed, macros, used, removed, dups, moved = c.Bars:Apply(Page.player, Page:CurrentBuild(Page.player, Page.def))
--- Ablauf-Reihenfolge: 1 Schild, 2 Schmerz, 3 Seuche, 4 Gedankenschlag, 5/6 ungelernt frei, 7 Zauberstab
+-- Tasten-Reihenfolge: 1 Schild, 2 Gedankenschlag, 3 Schmerz, 4 Seuche, 5/6/7 ungelernt frei, 8 Zauberstab
 assert(actions[1][1] == "macro" and actions[1][4] == "FG Schild", "Schild-Makro auf Platz 1")
-assert(actions[2][1] == "macro" and actions[2][4] == "FG Pein", "Schmerz-Makro auf Platz 2")
-assert(actions[3][2] == 2944 and actions[4][2] == 8102 and actions[5] == nil and actions[6] == nil, "Seuche 3, Gedankenschlag 4, ungelernt frei")
-assert(actions[7][2] == 5019, "Zauberstab bekommt seinen Platz 7")
+assert(actions[3][1] == "macro" and actions[3][4] == "FG Pein", "Schmerz-Makro auf Platz 3")
+assert(actions[2][2] == 8102 and actions[4][2] == 2944 and actions[5] == nil and actions[6] == nil and actions[7] == nil,
+    "Gedankenschlag 2, Seuche 4, ungelernt frei")
+assert(actions[8][2] == 5019, "Zauberstab bekommt seinen Platz 8")
 assert(moved == 2, "zwei Makros verschoben")
 assert(actions[62][2] == 8122 and actions[50][2] == 588, "Plaetze neu belegt")
 assert(actions[70][2] == 20577 and actions[30][2] == 589, "Volksfaehigkeit und fremde Leisten bleiben")
@@ -393,7 +503,7 @@ GetMacroSpell = function(i) return i == 7 and 17 or nil end
 actions = {[3] = {"macro", 7}, [4] = {"spell", 17}}
 ONE.db.classGuide.backup = {}
 c.Bars:Apply(Page.player, Page:CurrentBuild(Page.player, Page.def))
-assert(actions[1][1] == "macro" and actions[1][2] == 7 and actions[3][2] == 2944, "auch mit Makro-Nummer erkannt und verschoben")
+assert(actions[1][1] == "macro" and actions[1][2] == 7 and actions[4][2] == 2944, "auch mit Makro-Nummer erkannt und verschoben")
 GetActionText, GetMacroSpell = nil, nil
 -- Disziplin: Schild steht auf Leiste 1 (Platz 1, Ablauf-Reihenfolge) und Leiste 2 (Platz 61) – das
 -- Makro wandert einmal auf Platz 1 und bleibt dort, auf 61 kommt kein zweiter Schild-Zauber.
@@ -461,18 +571,19 @@ actions = {}
 
 -- 4) Gedankenschinden gelernt, Willensentzug voll, kein Zauberstab
 book[#book + 1] = 15407
+nodes[1].ranks = 2
 nodes[3].ranks = 5
 wand = nil
 tabs.classes.refresh()
 assert(BarText(Page.bars[1]):find("6:15407,", 1, true), "Platz 6 jetzt belegt")
-assert(Page.talentName.text == "Verb. Gedankenschlag" and Page.talentRank.text == "Rang 4 / 5", "Plan geht weiter")
+assert(Page.talentName.text == "Schattengestalt" and Page.talentRank.text == "Rang 0 / 1", "Plan geht weiter")
 assert(Page.gearNote.text:find("Kein Zauberstab"), "Hinweis ohne Zauberstab")
 assert(Page.tip.text:find("Dunkles Opfer"), "naechster Tipp")
 
 -- 5) Ausrichtung von Hand: Heilig -> Leiste 2 Heilung, jetzt mit Talentplan
 ONE.dd.set(2)
 tabs.classes.refresh()
-assert(Page.sub.text:find("Heilig") and Page.bars[2].title.text == "Leiste 2 · Heilung & Notfall")
+assert(Page.sub.text:find("Heilig") and Page.bars[2].title.text == "LEISTE 2 · HEILUNG & NOTFALL")
 assert(Page.bars[2].icons[1].spellID == 139 and Page.talentName.text ~= "Plan folgt")
 local unHoly = {}
 for _, icon in ipairs(Page.unused) do if icon.shown then unHoly[#unHoly + 1] = icon.spellID end end
@@ -490,7 +601,23 @@ UnitClass = function() return "Magier", "MAGE" end
 tabs.classes.refresh()
 assert(Page.content.shown and not Page.empty.shown, "Magier-Seite")
 assert(Page.heading.text == "Magier · Stufe 8" and Page.sub.text:find("Frost", 1, true), Page.sub.text)
-assert(Page.bars[1].title.text == "Leiste 1 · Kampf" and Page.talentName.text == "Ab Stufe 10")
+assert(Page.bars[1].title.text == "LEISTE 1 · KAMPF" and Page.talentName.text == "Ab Stufe 10")
+CheckLayout("Leisten")
+-- Druide: Ansicht Gestalten (zwei Leisten) und Bewaffnung bleiben im Raster
+UnitClass = function() return "Druide", "DRUID" end
+level = 30
+ONE.db.classGuide.spec = 2
+ONE.db.classGuide.view = "forms"
+tabs.classes.refresh()
+if Page.bars[3].shown == false then
+    assert(Page.barView.shown and Page.bars[1].title.text ~= "" and not Page.bars[1].title.text:find("?", 1, true), "Gestalten-Leisten")
+end
+CheckLayout("Leisten")
+ONE.db.classGuide.view = "weapons"
+tabs.classes.refresh()
+CheckLayout("Bewaffnung")
+ONE.db.classGuide.view, ONE.db.classGuide.spec = nil, nil
+level = 8
 -- Unbekannte Klasse: weiterhin Hinweis
 UnitClass = function() return "Todesritter", "DEATHKNIGHT" end
 tabs.classes.refresh()

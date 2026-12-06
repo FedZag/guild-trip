@@ -8,7 +8,7 @@ local function T(text, ...) if ONE.T then return ONE.T(text, ...) end if select(
 local Page = {}
 nav.Page = Page
 
-local function ShortName(name) return type(name) == "string" and (name:match("^[^-]+") or name) or "?" end
+local function ShortName(name) return type(name) == "string" and (name:match("^[^-]+") or name) or "" end
 
 local function GuildModule()
     local g = ONE.modules and ONE.modules.guild
@@ -33,21 +33,6 @@ function Page:Describe(peer)
         distance = T("anderer Kontinent")
     end
     return where, distance
-end
-
-local function Card(parent, x, y, w, h, title)
-    local frame = CreateFrame("Frame", nil, parent)
-    frame:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    frame:SetSize(w, h)
-    if ONE.Themes then ONE.Themes:RegisterPanel(frame) end
-    local header = ONE.Geometry:CardHeader(w)
-    local label = frame:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormal")
-    label:SetPoint("TOPLEFT", frame, "TOPLEFT", header.x, header.y)
-    label:SetWidth(header.width)
-    label:SetJustifyH("LEFT")
-    label:SetText(T(title))
-    if ONE.Themes then ONE.Themes:RegisterText(label, "accent") if ONE.Themes.PanelTitle then ONE.Themes:PanelTitle(frame, label) end end
-    return frame, header
 end
 
 -- Deutsche Klassennamen der Lehrer-Liste -> Klassenkennung
@@ -196,6 +181,16 @@ function Page:Targets(view)
     return SortByDistance(items)
 end
 
+-- Textfarbe aus der Farbrolle (text/soft/accent) – fuer Listenzellen, die je Zeile neu befuellt werden
+local function RoleColor(fs, role)
+    local Th = ONE.Themes
+    if not (fs and fs.SetTextColor and Th and Th.Current) then return end
+    local p = Th:Current()
+    local c = (ONE.Kit and ONE.Kit.TextColor and ONE.Kit:TextColor(p, role)) or p[role] or p.text
+    if c then fs:SetTextColor(c[1], c[2], c[3]) end
+end
+Page.RoleColor = RoleColor
+
 local EMPTY = {
     guild = {"Gerade teilt niemand seine Position.",
         "Positionen erscheinen, wenn Mitglieder mit Guild Trip „Position teilen“ einschalten (Optionen › Teilen)."},
@@ -204,33 +199,45 @@ local EMPTY = {
     flights = {"Noch keine Flugpunkte gemerkt.", "Öffne einmal eine Flugkarte beim Flugmeister, dann kennt Guild Trip deine Flugpunkte."},
 }
 
+-- Aufteilung (06.12.2026, Gestaltungsregeln): oben die Karte "Aktuelles Ziel", darunter je Ansicht
+-- eine Werkzeugzeile NUR wenn noetig (Lehrer: Suche + Art, Haendler: Angebot), sonst beginnt die
+-- Liste direkt unter der Karte und reicht bis zum unteren Rand. Ohne Symbolleiste (Buch) stehen die
+-- Ansichts-Knoepfe in einer eigenen Zeile ueber der Werkzeugzeile.
+Page.LAYOUT = {cardH = 108, iconSize = 36, stopW = 140, dropW = 200, rowH = 24}
+
 function Page:Build(panel)
+    local Kit = ONE.Kit
+    local L = Page.LAYOUT
     local W = ONE.UI.Layout.width
     local H = ONE.Geometry.tokens.contentHeight
+    local GAP, TB, PAD = Kit.page.gap, Kit.page.toolbarH, Kit.card.pad
     self.view = self.view or "guild"
-    local LX, LW, LY = 0, W, 0          -- Zielauswahl (Reiter + Liste)
 
     -- Oben: aktuelles Ziel mit Entfernung und Reisetipp
-    local top = Card(panel, 0, 0, W, 92, "AKTUELLES ZIEL")
+    local top = Kit:Card(panel, 0, 0, W, L.cardH, "AKTUELLES ZIEL")
+    local BY = top.bodyY
+    local bodyH = L.cardH - Kit.card.bottom + BY            -- Hoehe des Inhaltsbereichs (unter der Linie)
     local icon = top:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(40, 40)
-    icon:SetPoint("TOPLEFT", top, "TOPLEFT", 16, -40)
+    icon:SetSize(L.iconSize, L.iconSize)
+    icon:SetPoint("TOPLEFT", top, "TOPLEFT", PAD, BY - math.floor((bodyH - L.iconSize) / 2))
     icon:SetTexture("Interface\\AddOns\\ONE_Nav\\Textures\\Arrow")
     if icon.SetVertexColor then icon:SetVertexColor(1, .82, 0) end
-    local textW = (W - 66 - 150)
-    local goal = ONE.Kit:Stack(top, 66, -40, textW, 0):Text("", "body", "accent")
-    local tip = ONE.Kit:Stack(top, 66, -60, textW, 0):Text("", "small", "soft", nil)
-    local stop = ONE.Widgets:Button(top, T("Navi beenden"), 130, 26, "TOPRIGHT",
-        -14, -44, function()
+    local textX = PAD + L.iconSize + GAP
+    local textW = W - textX - PAD - L.stopW - GAP
+    local goal = Kit:Text(top, "", "heading", "text", textX, BY, textW, "line")
+    local tip = Kit:Text(top, "", "small", "soft", textX, BY - 24, textW, "wrap", 2)
+    local stop = ONE.Widgets:Button(top, T("Navi beenden"), L.stopW, 26, "TOPRIGHT",
+        -PAD, BY - math.floor((bodyH - 26) / 2), function()
         nav.Arrow:Stop(T("Navi beendet.")) ONE.UI:Refresh()
     end, "primary")
+    Page.goalCard = top
 
-    -- Umschalter: Gilde | Lehrer | Flugmeister
+    -- Zeilen unter der Karte
+    local rowY = -(L.cardH + GAP)
+    -- Umschalter: Gilde | Lehrer | Flugmeister | Haendler (nur ohne Symbolleiste sichtbar)
     local tabs = {}
-    local tabY = -102
     local function Tab(id, x, width)
-        -- Buch: vier Reiter muessen auf die rechte Seite passen
-        tabs[id] = ONE.Widgets:Button(panel, "", width, 24, "TOPLEFT", x, tabY, function()
+        tabs[id] = ONE.Widgets:Button(panel, "", width, TB, "TOPLEFT", x, rowY, function()
             Page.view = id ONE.UI:Refresh()
         end)
     end
@@ -238,26 +245,28 @@ function Page:Build(panel)
     Tab("trainers", 126, 110)
     Tab("flights", 242, 120)
     Tab("merchants", 368, 100)
-    -- 0.6.8: mit Symbolleiste stehen die Zielarten oben in der Kopfzeile
+    -- 0.6.8: mit Symbolleiste stehen die Zielarten oben in der Kopfzeile – ihr Platz wird nicht freigehalten
     local headerViews = ONE.UI.SetViews and ONE.UI:SetViews("nav", {}) or false
     if headerViews then ONE.UI:RetireButtons(tabs.guild, tabs.trainers, tabs.flights, tabs.merchants) end
+    local toolY = headerViews and rowY or (rowY - TB - GAP)
+    Page.toolY = toolY
 
-    -- Lehrer-Art (nur in der Ansicht Lehrer): im Buch links unter dem Ziel, sonst rechts neben den Reitern
-    local trainerFilter = ONE.Kit:Dropdown(panel, {point = "TOPLEFT", x = (W - 200), y = (tabY - 2),
-        width = 200,
+    -- Werkzeugzeile: links Suche bzw. Hinweis, rechts die Auswahl (Lehrer-Art / Haendler-Angebot)
+    local dropX = W - L.dropW
+    local trainerFilter = Kit:Dropdown(panel, {point = "TOPLEFT", x = dropX, y = toolY,
+        width = L.dropW,
         options = function() return Page:TrainerFilterOptions() end,
         get = function() return Page:TrainerFilter() end, set = function(v) Page:SetTrainerFilter(v) end,
         onChange = function() ONE.UI:Refresh() end})
 
-    -- Suchfeld (nur in der Ansicht Lehrer): mit Kopfzeile links in der freien Reiter-Zeile
     local okSearch, search = pcall(CreateFrame, "EditBox", nil, panel, "SearchBoxTemplate")
     if not okSearch or not search then
         search = CreateFrame("EditBox", nil, panel)
         if search.SetFontObject and GameFontHighlight then search:SetFontObject(GTFont_GameFontHighlight) end
     end
-    local searchX = headerViews and 6 or 474
-    search:SetSize(math.max(120, (W - 200 - 12) - searchX), 22)
-    search:SetPoint("TOPLEFT", panel, "TOPLEFT", searchX, tabY - 1)
+    -- SearchBoxTemplate hat links einen Rand: 6 einruecken, damit die Kante buendig mit der Karte ist
+    search:SetSize(dropX - GAP - 6, 22)
+    search:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, toolY - 2)
     if search.SetAutoFocus then search:SetAutoFocus(false) end
     if search.HookScript then
         search:HookScript("OnTextChanged", function(box)
@@ -274,79 +283,88 @@ function Page:Build(panel)
     end
     Page.searchBox = search
 
-    -- Haendler-Angebot (nur in der Ansicht Haendler), gleicher Platz wie die Lehrer-Auswahl
-    local merchantFilter = ONE.Kit:Dropdown(panel, {point = "TOPLEFT", x = (W - 200), y = (tabY - 2),
-        width = 200,
+    local merchantFilter = Kit:Dropdown(panel, {point = "TOPLEFT", x = dropX, y = toolY,
+        width = L.dropW,
         options = function() return nav.Merchants:FilterOptions() end,
         get = function() return nav.Merchants:Filter() end, set = function(v) nav.Merchants:SetFilter(v) end,
         onChange = function() ONE.UI:Refresh() end})
+    -- Haendler: links in der Werkzeugzeile, wie viele zum gewaehlten Angebot passen
+    local toolInfo = Kit:Text(panel, "", "small", "soft", 0, toolY - 6, dropX - GAP, "line")
 
-    local listY = -134
-    local listH = (H - 134 - 8)
-    local NAMEW, DISTW = 200, 110
-    local list = ONE.Kit:List(panel, {x = LX, y = listY, width = LW, height = listH, rowHeight = 24,
-        columns = {
-            {key = "name", title = "ZIEL", width = NAMEW, indent = 8},
-            {key = "info", title = "WO", width = math.max(4, LW - 24 - NAMEW - DISTW - 36 - 24)},
-            {key = "dist", title = "ENTFERNUNG", width = DISTW, align = "RIGHT"},
-            {key = "go", title = "", width = 36, align = "CENTER"},
-        },
-        render = function(row, it, cells)
-            cells.name:SetText(it.name)
-            cells.name:SetTextColor(1, .82, 0)
-            cells.info:SetText((it.info or ""))
-            cells.info:SetTextColor(.85, .85, .85)
-            cells.dist:SetText(it.distText or "")
-            -- kleiner Navi-Pfeil; nur er startet das Navi (Zeilenklick nicht mehr, Nutzer-Wunsch)
-            cells.go:SetText("")
-            if not row.navi then
-                row.navi = ONE.Widgets:NaviArrow(row, 16, "CENTER", 0, 0, function(self)
-                    if self.item and self.item.go then self.item.go() ONE.UI:Refresh() end
-                end, function(self) return self.item and T("Navi zu %s", self.item.name) or nil end)
-                if row.navi.ClearAllPoints then row.navi:ClearAllPoints() end
-                row.navi:SetPoint("CENTER", cells.go, "CENTER", 0, 0)
-            end
-            row.navi.item = it
-            if it.go then row.navi:Show() else row.navi:Hide() end
-        end,
-        -- Gildenmitglied: Klick oeffnet das Namens-Menue (Navi, Fluestern, Einladen …)
-        onClick = function(row, it)
-            if it.member and ONE.PlayerMenu then ONE.PlayerMenu:Open(row, it.member) end
-        end,
-        onEnter = function(row, it)
-            if not GameTooltip then return end
-            GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-            GameTooltip:SetText(it.name)
-            if it.info and it.info ~= "" then GameTooltip:AddLine(it.info, 1, 1, 1) end
-            local m = it.merchant
-            if m then
-                GameTooltip:AddLine(nav.Merchants.CatText(m.cats), .9, .9, .9, true)
-                for _, c in ipairs(nav.Merchants.CATEGORIES) do
-                    local list = m.items and m.items[c[1]]
-                    if list and #list > 0 and c[1] ~= "misc" then
-                        GameTooltip:AddLine(T(c[2]) .. ": " .. table.concat(list, ", "), .7, .7, .7, true)
-                    end
+    -- Liste in voller Hoehe: eine fuer Ansichten ohne, eine fuer Ansichten mit Werkzeugzeile
+    local NAMEW, DISTW, GOW = 200, 110, 36
+    local function Render(row, it, cells)
+        cells.name:SetText(it.name)
+        RoleColor(cells.name, "accent")
+        cells.info:SetText((it.info or ""))
+        RoleColor(cells.info, "soft")
+        cells.dist:SetText(it.distText or "")
+        RoleColor(cells.dist, "text")
+        -- kleiner Navi-Pfeil; nur er startet das Navi (Zeilenklick nicht mehr, Nutzer-Wunsch)
+        cells.go:SetText("")
+        if not row.navi then
+            row.navi = ONE.Widgets:NaviArrow(row, 16, "CENTER", 0, 0, function(self)
+                if self.item and self.item.go then self.item.go() ONE.UI:Refresh() end
+            end, function(self) return self.item and T("Navi zu %s", self.item.name) or nil end)
+            if row.navi.ClearAllPoints then row.navi:ClearAllPoints() end
+            row.navi:SetPoint("CENTER", cells.go, "CENTER", 0, 0)
+        end
+        row.navi.item = it
+        if it.go then row.navi:Show() else row.navi:Hide() end
+    end
+    local function OnEnter(row, it)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+        GameTooltip:SetText(it.name)
+        if it.info and it.info ~= "" then GameTooltip:AddLine(it.info, 1, 1, 1) end
+        local m = it.merchant
+        if m then
+            GameTooltip:AddLine(nav.Merchants.CatText(m.cats), .9, .9, .9, true)
+            for _, c in ipairs(nav.Merchants.CATEGORIES) do
+                local list = m.items and m.items[c[1]]
+                if list and #list > 0 and c[1] ~= "misc" then
+                    GameTooltip:AddLine(T(c[2]) .. ": " .. table.concat(list, ", "), .7, .7, .7, true)
                 end
             end
-            local e = it.trainer
-            if e then
-                local crafting = ONE.modules and ONE.modules.crafting
-                local fac = crafting and crafting.FactionText and crafting.FactionText(e, (UnitFactionGroup and UnitFactionGroup("player")))
-                if fac then GameTooltip:AddLine(T("Fraktion: %s", fac), .56, .70, 1) end
-                if e.confirmed then
-                    GameTooltip:AddLine(T("Position bestätigt") .. (e.by and (" " .. T("von %s", (e.by:match("^[^-]+")) or e.by)) or ""), .5, .9, .5)
-                else
-                    GameTooltip:AddLine(T("Position ungefähr – wird bestätigt, sobald jemand aus der Gilde den Lehrer anspricht."), 1, .67, .2, true)
-                end
+        end
+        local e = it.trainer
+        if e then
+            local crafting = ONE.modules and ONE.modules.crafting
+            local fac = crafting and crafting.FactionText and crafting.FactionText(e, (UnitFactionGroup and UnitFactionGroup("player")))
+            if fac then GameTooltip:AddLine(T("Fraktion: %s", fac), .56, .70, 1) end
+            if e.confirmed then
+                GameTooltip:AddLine(T("Position bestätigt") .. (e.by and (" " .. T("von %s", (e.by:match("^[^-]+")) or e.by)) or ""), .5, .9, .5)
+            else
+                GameTooltip:AddLine(T("Position ungefähr – wird bestätigt, sobald jemand aus der Gilde den Lehrer anspricht."), 1, .67, .2, true)
             end
-            GameTooltip:AddLine(T("Grüner Pfeil: Navi dorthin"), .4, 1, .6)
-            if it.member then GameTooltip:AddLine(T("Klick: Navi, Flüstern, Einladen …"), .8, .8, .8) end
-            GameTooltip:Show()
-        end,
-    })
-    local empty = ONE.Kit:Stack(panel, LX + 12, -170, LW - 24, 4)
-    local emptyTitle = empty:Text("", "body", "text")
-    local emptyHint = empty:Text("", "small", "soft", 3)
+        end
+        GameTooltip:AddLine(T("Grüner Pfeil: Navi dorthin"), .4, 1, .6)
+        if it.member then GameTooltip:AddLine(T("Klick: Navi, Flüstern, Einladen …"), .8, .8, .8) end
+        GameTooltip:Show()
+    end
+    local function MakeList(y)
+        return Kit:List(panel, {x = 0, y = y, width = W, height = H + y, rowHeight = L.rowH,
+            columns = {
+                {key = "name", title = "ZIEL", width = NAMEW, indent = 8},
+                {key = "info", title = "WO", width = math.max(4, W - 24 - NAMEW - DISTW - GOW - 36)},
+                {key = "dist", title = "ENTFERNUNG", width = DISTW, align = "RIGHT"},
+                {key = "go", title = "", width = GOW, align = "CENTER"},
+            },
+            render = Render,
+            -- Gildenmitglied: Klick oeffnet das Namens-Menue (Navi, Fluestern, Einladen …)
+            onClick = function(row, it)
+                if it.member and ONE.PlayerMenu then ONE.PlayerMenu:Open(row, it.member) end
+            end,
+            onEnter = OnEnter,
+        })
+    end
+    local lists = {plain = MakeList(toolY), tools = MakeList(toolY - TB - GAP)}
+    Page.lists = lists
+    -- Leere Liste: Hinweis unter den Spaltenkoepfen (bei Ansichten mit Werkzeugzeile tiefer)
+    local emptyH = 130
+    local empty = ONE.Widgets:EmptyState(panel, {x = 24, y = lists.tools.opts.y - 30, width = W - 48,
+        height = emptyH, parentWidth = W, parentHeight = H}, "", "")
+    Page.empty = empty
 
     -- Pfeil-Einstellungen stehen in Optionen › Navi (Page:Register)
 
@@ -376,9 +394,6 @@ function Page:Build(panel)
         tabs.merchants:SetText(T("Händler"))
         local merchantsOn = not ONE.FeatureOn or ONE:FeatureOn("nav.merchants")
         if merchantsOn then tabs.merchants:Show() else tabs.merchants:Hide() if self.view == "merchants" then self.view = "guild" end end
-        if merchantFilter.frame then
-            if self.view == "merchants" then merchantFilter.frame:Show() merchantFilter:Refresh() else merchantFilter.frame:Hide() end
-        end
         if headerViews then
             local function Go(key) Page.view = key ONE.UI:Refresh() end
             local items = {{key = "guild", label = T("Gilde (%d)", counts.guild), onClick = Go},
@@ -390,32 +405,50 @@ function Page:Build(panel)
             if id == self.view then if b.LockHighlight then b:LockHighlight() end
             elseif b.UnlockHighlight then b:UnlockHighlight() end
         end
+        -- Werkzeugzeile nur bei Lehrern und Haendlern
+        local view = self.view
+        local withTools = view == "trainers" or view == "merchants"
         if trainerFilter.frame then
-            if self.view == "trainers" then trainerFilter.frame:Show() trainerFilter:Refresh() else trainerFilter.frame:Hide() end
+            if view == "trainers" then trainerFilter.frame:Show() trainerFilter:Refresh() else trainerFilter.frame:Hide() end
         end
-        if self.view == "trainers" then search:Show() else search:Hide() end
-        local items = self:Targets(self.view)
+        if merchantFilter.frame then
+            if view == "merchants" then merchantFilter.frame:Show() merchantFilter:Refresh() else merchantFilter.frame:Hide() end
+        end
+        if view == "trainers" then search:Show() else search:Hide() end
+        local items = self:Targets(view)
+        local list = withTools and lists.tools or lists.plain
+        local other = withTools and lists.plain or lists.tools
+        other.box:Hide()
+        list.box:Show()
         list:SetItems(items)
-        if #items == 0 then
-            local e = EMPTY[self.view]
-            emptyTitle:SetText(T(e[1]))
-            emptyHint:SetText(T(e[2]))
-            if self.view == "guild" and not g then emptyTitle:SetText(T("Das Gildenmodul ist nicht installiert.")) end
-            if self.view == "merchants" and nav.Merchants:Filter() ~= "all" and next(nav.Merchants:Store()) then
-                emptyTitle:SetText(T("Kein Händler mit diesem Angebot bekannt."))
-                emptyHint:SetText(T("Oben rechts eine andere Gruppe wählen. Jeder Händler, den du (oder die Gilde) öffnest, kommt dazu."))
-            end
-            if self.view == "trainers" and self:TrainerFilter() ~= "all" then
-                emptyTitle:SetText(T("Keine passenden Lehrer bekannt."))
-                emptyHint:SetText(T("Oben rechts eine andere Lehrer-Art wählen. Neue Lehrer merkt sich Guild Trip, sobald du einen ansprichst."))
-            end
-            if self.view == "trainers" and not tostring(self.trainerSearch or ""):match("^%s*$") then
-                emptyTitle:SetText(T("Kein Lehrer passt zu „%s“.", self.trainerSearch))
-                emptyHint:SetText(T("Anders schreiben oder oben rechts „Alle Lehrer“ wählen."))
-            end
-            emptyTitle:Show() emptyHint:Show()
+        Page.activeList = list
+        if view == "merchants" then
+            toolInfo:SetText(T("Gefunden: %d", #items)) toolInfo:Show()
         else
-            emptyTitle:Hide() emptyHint:Hide()
+            toolInfo:Hide()
+        end
+        if #items == 0 then
+            local e = EMPTY[view]
+            local title, hint = T(e[1]), T(e[2])
+            if view == "guild" and not g then title = T("Das Gildenmodul ist nicht installiert.") end
+            if view == "merchants" and nav.Merchants:Filter() ~= "all" and next(nav.Merchants:Store()) then
+                title = T("Kein Händler mit diesem Angebot bekannt.")
+                hint = T("Oben rechts eine andere Gruppe wählen. Jeder Händler, den du (oder die Gilde) öffnest, kommt dazu.")
+            end
+            if view == "trainers" and self:TrainerFilter() ~= "all" then
+                title = T("Keine passenden Lehrer bekannt.")
+                hint = T("Oben rechts eine andere Lehrer-Art wählen. Neue Lehrer merkt sich Guild Trip, sobald du einen ansprichst.")
+            end
+            if view == "trainers" and not tostring(self.trainerSearch or ""):match("^%s*$") then
+                title = T("Kein Lehrer passt zu „%s“.", self.trainerSearch)
+                hint = T("Anders schreiben oder oben rechts „Alle Lehrer“ wählen.")
+            end
+            empty:SetContent(title, hint)
+            if empty.ClearAllPoints then empty:ClearAllPoints() end
+            empty:SetPoint("TOPLEFT", panel, "TOPLEFT", 24, list.opts.y - 30)
+            empty:Show()
+        else
+            empty:Hide()
         end
     end
 end
@@ -429,7 +462,7 @@ local function NaviTile(card, body)
         local g = GuildModule()
         local n = g and #g:LivePeers() or 0
         count:SetText(n == 1 and T("1 Mitglied live") or T("%d Mitglieder live", n))
-        hint:SetText(nav.Arrow.active and T("Aktiv: zu %s", ShortName(nav.Arrow.target)) or T("Pfeil und Reisetipp zu Mitgliedern"))
+        hint:SetText(nav.Arrow.active and T("Navi-Ziel: %s", ShortName(nav.Arrow.target)) or T("Pfeil und Reisetipp zu Mitgliedern"))
     end
 end
 

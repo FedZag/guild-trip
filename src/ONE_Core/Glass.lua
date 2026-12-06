@@ -276,8 +276,16 @@ function Glass:StyleButton(button, variant)
         button:HookScript("OnLeave", function() Hover(false) end)
         button:HookScript("OnEnable", function() Glass:Paint(s) end)
         button:HookScript("OnDisable", function() Glass:Paint(s) end)
-        button:HookScript("OnMouseDown", function() if fs and fs.SetPoint then fs:SetPoint("LEFT", button, "LEFT", 12, -1) end end)
-        button:HookScript("OnMouseUp", function() if fs and fs.SetPoint then fs:SetPoint("LEFT", button, "LEFT", 11, 0) end end)
+        -- gedrueckt: Text 1 Punkt nach rechts unten (Beschriftung fuellt den Knopf, siehe Widgets CreateLabel)
+        local function Press(dx, dy)
+            if not (fs and fs.SetPoint and fs.ClearAllPoints) then return end
+            local l, r = (fs.__oneInset or {})[1] or 8, (fs.__oneInset or {})[2] or 8
+            fs:ClearAllPoints()
+            fs:SetPoint("TOPLEFT", button, "TOPLEFT", l + dx, dy)
+            fs:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -r + dx, dy)
+        end
+        button:HookScript("OnMouseDown", function() Press(1, -1) end)
+        button:HookScript("OnMouseUp", function() Press(0, 0) end)
     end
     self:Paint(s)
     return button
@@ -648,20 +656,28 @@ function Glass:RegisterSettings(ui)
 end
 
 function Glass:AlphaControl(row, w)
-    local sw = math.min(w - 80, 300)
-    local label = FS(row, "GTFont_GameFontHighlight")
-    label:SetPoint("TOPLEFT", row, "TOPLEFT", 4, -2)
-    label:SetText(T("Deckkraft des Glases"))
-    local value = FS(row, "GTFont_GameFontHighlight")
-    value:SetPoint("TOPLEFT", row, "TOPLEFT", sw - 56, -2)
-    value:SetWidth(60)
-    value:SetJustifyH("RIGHT")
-    local ok, slider = pcall(CreateFrame, "Slider", nil, row, "OptionsSliderTemplate")
-    if not ok or not slider then slider = CreateFrame("Slider", nil, row) end
-    slider:SetPoint("TOPLEFT", row, "TOPLEFT", 4, -22)
-    slider:SetWidth(sw)
-    if slider.SetHeight then slider:SetHeight(16) end
-    if slider.SetOrientation then slider:SetOrientation("HORIZONTAL") end
+    -- im Raster der Optionen (Beschriftung links, Regler rechts – 06.12.2026), sonst wie frueher
+    local grid = ONE.UI and ONE.UI.OptionSliderRow
+    local slider, value
+    if grid then
+        slider, value = grid(row, w, "Deckkraft des Glases")
+    else
+        local sw = math.min(w - 80, 300)
+        local label = FS(row, "GTFont_GameFontHighlight")
+        label:SetPoint("TOPLEFT", row, "TOPLEFT", 4, -2)
+        label:SetText(T("Deckkraft des Glases"))
+        value = FS(row, "GTFont_GameFontHighlight")
+        value:SetPoint("TOPLEFT", row, "TOPLEFT", sw - 56, -2)
+        value:SetWidth(60)
+        value:SetJustifyH("RIGHT")
+        local ok
+        ok, slider = pcall(CreateFrame, "Slider", nil, row, "OptionsSliderTemplate")
+        if not ok or not slider then slider = CreateFrame("Slider", nil, row) end
+        slider:SetPoint("TOPLEFT", row, "TOPLEFT", 4, -22)
+        slider:SetWidth(sw)
+        if slider.SetHeight then slider:SetHeight(16) end
+        if slider.SetOrientation then slider:SetOrientation("HORIZONTAL") end
+    end
     slider:SetMinMaxValues(40, 100)
     slider:SetValueStep(5)
     if slider.SetObeyStepOnDrag then slider:SetObeyStepOnDrag(true) end
@@ -678,7 +694,7 @@ function Glass:AlphaControl(row, w)
         local a = math.floor(Store().alpha * 100 + .5)
         value:SetText(a .. " %")
         if slider.SetValue then slider:SetValue(a) end
-    end, 48
+    end, (not grid) and 48 or nil
 end
 
 -- Farbwaehler des Spiels; Abbrechen stellt die alte Farbe wieder her

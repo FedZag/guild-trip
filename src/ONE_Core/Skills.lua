@@ -216,13 +216,22 @@ function S:OnRankUp(msg)
     return true
 end
 function S:SeenRows(have)
-    local rows, level = {}, S.Level()
+    local rows, level, byKey = {}, S.Level(), {}
     for name, rank in pairs(self:Seen()) do
         if not (have and have[name]) and type(rank) == "number" then
-            local weapon = S.WEAPON[name] ~= nil
+            local key = S.WEAPON[name]
+            local weapon = key ~= nil
             local max = (weapon and level > 0) and math.max(rank, 5 * level) or 0
-            rows[#rows + 1] = {name = name, rank = rank, max = max, mod = 0, group = weapon and "weapon" or "other",
-                key = S.WEAPON[name], fromChat = true}
+            local row = {name = name, rank = rank, max = max, mod = 0, group = weapon and "weapon" or "other",
+                key = key, fromChat = true}
+            -- dieselbe Waffe unter zwei Namen (Äxte/Einhandäxte, Spielsprache gewechselt): nur einmal, hoechster Wert
+            local old = key and byKey[key]
+            if not old then
+                rows[#rows + 1] = row
+                if key then byKey[key] = row end
+            elseif rank > old.rank then
+                for k, v in pairs(row) do old[k] = v end
+            end
         end
     end
     table.sort(rows, function(a, b) return a.name < b.name end)
@@ -468,7 +477,19 @@ S.LOOK = {
     roles = {{key = "head", label = "Überschriften", default = {1, .82, 0}}, {key = "text", label = "Text", default = {.92, .92, .92}}},
     scale = {get = function() return tonumber(S:Store().scale) or 1 end, set = function(v)
         S:Store().scale = math.max(.8, math.min(1.4, math.floor(v * 20 + .5) / 20))
-        if S.frame and S.frame.SetScale then S.frame:SetScale(S:Store().scale) end
+        local f, new = S.frame, S:Store().scale
+        if f and f.SetScale then
+            -- Fenster bleibt an derselben Bildschirmstelle (Versatz gilt in Fenster-Einheiten, sonst wandert es)
+            local old = tonumber(f.GetScale and f:GetScale()) or 1
+            local x, y = f.GetLeft and f:GetLeft(), f.GetTop and f:GetTop()
+            f:SetScale(new)
+            if type(x) == "number" and type(y) == "number" and f.ClearAllPoints and new > 0 then
+                x, y = x * old / new, y * old / new
+                f:ClearAllPoints()
+                f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
+                S:Store().pos = {math.floor(x + .5), math.floor(y + .5)}
+            end
+        end
         if S.rail and S.rail.SetScale then S.rail:SetScale(S:Store().scale) S:PlaceRail() end
     end, step = .05},
     onChange = function() S:Render() S:RenderRail() end,
@@ -558,6 +579,13 @@ function S:Frame()
 end
 
 -- Aufleuchten: gelbe Flaeche ueber der Kachel blendet in FLASH Sekunden aus
+local function StopFlash(t)
+    if not (t.glow and t.glowStart) then return end
+    t.glowStart = nil
+    t.glow:SetAlpha(0)
+    t.glow:Hide()
+    t:SetScript("OnUpdate", nil)
+end
 local function Flash(t)
     if not t.glow then return end
     t.glowStart = Now()
@@ -676,6 +704,8 @@ function S:FillTile(t, tile)
     if tile.flash then
         Flash(t)
         self.flash[tile.name] = nil -- einmal zeigen
+    else
+        StopFlash(t) -- wiederverwendetes Feld: altes Aufleuchten nicht auf die neue Fertigkeit tragen
     end
 end
 
@@ -1039,6 +1069,8 @@ function S:FillRailIcon(t, tile)
     if tile.flash then
         Flash(t)
         self.flash[tile.name] = nil -- einmal zeigen
+    else
+        StopFlash(t) -- wiederverwendetes Feld: altes Aufleuchten nicht auf die neue Fertigkeit tragen
     end
 end
 
@@ -1137,7 +1169,17 @@ function S:Slash(rest)
         if self:Mode() ~= "rail" then self:SetMode("rail") end
         return self:ResetRail()
     end
+    if rest == "zeigen" or rest == "show" then return self:Show() end
     return self:Toggle()
+end
+-- nur oeffnen, nie schliessen (Leitfaden „Zeig's mir“: sonst schloss ein zweiter Klick das Fenster bzw. blendete die
+-- Leiste dauerhaft aus)
+function S:Show()
+    if self:Mode() == "rail" then
+        if not self:RailShown() then self:OpenRail() end
+        return
+    end
+    if not self:IsShown() then self:Open() end
 end
 
 function S:Initialize()

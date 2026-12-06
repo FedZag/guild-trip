@@ -77,6 +77,8 @@ function A:WatchMode()
     if self.modeHooked or not (f and type(f.SetDisplayMode) == "function" and hooksecurefunc) then return end
     self.modeHooked = true
     hooksecurefunc(f, "SetDisplayMode", function()
+        -- Verkaufen-Reiter in diesem Besuch geoeffnet (auch kurz zwischen zwei Sekunden-Pruefungen): kein Auto-Holen
+        if A.Selling() then A.soldVisit = A.visit end
         if A.scanning and A.Selling() and not A.scanning.warned then
             A.scanning.warned = true
             local text = T("Guild Trip holt gerade die Auktionshaus-Preise. Bitte mit dem Einstellen kurz warten, bis „Auktionshaus-Preise gemerkt“ erscheint – sonst meldet WoW einen Fehler.")
@@ -361,7 +363,7 @@ function A:OnEvent(event)
                 local waited = 0
                 local function Try2()
                     if not A.open or A.scanning or A.visit ~= visit then return end
-                    if A.Selling() then
+                    if A.Selling() or A.soldVisit == visit then
                         A.Note("auto", {at = Now(), step = "uebersprungen (Verkaufen)"})
                         return
                     end

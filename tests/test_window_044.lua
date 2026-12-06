@@ -221,8 +221,8 @@ local function ActionGeometry(label,expectX,expectW)
  assert(found._SetSize[2]==ONE.Geometry.tokens.buttonHeight,'Falsche Hoehe: '..label)
  return found
 end
-ActionGeometry('Heutige Termine ansehen',24,248)
--- 15.11.2026: Kalender-Fusszeile mit zwei gleich grossen Knoepfen (150 breit, rechts buendig)
+ActionGeometry('Heutige Termine ansehen',ONE.Kit.card.pad,248)
+-- 06.12.2026: Kalender-Werkzeugzeile oben (26 hoch): zwei gleich breite Knoepfe rechts buendig an der Seitenkante
 do
  local refresh,create
  for _,e in ipairs(elements) do
@@ -230,12 +230,24 @@ do
   if e.kind=='Button' and e.text=='Termin erstellen' then create=e end
  end
  assert(refresh and create,'Kalender-Knoepfe fehlen')
- local inset=ONE.Geometry.tokens.panelStrokeInset
- assert(refresh._SetSize[1]==150 and create._SetSize[1]==150,'gleich breit')
- assert(refresh._SetPoint[4]==726-inset-150 and create._SetPoint[4]==726-inset-300-8,'rechts buendig nebeneinander')
+ local bw=refresh._SetSize[1]
+ assert(create._SetSize[1]==bw and refresh._SetSize[2]==ONE.Kit.page.toolbarH and create._SetSize[2]==ONE.Kit.page.toolbarH,'gleich gross, Werkzeugzeilen-Hoehe')
+ assert(refresh._SetPoint[4]==726-bw and create._SetPoint[4]==726-2*bw-8,'rechts buendig nebeneinander')
+ assert(refresh._SetPoint[5]==0 and create._SetPoint[5]==0,'oben in der Werkzeugzeile')
 end
-ActionGeometry('Kalender öffnen',24,176)
-ActionGeometry('Gildenübersicht',24,176)
+-- 06.12.2026: Kachel-Knoepfe kompakt (26 hoch) im gemeinsamen Kartenstil (Kit:Card/CardAction)
+local function TileAction(label)
+ for _,e in ipairs(elements) do
+  local l=e.__oneActionLayout
+  if e.kind=='Button' and e.text==label and l and l.profile=='compact' then
+   assert(e._SetPoint[4]==ONE.Kit.card.pad and e._SetSize[1]==176 and e._SetSize[2]==26,'Kachelknopf-Mass: '..label)
+   return e
+  end
+ end
+ error('Kachelknopf fehlt: '..label)
+end
+TileAction('Kalender öffnen')
+TileAction('Gildenübersicht')
 -- 0.4.3: Startseite aus Modul-Kacheln, Navi-Seite aus ONE_Nav
 assert(ONE.Kit.tiles.termine and ONE.Kit.tiles.gilde, "Kacheln Termine und Gilde fehlen")
 local nav={}
@@ -251,6 +263,41 @@ for _,label in ipairs({"Kalender öffnen","Gildenübersicht","Navi öffnen"}) do
  end
 end
 assert(tileButtons==3, "Drei Kacheln mit Aktion erwartet, gefunden: "..tileButtons)
+-- 06.12.2026: ab vier Kacheln zwei Reihen (2x2), Begruessung flacher mit Knopf rechts unten
+do
+ local function Cards()
+  local out={}
+  -- nur wirklich sichtbare Karten (die Optionen-Seite hat seit 06.12.2026 eigene Karten, ist hier aber verborgen)
+  for _,e in ipairs(elements) do if e.cardWidth and Visible(e) and e.__oneTileProbe==nil then out[#out+1]=e end end
+  return out
+ end
+ ONE.Kit:RegisterTile("probe",{title="PROBE",order=90,build=function(card,body)
+  body:Text("Probe","body","text") body:Action("Probe öffnen",function() end) return function() end end})
+ ONE.UI:Refresh()
+ local cards=Cards()
+ assert(#cards==4,"vier Kacheln sichtbar, gefunden: "..#cards)
+ local xs,ys={},{}
+ for _,c in ipairs(cards) do
+  local x,y=c._SetPoint[4],c._SetPoint[5]
+  xs[x]=true ys[y]=true
+  assert(c.cardWidth>=300,"Kachel breit genug: "..c.cardWidth)
+  assert(x+c.cardWidth<=726,"Kachel bleibt in der Seite")
+  assert(-y+c.cardHeight<=ONE.Geometry.tokens.contentHeight+ONE.UI.LIFT,"Kachel bleibt ueber der Unterkante")
+  -- Inhalt (2 Zeilen) und Knopf ueberlappen nicht
+  local bodyEnd=-ONE.Kit.card.bodyY+18+4+16
+  assert(c.cardHeight-ONE.Kit.card.bottom-26>=bodyEnd+6,"Knopf unter dem Text")
+ end
+ local nx,ny=0,0 for _ in pairs(xs) do nx=nx+1 end for _ in pairs(ys) do ny=ny+1 end
+ assert(nx==2 and ny==2,"2x2-Raster")
+ local today
+ for _,e in ipairs(elements) do if e.kind=='Button' and e.text=='Heutige Termine ansehen' then today=e end end
+ assert(today._SetPoint[4]==726-ONE.Kit.card.pad-248,"Begruessungs-Knopf rechts")
+ ONE.Kit.tiles.probe=nil
+ for i,d in ipairs(ONE.Kit.tileOrder) do if d.id=="probe" then table.remove(ONE.Kit.tileOrder,i) break end end
+ ONE.Kit.tilesVersion=ONE.Kit.tilesVersion+1
+ ONE.UI:Refresh()
+ assert(#Cards()==3,"ohne Probe wieder drei Kacheln")
+end
 Click("Navi öffnen")
 assert(ONE.UI.activeTab=="nav")
 local navTexts=""

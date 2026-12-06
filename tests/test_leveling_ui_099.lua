@@ -52,7 +52,12 @@ ONE.Widgets = {Button = function() return Stub() end, NaviArrow = function() ret
 assert(loadfile(root .. "/ONE_Core/Widgets.lua")) -- Baustein ResizeHandles (echte Fassung unten geprueft)
 local resizeOpts
 ONE.Widgets.ResizeHandles = function(_, frame, opts) resizeOpts = opts local out = {} for i = 1, 8 do out[i] = Stub() end return out end
-ONE.Kit = {List = function(_, _, opts) local l = {box = Stub(), opts = opts} function l:SetItems(items) self.items = items end lists[#lists + 1] = l return l end}
+ONE.Kit = {List = function(_, _, opts) local l = {box = Stub(), opts = opts} function l:SetItems(items) self.items = items end lists[#lists + 1] = l return l end,
+    page = {width = 726, height = 437, gap = 12, toolbarH = 26}, card = {pad = 16, bottom = 12},
+    Card = function(_, ...) local c = Stub() c.inner = {width = 282} return c end,
+    Text = function(_, _, text) local t = Stub() t.text = text return t end,
+    Selection = function() return {Set = function() end} end}
+ONE.Geometry = {tokens = {contentHeight = 437, actionHeights = {compact = 26}}}
 ONE.UI = {Refresh = function() end}
 local lev = {}
 for _, f in ipairs({"Rewards", "Planner", "Guide", "Journal", "Page", "Tracker", "Settings", "AutoQuest", "Init"}) do assert(loadfile(root .. "/ONE_Leveling/" .. f .. ".lua"))("ONE_Leveling", lev) end
@@ -228,7 +233,7 @@ assert(not G.plan.chosen[xpQuest])
 G:SetOverride(xpQuest, nil)
 -- Reiter "Leveln": drei Ansichten (Plan | Ausgelassen | Questlog), Questlog eingebettet (ONE_Nav)
 ONE.UI.Layout = {width = 726}
-ONE.Geometry = {tokens = {contentHeight = 437}}
+ONE.Geometry = {tokens = {contentHeight = 437, actionHeights = {compact = 26}}}
 ONE.Widgets.PageHeader = function() return Stub(), Stub() end
 local logBuilt, logRefreshed, ctx = nil, 0, nil
 ONE.ns.nav.Quests = {Build = function(_, panel, embedded) logBuilt = embedded return function() logRefreshed = logRefreshed + 1 end end}

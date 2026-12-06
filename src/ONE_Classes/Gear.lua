@@ -160,6 +160,9 @@ Gear.SLOTS = {
 -- Ruestungsart, die die Klasse tragen KANN (hoechste) – Ruestung: 1 Stoff, 2 Leder, 3 Kette, 4 Platte
 Gear.MAX_ARMOR = {PRIEST = 1, MAGE = 1, WARLOCK = 1, ROGUE = 2, DRUID = 2, HUNTER = 3, SHAMAN = 3, WARRIOR = 4, PALADIN = 4}
 Gear.ARMOR_NAMES = {"Stoff", "Leder", "Kette", "Platte"}
+-- Ruestungs-Unterklassen nur fuer einzelne Klassen: 6 Schild, 7 Buchband, 8 Goetze, 9 Totem
+Gear.ARMOR_ONLY = {[6] = {name = "Schild", WARRIOR = true, PALADIN = true, SHAMAN = true},
+    [7] = {name = "Buchband", PALADIN = true}, [8] = {name = "Götze", DRUID = true}, [9] = {name = "Totem", SHAMAN = true}}
 
 -- Waffen-Unterklasse (GetItemInfoInstant) -> Schluessel der Waffenkunde (Weapons.types)
 Gear.WEAPON_KEYS = {[0] = "axe1", [1] = "axe2", [2] = "bow", [3] = "gun", [4] = "mace1", [5] = "mace2", [6] = "polearm",
@@ -203,6 +206,10 @@ function Gear.Cannot(link, p)
         and equipLoc ~= "INVTYPE_CLOAK" then
         return {verdict = "cannot", armor = Gear.ARMOR_NAMES[subclassID]}
     end
+    -- Schild und Reliquien nur fuer bestimmte Klassen (Spielbild 06.12.2026: Schurke bekam "Nimm Schweisserschild –
+    -- besser fuer dich" empfohlen)
+    local only = classID == 4 and Gear.ARMOR_ONLY[subclassID]
+    if only and p.classFile and not only[p.classFile] then return {verdict = "cannot", armor = only.name} end
     local wkey = classID == 2 and Gear.WEAPON_KEYS[subclassID]
     local W = classes.Weapons
     if wkey and W and W.byClass[p.classFile or ""] then
@@ -248,6 +255,44 @@ function Gear.BestPartner(want, p, w)
     end
     return best, bestScore, bestStats
 end
+-- Waffen-Empfehlung zum Plan mit Schaden-Vergleich (06.12.2026, Nutzer: Dolch rechts + Schwert links bei Kampf,
+-- die gekauften Schwerter „ziemlich low“ – ein guter Dolch schlaegt ein schwaches Schwert). Ergebnis:
+--   nil                          kein Plan-Hinweis (passt, keine Empfehlung oder Waffen unbekannt)
+--   {state = "better", hand, link, dps, worn}  passende Waffe mit mehr Schaden pro Sekunde in der Tasche
+--   {state = "later", hand}                    nichts Besseres dabei – ruhiger Tipp fuer spaeter
+function Gear.WeaponAdvice(build, p)
+    local rec = build and build.weapons
+    local w = p and p.weapons
+    if not (rec and w) then return nil end
+    local Data = classes.Data
+    if not Data.WeaponMismatch(build, w) then return nil end
+    local function In(list, key) for _, k in ipairs(list or {}) do if k == key then return true end end return false end
+    -- erst die Haupthand, dann (falls nur sie stimmt) die Nebenhand
+    local hand = In(rec.main, w.main) and "off" or "main"
+    if hand == "off" and In(rec.off, "shield") then return {state = "later", hand = hand} end  -- Schilde vergleicht der Tooltip-Ratgeber
+    local list = hand == "main" and rec.main or rec.off
+    local slot = hand == "main" and 16 or 17
+    local wornLink = Call(rawget(_G, "GetInventoryItemLink"), "player", slot)
+    local worn = wornLink and (Gear.WornStats(slot, wornLink) or {}).dps or 0
+    local myLevel = Call(rawget(_G, "UnitLevel"), "player") or 60
+    local dual = Gear.DualWield()
+    local best, bestDps
+    for _, l in ipairs(Gear.BagLinks()) do
+        local equipLoc, classID, subclassID = Gear.Info(l)
+        local h = Gear.HAND[equipLoc or ""]
+        local fits = (hand == "main" and (h == "one" or h == "main")) or (hand == "off" and dual and (h == "one" or h == "offw"))
+        if fits and classID == 2 and In(list, Gear.WEAPON_KEYS[subclassID]) and not Gear.Cannot(l, p) then
+            local minLevel = select(5, Call((C_Item and C_Item.GetItemInfo) or rawget(_G, "GetItemInfo"), l))
+            local dps = (Gear.Stats(l) or {}).dps or 0
+            if not (tonumber(minLevel) and minLevel > myLevel) and dps > worn and (not bestDps or dps > bestDps) then
+                best, bestDps = l, dps
+            end
+        end
+    end
+    if best then return {state = "better", hand = hand, link = best, dps = bestDps, worn = worn} end
+    return {state = "later", hand = hand}
+end
+
 -- Nebenhand-Waffe macht in Classic nur halben Schaden (Beidhaendig, 28.11.2026): Waffenschaden halbieren
 Gear.OFFHAND_DPS = .5
 function Gear.OffStats(stats)

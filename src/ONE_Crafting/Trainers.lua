@@ -218,6 +218,11 @@ function Trainers:CaptureNow()
     local n = tonumber((Call(GetNumTrainerServices))) or 0
     for i = 1, math.min(n, 400) do
         local name, sub, kind = Call(GetTrainerServiceInfo, i)
+        -- Forever: Art an zweiter Stelle (name, Art, …) statt name, Zusatztext, Art
+        if sub == "available" or sub == "unavailable" or sub == "used" or sub == "header" then
+            sub, kind = (type(kind) == "string" and kind ~= "available" and kind ~= "unavailable" and kind ~= "used"
+                and kind ~= "header") and kind or nil, sub
+        end
         if type(name) == "string" and kind ~= "header" then
             if #services < 40 then services[#services + 1] = name end
             -- Ausbildungsstufen stehen als Zusatztext am Berufsnamen ("Alchemie" / "Experte")

@@ -238,7 +238,7 @@ function Welcome:BuildUI()
     background:SetColorTexture(0.04, 0.08, 0.13, 1)
     frame:SetBackdropColor(0.04, 0.08, 0.13, 1)
     frame:SetBackdropBorderColor(0.28, 0.55, 0.73, 1)
-    local title = AddLabel(frame, "GUILD TRIP  |  TAGESÜBERBLICK", "GTFont_GameFontNormalSmall", 22, -18, 520)
+    local title = AddLabel(frame, T("GUILD TRIP  |  TAGESÜBERBLICK"), "GTFont_GameFontNormalSmall", 22, -18, 520)
     self.popup = {}
     self.popup.heading = AddLabel(frame, "", "GTFont_GameFontNormalLarge", 22, -49, 510)
     self.popup.quip = AddLabel(frame, "", "GTFont_GameFontHighlight", 22, -76, 540)

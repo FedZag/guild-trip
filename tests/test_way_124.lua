@@ -25,7 +25,7 @@ assert(lev.Way == W and W.Data())
 
 -- Eintrag lesen
 local it = W.Item(872)
-assert(it.inv == 17 and it.req == 16 and it.quality == 3 and it.stats.str == 7, "Werte gelesen")
+assert(it.inv == 17 and it.req == 18 and it.quality == 3 and it.stats.str == 7, "Werte gelesen (Forever-Client 70790: Mindeststufe 18)")
 assert(math.abs(it.stats.dps - (52 + 78) / 2 / 3.3) < .1, "Waffenschaden pro Sekunde")
 
 -- Grenzen: Krieger unter 40 traegt Kette, aber keine Platte; Magier nur Stoff und Stab/Schwert/Dolch/Zauberstab

@@ -225,4 +225,20 @@ local path = H.Order2(stops, {1, 0, 0})
 assert(#path == 12 and path[1].key == "s1", "Bedingung s1 zuerst")
 assert(H.PathLength(path, {1, 0, 0}) < H.PathLength(stops, {1, 0, 0}), "optimierte Schleife kuerzer")
 
+-- 10) fertige Abgabe am Start kommt zuerst, auch wenn der Rueckweg gleich lang waere
+-- (Spieltest 06.12.2026: in Ratchet zwei fertige Quests, GT schickte erst raus und wollte sie am Ende abgeben)
+do
+    local s2 = {
+        {key = "obj:1", kind = "obj", w = {1, 1000, 0}, pre = {}},
+        {key = "turnin:2", kind = "turnin", w = {1, -20, 0}, pre = {"obj:1"}},
+        {key = "turnin:3", kind = "turnin", w = {1, -10, 0}, pre = {}},
+    }
+    local p2 = H.Order2(s2, {1, 0, 0})
+    assert(p2[1].key == "turnin:3", "fertige Abgabe zuerst, ist " .. p2[1].key)
+    -- weit weg: keine Pflicht, sie vorzuziehen (Umweg ueber der Toleranz)
+    s2[3].w = {1, 0, 2000}
+    p2 = H.Order2(s2, {1, 0, 0})
+    assert(p2[1].key == "obj:1", "ferne Abgabe zieht nicht vor, ist " .. p2[1].key)
+end
+
 print("OK test_hubs_178")

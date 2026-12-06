@@ -98,4 +98,17 @@ services = {{"Gedankenschlag", "Rang 4", "available", 100}}
 ONE.db.classGuide.trainerAdvice = false
 Tr:Refresh()
 assert(not f.shown)
+
+-- 6) Forever: Art an zweiter Stelle (Spieltest 06.12.2026: Ratgeber meldete „nichts Neues“ bei 3 lernbaren Zaubern)
+ONE.db.classGuide.trainerAdvice = nil
+GetTrainerServiceInfo = function(i) local s = Visible()[i]; if s then return s[1], s[3], s[2] end end
+services = {{"Priester", nil, "header"}, {"Gedankenschlag", "Rang 4", "available", 100}, {"Erneuerung", "Rang 4", "unavailable", 100}}
+local n1, r1, k1 = Tr.ServiceInfo(2)
+assert(n1 == "Gedankenschlag" and r1 == "Rang 4" and k1 == "available", tostring(r1) .. "/" .. tostring(k1))
+assert(select(3, Tr.ServiceInfo(1)) == "header")
+GetTrainerServiceInfo = function(i) local s = Visible()[i]; if s then return s[1], s[3] end end -- ganz ohne Rang
+list = Tr:Plan()
+assert(#list == 1 and list[1].name == "Gedankenschlag" and list[1].rank == nil, "lernbar erkannt")
+Tr:Refresh()
+assert(f.shown and f.summary.text:find("Empfohlen: 1 Zauber", 1, true), f.summary.text)
 print("OK test_trainer_060")

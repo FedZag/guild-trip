@@ -173,6 +173,28 @@ function Player:DetectSituation()
     return "solo"
 end
 
+-- Getragene Waffen (06.12.2026): Haupt- und Nebenhand als Schluessel der Waffenkunde ("dagger", "sword1" …).
+-- nil = leer bzw. keine Waffe (Nebenhand-Gegenstand), "shield" = Schild. dual = kann schon zwei Waffen fuehren.
+-- Ohne Spiel-Abfrage: nil (dann wird nichts gesperrt).
+function Player:Weapons()
+    local invID = rawget(_G, "GetInventoryItemID")
+    local info = (rawget(_G, "C_Item") and C_Item.GetItemInfoInstant) or rawget(_G, "GetItemInfoInstant")
+    if type(invID) ~= "function" or type(info) ~= "function" then return nil end
+    local keys = classes.Gear and classes.Gear.WEAPON_KEYS or {}
+    local function Key(slot)
+        local id = Call(invID, "player", slot)
+        if not id then return nil end
+        local _, _, _, _, _, classID, subID = Call(info, id)
+        if classID == 4 and subID == 6 then return "shield" end
+        if classID ~= 2 then return nil end
+        return keys[subID] or "other"
+    end
+    local canDual = rawget(_G, "CanDualWield")
+    local dual
+    if type(canDual) == "function" then dual = Call(canDual) and true or false end
+    return {main = Key(16), off = Key(17), dual = dual}
+end
+
 -- Zwischenspeicher: Zauberbuch und Talentbaum komplett zu lesen ist teuer (hunderte
 -- Abfragen). Die Buff-Erinnerung fragt bei jeder Aura-Aenderung – ohne Speicher lief
 -- das im Kampf staendig und machte das Spiel zaeh (Meldungen 0.6.4). Neu gelesen wird
@@ -236,6 +258,7 @@ function Player:Read(choice)
     function p:Knows(id) return self:Spell(id).known end
     function p:TalentRank(id) local t = self.talents[id]; return t and t.ranks or 0 end
     p.free = self:Cached("free", self.FreePoints)
+    p.weapons = self:Weapons()
     p.autoSituation = self:DetectSituation()
     local chosen = classes.Data.situationNames[(ONE and ONE.db and ONE.db.classGuide or {}).situation or ""] and ONE.db.classGuide.situation
     p.situation = chosen or p.autoSituation

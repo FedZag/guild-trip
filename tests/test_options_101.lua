@@ -37,6 +37,15 @@ local function Element(kind, parent, name)
     function o:GetObjectType() return self.kind end
     function o:SetText(t) self.text = t end
     function o:GetText() return self.text end
+    -- Umbruch grob nachgebildet (06.12.2026): ~7 px je Zeichen, 15 px je Zeile
+    if kind == "FontString" then
+        function o:GetStringHeight()
+            local w = self._SetWidth and self._SetWidth[1] or 520
+            local len = #tostring(self.text or "")
+            if len == 0 then return 0 end
+            return math.max(1, math.ceil(len * 7 / math.max(1, w))) * 15
+        end
+    end
     function o:SetTextColor(r,g,b) self.textColor = {r,g,b} end
     function o:SetColorTexture(r,g,b,a) self.color = {r,g,b,a} end
     function o:SetTexture(asset) assert(type(asset)=="string", "Texturpfad muss ein String sein"); self.texture=asset end
@@ -200,4 +209,85 @@ end
 -- Minimap-Knopf als Schalter unter Allgemein (vorher nur /trip minimap)
 UI:OpenOptions("general")
 assert(VisibleBox("Knopf an der Minimap"))
+-- Raster (06.12.2026): Werkzeugzeile mit Suche oben, Karten ab y=-38, gleiche Oberkante beider Spalten
+UI.optionsSearch="" UI:OpenOptions("general")
+do
+ local pane=UI.optionsPane
+ assert(pane and pane._SetPoint[5]==-38, "Einstellungen-Karte unter der Werkzeugzeile")
+ local list
+ for _,e in ipairs(elements) do if e.categoryId=="general" then list=e.parent end end
+ assert(list and list._SetPoint[5]==-38 and list._SetPoint[4]==0, "Bereichsliste: gleiche Oberkante")
+ assert(pane._SetPoint[4]==list.cardWidth+12, "12 Abstand zwischen den Spalten")
+ assert(list.cardWidth+12+pane.cardWidth==726, "Seite 726 breit")
+ local sb=UI.optionsSearchBox
+ assert(sb.parent==pane.parent and sb._SetPoint[5]<=0 and sb._SetPoint[5]>-26+sb._SetSize[2], "Suche in der Werkzeugzeile")
+end
+-- lange Beschriftungen brechen um, die Zeile waechst mit, nichts ueberlappt
+local LONG="Fenster schließt sich von selbst, wenn du eine Weile nichts darin machst – auch mitten im Kampf und beim Reisen"
+assert(UI:AddSetting({id="demo.longCheck",category="general",section="Probe",label=LONG,order=91,
+ note="Eine Erklärung unter der Beschriftung, die ebenfalls lang genug ist, um auf zwei Zeilen umzubrechen.",
+ get=function() return false end,set=function() end}))
+assert(UI:AddSetting({id="demo.longDrop",kind="dropdown",category="general",section="Probe",label="Stärke der Blasenfarbe im Chatfenster und in der Randleiste",order=92,
+ options=function() return {{value=1,text="schwach"},{value=2,text="stark"}} end,get=function() return 1 end,set=function() end}))
+assert(UI:AddSetting({id="demo.btn1",kind="button",category="general",section="Probe",label="Knopf eins",order=93,onClick=function() end}))
+assert(UI:AddSetting({id="demo.btn2",kind="button",category="general",section="Probe",label="Knopf zwei",order=94,onClick=function() end}))
+local function CheckGrid(cat)
+ UI:OpenOptions(cat)
+ local items={}
+ for id,row in pairs(UI.optionsRows) do if row.visible~=false and row.y then items[#items+1]={y=row.y,h=row.h,name=id,row=row} end end
+ for key,h in pairs(UI.optionsHeads) do if h.fs.visible~=false and h.y then items[#items+1]={y=h.y,h=30,name="Abschnitt "..key} end end
+ table.sort(items,function(a,b) return a.y>b.y end)
+ assert(#items>3, cat..": zu wenige Zeilen")
+ local cx
+ for i,it in ipairs(items) do
+  local row=it.row
+  if row then
+   assert(row._SetHeight and row._SetHeight[1]==it.h, it.name..": Zeilenhoehe nicht gesetzt")
+   -- Beschriftung (und Erklaerung) liegt ganz in der Zeile
+   if row.label then
+    local lh=row.label:GetStringHeight()
+    assert(5+lh<=it.h, string.format("%s: Beschriftung %d hoch ragt aus Zeile %d",it.name,lh,it.h))
+   end
+   if row.note then
+    local top=-row.note._SetPoint[5]
+    assert(top>=5+row.label:GetStringHeight() and top+row.note:GetStringHeight()<=it.h, it.name..": Erklaerung ueberlappt")
+   end
+   -- Bedienelemente buendig in einer Spalte
+   local ctl=row.box or (row.dd and row.dd.frame) or row.button
+   if ctl and not (row.cols and row.cols.labelX>4) then
+    cx=cx or ctl._SetPoint[4]
+    assert(ctl._SetPoint[4]==cx, it.name..": Bedienelement nicht buendig ("..tostring(ctl._SetPoint[4]).." statt "..cx..")")
+   end
+   if row.button then assert(row.button._SetSize[2]==26, it.name..": Knopfhoehe") end
+  end
+  local nxt=items[i+1]
+  if nxt then
+   local gap=(it.y-it.h)-nxt.y
+   assert(gap>=0, string.format("%s ueberlappt %s um %d",it.name,nxt.name,-gap))
+   if it.row and nxt.row and (it.row.button or nxt.row.button) then assert(gap==12, "Knoepfe: 12 Abstand, ist "..gap) end
+  end
+ end
+ return items
+end
+CheckGrid("general")
+assert(UI.optionsRows["demo.longCheck"].h>40 and UI.optionsRows["demo.longDrop"].h>26, "lange Beschriftung: Zeile waechst")
+CheckGrid("look")
+-- Schieberegler sinnvoll breit, in der Bedienspalte
+do
+ local n=0
+ for _,e in ipairs(elements) do
+  if e.kind=="Slider" and Visible(e) then
+   n=n+1
+   -- Regler fuellt die Bedienspalte (frueher hoechstens 300 breit, egal wie breit die Flaeche)
+   local cols=UI.optionsRows.windowScale.cols
+   assert(e._SetSize[1]>=180 and e._SetSize[1]+56==cols.controlW, "Regler zu schmal: "..e._SetSize[1])
+   assert(e._SetPoint[4]==cols.controlX, "Regler in der Bedienspalte")
+  end
+ end
+ assert(n>=2, "Fenster- und Schriftgroesse als Regler")
+end
+-- Suchergebnis im selben Raster
+UI.optionsSearch="probe" UI:Refresh()
+assert(UI.contextLabel.text:find("Treffer",1,true))
+UI.optionsSearch="" UI:OpenOptions("general")
 print("OK test_options_101")

@@ -3563,6 +3563,14 @@ nav.Pack = {
             x = 0.432,
             y = 0.408,
         },
+        c3658 = {
+            cats = {misc = true, repair = true, weapon = true},
+            faction = "Horde",
+            mapID = 1413,
+            name = "Lizzarik",
+            x = 0.545,
+            y = 0.33,
+        },
         c3682 = {
             cats = {armor = true, repair = true, weapon = true},
             faction = "Horde",

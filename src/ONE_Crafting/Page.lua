@@ -5,23 +5,47 @@
 -- tust du selbst mit Enter.
 local _, crafting = ...
 local ONE = _G.ProjectONE
-local function Paint(tex, r, g, b, a) tex:SetColorTexture(r, g, b, a) end
 -- Uebersetzung (ONE.T); ohne Sprachmodul bleibt der deutsche Text.
 local function T(text, ...) if ONE.T then return ONE.T(text, ...) end if select("#", ...) > 0 then return text:format(...) end return text end
-local Page = {rows = 6}
+local Page = {}
 crafting.Page = Page
 
-local function Text(parent, font, x, y, width, role, text)
-    local fs = parent:CreateFontString(nil, "OVERLAY", font)
-    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    fs:SetWidth(width)
-    fs:SetJustifyH("LEFT")
-    if ONE.Fit then ONE.Fit:Line(fs) end
-    fs:SetText(T(text or ""))
-    if ONE.Themes then ONE.Themes:RegisterText(fs, role or "text") end
-    return fs
+
+-- Gestaltung (06.12.2026, Seitenraster wie die Startseite): Werkzeugzeile oben (y = 0), darunter
+-- Liste links und Karte rechts mit gleicher Oberkante und 12 Abstand. Beide Ansichten
+-- ("Rezepte" und "Fehlt dir") teilen dieselbe Aufteilung (Page:Grid). Texte ueber Kit:Text
+-- (Schriftstufe + Farbrolle), lange Angaben brechen um statt gekuerzt zu werden.
+local GREEN = "|cff80e680"   -- inhaltliche Farbe: online bzw. jetzt lernbar
+local NAMEW, PROFW, SLOTS = 196, 92, 8
+local function Short(name) return type(name) == "string" and (name:match("^[^-]+") or name) or "" end
+
+-- Farbrolle (text/soft/accent) aus der aktiven Palette, fuer Listenzellen, die je Zeile wechseln
+local function Role(fs, role)
+    local Th = ONE.Themes
+    if not (fs and fs.SetTextColor and Th and Th.Current) then return end
+    local p = Th:Current()
+    if type(p) ~= "table" then return end
+    local c = (ONE.Kit and ONE.Kit.TextColor and ONE.Kit:TextColor(p, role)) or p[role] or p.text
+    if c then fs:SetTextColor(c[1], c[2], c[3]) end
 end
-local function Short(name) return type(name) == "string" and (name:match("^[^-]+") or name) or "?" end
+local function Put(region, parent, point, x, y)
+    region:ClearAllPoints()
+    region:SetPoint(point, parent, point, x, y)
+end
+-- Zeilenhoehe einer Schriftstufe (wie Kit:Stack) und Hoehe eines (umbrochenen) Textes
+local function LineHeight(level)
+    local def = ONE.Kit.levels[level] or ONE.Kit.levels.body
+    local scale = ONE.Kit.Settings and ONE.Kit.Settings().fontScale or 1
+    return math.ceil(def.size * 1.3 * (scale or 1))
+end
+local function Height(fs, minimum)
+    local h = fs.GetStringHeight and fs:GetStringHeight() or 0
+    return math.max(minimum, math.ceil(tonumber(h) or 0))
+end
+local function HasText(fs)
+    local t = fs.GetText and fs:GetText()
+    return type(t) == "string" and t ~= ""
+end
 
 -- Wer ist gerade online? (Gildenliste, ohne ONE_Guild vorauszusetzen)
 function Page:OnlineSet()
@@ -37,10 +61,12 @@ function Page:OnlineSet()
     return set
 end
 
+-- Tag.Monat. oder nil (dann laesst die Anzeige das Datum weg – kein "?")
 function Page:Date(stamp)
-    if type(stamp) ~= "number" or stamp <= 0 or type(date) ~= "function" then return "?" end
-    local ok, text = pcall(date, "%d.%m.", stamp)
-    return ok and text or "?"
+    local fmt = _G.date or (os and os.date)
+    if type(stamp) ~= "number" or stamp <= 0 or type(fmt) ~= "function" then return nil end
+    local ok, text = pcall(fmt, "%d.%m.", stamp)
+    return ok and type(text) == "string" and text or nil
 end
 
 function Page:RequestText(entry, crafter)
@@ -58,15 +84,123 @@ function Page:Ask(entry, crafter)
     return ONE:Whisper(crafter.name, text)
 end
 
+-- Seitenraster beider Ansichten: 726 x 437, Werkzeugzeile 26 hoch, Spalten darunter ab y = -38.
+function Page:Grid()
+    local P = ONE.Kit.page
+    local gap = P.gap
+    local leftW = math.floor((P.width - gap) * .57)
+    return {W = P.width, H = P.height, gap = gap, top = P.toolbarH + gap, leftW = leftW,
+        rightX = leftW + gap, rightW = P.width - leftW - gap, infoH = 34}
+end
+
+-- Linke Spalte unten: Hinweiszeile (bis zwei Zeilen, bricht um)
+local function LeftInfo(parent, g)
+    return ONE.Kit:Text(parent, "", "small", "soft", 0, -(g.H - g.infoH), g.leftW, "wrap", 2)
+end
+-- Leere Liste: gemeinsamer Leer-Hinweis (Titel + Satz) unter den Spaltenkoepfen
+local function LeftEmpty(parent, g)
+    local region = {x = 0, y = -(g.top + 34), width = g.leftW, height = 140, parentWidth = g.W, parentHeight = g.H}
+    local box = ONE.Widgets:EmptyState(parent, region, "", "")
+    box:Hide()
+    return box
+end
+
+-- Detailkarte rechts: Name gross, Unterzeile, Abschnitt, darunter Zeilen mit Knopf rechts
+local function DetailCard(parent, g)
+    local Kit = ONE.Kit
+    local card = Kit:Card(parent, g.rightX, -g.top, g.rightW, g.H - g.top)
+    local pad, inner = card.inner.x, card.inner.width
+    card.name = Kit:Text(card, "", "heading", "text", pad, card.bodyY, inner, "wrap", 0)
+    card.sub = Kit:Text(card, "", "small", "soft", pad, card.bodyY, inner, "wrap", 0)
+    card.section, card.rule = Kit:Section(card, "", pad, card.bodyY, inner)
+    card.more = Kit:Text(card, "", "small", "soft", pad, card.bodyY, inner, "line")
+    card.limit = -(card.cardHeight - Kit.card.bottom - LineHeight("small") - 2)
+    return card
+end
+-- Kopf der Karte setzen; liefert das y, ab dem die Zeilen beginnen
+local function PlaceHead(card, title, sub, section)
+    local pad = card.inner.x
+    local y = card.bodyY
+    card.name:SetText(title)
+    y = y - Height(card.name, LineHeight("heading")) - 4
+    Put(card.sub, card, "TOPLEFT", pad, y)
+    card.sub:SetText(sub)
+    y = y - Height(card.sub, LineHeight("small")) - 14
+    Put(card.section, card, "TOPLEFT", pad, y)
+    Put(card.rule, card, "TOPLEFT", pad, y - 21)
+    card.section:SetText(section)
+    card.rule:Show()
+    return y - 30
+end
+local function ClearHead(card)
+    card.name:SetText("") card.sub:SetText("") card.section:SetText("") card.more:SetText("")
+    card.rule:Hide()
+end
+-- Eine Zeile: Haupttext links neben dem Knopf, Nebentext darunter ueber die volle Breite
+local function RowSlot(card, mainMode, text, width, onClick)
+    local pad, inner = card.inner.x, card.inner.width
+    local slot = {}
+    slot.main = ONE.Kit:Text(card, "", "body", "text", pad, 0, inner - width - 8, mainMode, 0)
+    slot.sub = ONE.Kit:Text(card, "", "small", "soft", pad, 0, inner, "wrap", 0)
+    slot.button = ONE.Widgets:Button(card, text, width, 22, "TOPRIGHT", -pad, 0, function() onClick(slot) end)
+    slot.button:Hide()
+    return slot
+end
+-- Zeile ab y setzen; liefert die Oberkante der naechsten Zeile
+local function PlaceRow(card, slot, y)
+    local pad = card.inner.x
+    Put(slot.main, card, "TOPLEFT", pad, y)
+    Put(slot.button, card, "TOPRIGHT", -pad, y + 2)
+    local subY = y - math.max(Height(slot.main, LineHeight("body")), 20) - 2
+    Put(slot.sub, card, "TOPLEFT", pad, subY)
+    return subY - (HasText(slot.sub) and Height(slot.sub, LineHeight("small")) or 0) - 8
+end
+local function ClearRow(slot)
+    slot.main:SetText("") slot.sub:SetText("") slot.button:Hide()
+    if slot.pick then slot.pick:Hide() end
+    slot.data = nil
+end
+-- Zeilen fuellen, so viele wie in die Karte passen; Rest als "+N weitere"
+local function FillRows(card, slots, list, y, fill)
+    for _, slot in ipairs(slots) do ClearRow(slot) end
+    card.more:SetText("")
+    local shown = 0
+    for i, data in ipairs(list) do
+        local slot = slots[i]
+        if not slot then break end
+        fill(slot, data)
+        local nextY = PlaceRow(card, slot, y)
+        if nextY < card.limit and i > 1 then ClearRow(slot) break end
+        slot.data = data
+        shown, y = i, nextY
+    end
+    if shown < #list then
+        Put(card.more, card, "TOPLEFT", card.inner.x, y)
+        card.more:SetText(T("+%d weitere", #list - shown))
+    end
+end
+
+-- Angaben zu einer Person, die das Rezept kann (online zuerst, Datum nur wenn bekannt)
+function Page:CrafterInfo(c)
+    local when = self:Date(c.stamp)
+    if c.chat then
+        -- aus dem Chat: "hat verlinkt", nicht sicher; online nur bei Gildenmitgliedern bekannt
+        local where = T(crafting.ChatLinks and crafting.ChatLinks.SOURCE_NAMES[c.src] or "Chat")
+        local said = when and T("hat am %s im Chat verlinkt (%s)", when, where) or T("hat im Chat verlinkt (%s)", where)
+        return (c.online and (GREEN .. T("online") .. "|r  ·  ") or "") .. said
+    end
+    local parts = {c.online and (GREEN .. T("online") .. "|r") or (when and T("offline · Stand %s", when) or T("offline"))}
+    if c.skill then parts[#parts + 1] = T("Fertigkeit %s", tostring(c.skill)) end
+    return table.concat(parts, "  ·  ")
+end
+
 function Page:Build(panel)
-    local R, S = crafting.Recipes, crafting.Share
-    local W, H = ONE.UI.Layout.width, ONE.Geometry.tokens.contentHeight
-    local leftW, gap = 430, 12
-    local rightX, rightW = leftW + gap, W - leftW - gap
+    local R, Kit = crafting.Recipes, ONE.Kit
+    local g = self:Grid()
+    local W, H, gap = g.W, g.H, g.gap
     local store = R:Store()
     local state = {}
 
-    local pageTitle = Text(panel, "GTFont_GameFontNormalLarge", 0, -4, 80, "accent", T("Berufe"))
     -- Rezepte (wer kann was herstellen). Die Lehrer stehen seit 23.11.2026 nur noch in Navi › Lehrer
     -- (Nutzer: "nur navi, aber mit suchfunktion"); hier fuehrt ein Knopf dorthin.
     local rv = CreateFrame("Frame", nil, panel)
@@ -77,16 +211,49 @@ function Page:Build(panel)
     mv:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
     mv:SetSize(W, H)
     local function SetView(key) store.view = key Page:Refresh() end
+    -- Ansichten stehen in der Kopfzeile (Symbolleiste); ohne sie (Buch) rechts in der Werkzeugzeile
     if ONE.UI.SetViews and ONE.UI:SetViews("crafting", {{key = "recipes", label = "Rezepte", onClick = SetView},
         {key = "missing", label = "Fehlt dir", onClick = SetView}}, store.view == "missing" and "missing" or "recipes") then
-        ONE.UI:RetireButtons(pageTitle)
         self.headerViews = true
     else
-        ONE.Widgets:Button(rv, T("Fehlt dir"), 100, 22, "TOPRIGHT", -334, -2, function() SetView("missing") end)
-        ONE.Widgets:Button(mv, T("Rezepte"), 100, 22, "TOPRIGHT", -178, -2, function() SetView("recipes") end)
+        self.headerViews = false
+        ONE.Widgets:Button(rv, T("Fehlt dir"), 100, 22, "TOPRIGHT", -(150 + gap), -2, function() SetView("missing") end)
+        ONE.Widgets:Button(mv, T("Rezepte"), 100, 22, "TOPRIGHT", 0, -2, function() SetView("recipes") end)
     end
-    self:BuildMissing(mv, W, H)
-    local toTrainers = ONE.Widgets:Button(rv, T("Lehrer in der Navi"), 150, 22, "TOPRIGHT", -178, -2, function()
+    self:BuildMissing(mv, g)
+
+    -- Werkzeugzeile (y = 0): Suche · Beruf · Person ... rechts "Lehrer in der Navi"
+    local narrow = not self.headerViews
+    local searchW, profW, personW = narrow and 140 or 180, narrow and 140 or 150, narrow and 144 or 170
+    local okSearch, search = pcall(CreateFrame, "EditBox", nil, rv, "SearchBoxTemplate")
+    if not okSearch or not search then search = CreateFrame("EditBox", nil, rv) end
+    search:SetSize(searchW, 22)
+    search:SetPoint("TOPLEFT", rv, "TOPLEFT", 6, -2)
+    if search.SetAutoFocus then search:SetAutoFocus(false) end
+    -- An/Aus als Haekchen, Auswahl als Dropdown (Blizzard-Bausteine aus dem Kit)
+    -- "Rezepte teilen" steht in Optionen › Teilen
+    local profX = 6 + searchW + gap
+    local filter = Kit:Dropdown(rv, {point = "TOPLEFT", x = profX, y = 0, width = profW,
+        options = function()
+            local out = {{value = nil, text = T("Alle Berufe")}}
+            for _, prof in ipairs(Page:Professions()) do out[#out + 1] = {value = prof, text = prof} end
+            return out
+        end,
+        get = function() return store.filter end, set = function(v) store.filter = v end,
+        onChange = function() Page:Refresh() end})
+    -- Rezepte einer Person (Nutzer 28.11.2026: "auf einen Namen klicken und sehen, was er gelernt hat"):
+    -- Auswahl "Person" hier, Klick auf einen Namen rechts in der Karte setzt sie ebenfalls
+    local person = Kit:Dropdown(rv, {point = "TOPLEFT", x = profX + profW + gap, y = 0, width = personW,
+        options = function()
+            local out = {{value = nil, text = T("Alle Personen")}}
+            for _, p in ipairs(Page:People()) do
+                out[#out + 1] = {value = p.name, text = (p.me and T("%s (du)", p.name) or p.name) .. "  (" .. p.count .. ")"}
+            end
+            return out
+        end,
+        get = function() return state.person end, set = function(v) state.person = v end,
+        onChange = function() Page:Refresh() end})
+    local toTrainers = ONE.Widgets:Button(rv, T("Lehrer in der Navi"), 150, 22, "TOPRIGHT", 0, -2, function()
         Page:OpenTrainers(store.filter)
     end)
     if toTrainers.HookScript then
@@ -98,41 +265,13 @@ function Page:Build(panel)
         end)
         toTrainers:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     end
-    -- An/Aus als Haekchen, Auswahl als Dropdown (Blizzard-Bausteine aus dem Kit)
-    -- "Rezepte teilen" steht in Optionen › Teilen
-    local filter = ONE.Kit:Dropdown(rv, {point = "TOPRIGHT", x = 0, y = -2, width = 170,
-        options = function()
-            local out = {{value = nil, text = T("Alle Berufe")}}
-            for _, prof in ipairs(Page:Professions()) do out[#out + 1] = {value = prof, text = prof} end
-            return out
-        end,
-        get = function() return store.filter end, set = function(v) store.filter = v end,
-        onChange = function() Page:Refresh() end})
-    local mine = Text(rv, "GTFont_GameFontHighlightSmall", 0, -30, W, "soft")
-    -- Buch: eigene Berufe rechts unter dem Auswahlfeld (zweizeilig), nicht ueber die Falz
-    local okSearch, search = pcall(CreateFrame, "EditBox", nil, rv, "SearchBoxTemplate")
-    if not okSearch or not search then search = CreateFrame("EditBox", nil, rv) end
-    search:SetSize(leftW - 8, 22)
-    search:SetPoint("TOPLEFT", rv, "TOPLEFT", 6, -50)
-    if search.SetAutoFocus then search:SetAutoFocus(false) end
-    -- Rezepte einer Person (Nutzer 28.11.2026: "auf einen Namen klicken und sehen, was er gelernt hat"):
-    -- Auswahl "Person" hier, Klick auf einen Namen rechts in der Karte setzt sie ebenfalls
-    local person = ONE.Kit:Dropdown(rv, {point = "TOPLEFT", x = rightX, y = -48, width = math.min(220, rightW),
-        options = function()
-            local out = {{value = nil, text = T("Alle Personen")}}
-            for _, p in ipairs(Page:People()) do
-                out[#out + 1] = {value = p.name, text = (p.me and T("%s (du)", p.name) or p.name) .. "  (" .. p.count .. ")"}
-            end
-            return out
-        end,
-        get = function() return state.person end, set = function(v) state.person = v end,
-        onChange = function() Page:Refresh() end})
 
-    local list = ONE.Kit:List(rv, {x = 0, y = -80, width = leftW, height = H - 80, rowHeight = 22,
+    -- Links: Liste, darunter deine Berufe bzw. die Berufe der gewaehlten Person
+    local list = Kit:List(rv, {x = 0, y = -g.top, width = g.leftW, height = H - g.top - g.infoH - 6, rowHeight = 22,
         columns = {
-            {key = "item", title = "GEGENSTAND", width = leftW < 400 and 168 or 236, indent = 20},
-            {key = "prof", title = "BERUF", width = leftW < 400 and 84 or 96},
-            {key = "who", title = "WER", width = leftW - 24 - 6 - (leftW < 400 and 168 or 236) - (leftW < 400 and 84 or 96) - 16, align = "CENTER"},
+            {key = "item", title = "GEGENSTAND", width = NAMEW, indent = 20},
+            {key = "prof", title = "BERUF", width = PROFW},
+            {key = "who", title = "WER", width = g.leftW - 24 - 6 - NAMEW - PROFW - 16, align = "CENTER"},
         },
         render = function(row, e, cells)
             if not row.icon then
@@ -145,17 +284,13 @@ function Page:Build(panel)
             row.icon:SetTexture(type(icon) == "number" and icon or "Interface\\Icons\\INV_Misc_QuestionMark")
             if ONE.Glass and ONE.Glass.RoundIcon then ONE.Glass:RoundIcon(row, row.icon) end
             cells.item:SetText(e.label)
-            cells.item:SetTextColor(1, .82, 0)
+            Role(cells.item, "text")
             cells.prof:SetText(e.prof)
-            cells.prof:SetTextColor(.85, .85, .85)
-            cells.who:SetText(e.online > 0 and ("|cff80e680" .. e.online .. "|r/" .. #e.crafters) or tostring(#e.crafters))
-            cells.who:SetTextColor(.85, .85, .85)
-            if not row.selection then
-                row.selection = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-                row.selection:SetAllPoints(row)
-                Paint(row.selection, 1, .82, 0, .14)
-            end
-            if state.entry and state.entry.recipeID == e.recipeID then row.selection:Show() else row.selection:Hide() end
+            Role(cells.prof, "soft")
+            cells.who:SetText(e.online > 0 and (GREEN .. e.online .. "|r/" .. #e.crafters) or tostring(#e.crafters))
+            Role(cells.who, "soft")
+            row.selection = row.selection or Kit:Selection(row)
+            row.selection:Set(state.entry and state.entry.recipeID == e.recipeID)
         end,
         onClick = function(_, e) state.entry = e Page:Refresh() end,
         onEnter = function(row, e)
@@ -171,49 +306,41 @@ function Page:Build(panel)
             GameTooltip:Show()
         end,
     })
-    local empty = Text(rv, "GTFont_GameFontHighlight", 16, -120, leftW - 32, "soft")
-    if empty.SetWordWrap then empty:SetWordWrap(true) end
+    local mine = LeftInfo(rv, g)
+    local empty = LeftEmpty(rv, g)
 
-    -- Detailkarte rechts
-    local card = CreateFrame("Frame", nil, rv)
-    card:SetPoint("TOPLEFT", rv, "TOPLEFT", rightX, -80)
-    card:SetSize(rightW, H - 80)
-    if ONE.Themes then ONE.Themes:RegisterPanel(card) end
-    local inner = rightW - 28
-    local title = Text(card, "GTFont_GameFontNormal", 14, -12, inner, "accent")
-    local recipe = Text(card, "GTFont_GameFontHighlightSmall", 14, -32, inner, "soft")
-    local head = Text(card, "GTFont_GameFontNormalSmall", 14, -56, inner, "accent")
+    -- Rechts: Detailkarte – Gegenstand, Rezept, wer es herstellen kann (je Zeile "Anfragen")
+    local card = DetailCard(rv, g)
     local rows = {}
-    for i = 1, self.rows do
-        local y = -74 - (i - 1) * 40
-        local name = Text(card, "GTFont_GameFontHighlight", 14, y, inner - 86, "text")
-        local info = Text(card, "GTFont_GameFontHighlightSmall", 14, y - 17, inner - 86, "soft")
-        local ask = ONE.Widgets:Button(card, T("Anfragen"), 80, 22, "TOPRIGHT", -10, y + 2, function()
-            local c = rows[i].crafter
+    for i = 1, SLOTS do
+        local slot = RowSlot(card, "line", T("Anfragen"), 80, function(s)
+            local c = s.data
             if c and state.entry then Page:Ask(state.entry, c) end
         end)
         -- "Ansehen" (fremdes Berufsfenster) entfernt 29.11.2026: Forever oeffnet fremde Berufsfenster nicht
         -- (Nutzer 22.11.: auch nicht ueber J / WoW-Gildenfenster)
-        local view = {Show = function() end, Hide = function() end}
         -- Name anklicken: alle Rezepte dieser Person links zeigen
         local pick = CreateFrame("Button", nil, card)
-        pick:SetPoint("TOPLEFT", name, "TOPLEFT", -2, 2)
-        pick:SetPoint("BOTTOMRIGHT", name, "BOTTOMRIGHT", 2, -2)
+        pick:SetPoint("TOPLEFT", slot.main, "TOPLEFT", -2, 2)
+        pick:SetPoint("BOTTOMRIGHT", slot.main, "BOTTOMRIGHT", 2, -2)
         pick:SetScript("OnClick", function()
-            local c = rows[i].crafter
+            local c = slot.data
             if c then state.person = Short(c.name) Page:Refresh() end
         end)
         pick:SetScript("OnEnter", function(b)
-            local c = rows[i].crafter
+            local c = slot.data
             if not (GameTooltip and c) then return end
             GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
             GameTooltip:AddLine(T("Alle Rezepte von %s zeigen", Short(c.name)), 1, 1, 1)
             GameTooltip:Show()
         end)
         pick:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-        rows[i] = {name = name, info = info, ask = ask, view = view, pick = pick}
+        pick:Hide()
+        slot.pick = pick
+        rows[i] = slot
     end
-    local more = Text(card, "GTFont_GameFontDisableSmall", 14, -74 - self.rows * 40, inner, "soft")
+    self.frames = self.frames or {}
+    self.frames.recipes = {list = list.box, card = card, search = search, info = mine, empty = empty}
 
     local function Changed() Page:Refresh() end
     if search.HookScript then search:HookScript("OnTextChanged", Changed) end
@@ -228,16 +355,21 @@ function Page:Build(panel)
         if self.headerViews and ONE.UI.SetActiveView then ONE.UI:SetActiveView("crafting", "recipes") end
         rv:Show()
         filter:Refresh()
-        local own = {}
-        for prof, data in pairs(R:Mine()) do own[#own + 1] = prof .. " " .. (data.skill or 0) .. "/" .. (data.max or 0) end
-        table.sort(own)
-        mine:SetText(#own > 0 and T("Deine Berufe: %s", table.concat(own, "  ·  "))
-            or T("Öffne jedes deiner Berufsfenster einmal, dann kennt Guild Trip deine Rezepte."))
         if state.person then
             local profs = Page:PersonProfessions(state.person)
-            mine:SetText("|cffffd100" .. T("Rezepte von %s", state.person) .. "|r"
+            mine:SetText(T("Rezepte von %s", state.person)
                 .. (#profs > 0 and ("  ·  " .. table.concat(profs, "  ·  ")) or "")
-                .. "  |cffaaaaaa" .. T("(Auswahl „Alle Personen“ zeigt wieder alle)") .. "|r")
+                .. "  " .. T("(Auswahl „Alle Personen“ zeigt wieder alle)"))
+            Role(mine, "text")
+        else
+            local own = {}
+            for prof, data in pairs(R:Mine()) do
+                own[#own + 1] = prof .. (data.skill and (" " .. data.skill .. (data.max and ("/" .. data.max) or "")) or "")
+            end
+            table.sort(own)
+            mine:SetText(#own > 0 and T("Deine Berufe: %s", table.concat(own, "  ·  "))
+                or T("Öffne jedes deiner Berufsfenster einmal, dann kennt Guild Trip deine Rezepte."))
+            Role(mine, "soft")
         end
         local online = Page:OnlineSet()
         local query = string.lower(search.GetText and search:GetText() or "")
@@ -270,56 +402,50 @@ function Page:Build(panel)
             if a.prof ~= b.prof then return a.prof < b.prof end
             return a.label < b.label
         end)
-        list:SetItems(items)
-        if #items == 0 then
-            empty:SetText(query ~= "" and T("Nichts gefunden. Anderen Suchbegriff probieren.")
-                or T("Noch keine Rezepte bekannt. Öffne deine Berufsfenster und bitte die Gilde, "
-                .. "„Rezepte teilen“ einzuschalten."))
-        else
-            empty:SetText("")
-        end
         local still
         for _, e in ipairs(items) do if state.entry and e.recipeID == state.entry.recipeID then still = e end end
         state.entry = still or items[1]
-        local e = state.entry
-        for _, r in ipairs(rows) do r.name:SetText("") r.info:SetText("") r.ask:Hide() r.view:Hide() r.pick:Hide() r.crafter = nil end
-        more:SetText("")
-        if not e then title:SetText("") recipe:SetText("") head:SetText("") return end
-        title:SetText(e.label)
-        recipe:SetText(e.trade and T("Im Chat verlinkt – frag per „Anfragen“, was er herstellen kann")
-            or (R:Name(e.recipeID) .. "  ·  " .. e.prof))
-        head:SetText(e.trade and T("WER HAT DEN BERUF VERLINKT?") or T("WER KANN ES HERSTELLEN?"))
-        for i, c in ipairs(e.crafters) do
-            if i > #rows then more:SetText(T("+%d weitere", #e.crafters - #rows)) break end
-            local row = rows[i]
-            row.crafter = c
-            row.pick:Show()
-            row.name:SetText(c.me and T("%s (du)", Short(c.name)) or Short(c.name))
-            row.name:SetTextColor(c.online and 1 or .6, c.online and 1 or .6, c.online and 1 or .6)
-            if c.chat then
-                -- aus dem Chat: "hat verlinkt", nicht sicher; online nur bei Gildenmitgliedern bekannt
-                local where = T(crafting.ChatLinks.SOURCE_NAMES[c.src] or "Chat")
-                row.info:SetText((c.online and ("|cff80e680" .. T("online") .. "|r  ·  ") or "")
-                    .. T("hat am %s im Chat verlinkt (%s)", Page:Date(c.stamp), where))
-                row.name:SetTextColor(c.online and 1 or .8, c.online and 1 or .8, c.online and 1 or .8)
+        list:SetItems(items)
+        if #items == 0 then
+            if query ~= "" then
+                empty:SetContent(T("Nichts gefunden"), T("Anderen Suchbegriff probieren oder Beruf und Person auf „Alle“ stellen."))
             else
-                row.info:SetText((c.online and ("|cff80e680" .. T("online") .. "|r") or T("offline · Stand %s", Page:Date(c.stamp)))
-                    .. "  ·  " .. T("Fertigkeit %s", tostring(c.skill or "?")))
+                empty:SetContent(T("Noch keine Rezepte bekannt"),
+                    T("Öffne deine Berufsfenster und bitte die Gilde, „Rezepte teilen“ einzuschalten."))
             end
-            if not c.me then row.ask:Show() end
-            row.name:SetWidth(inner - 86)
+            empty:Show()
+        else
+            empty:Hide()
         end
+        local e = state.entry
+        if not e then
+            ClearHead(card)
+            for _, slot in ipairs(rows) do ClearRow(slot) end
+            return
+        end
+        local y = PlaceHead(card, e.label,
+            e.trade and T("Im Chat verlinkt – frag per „Anfragen“, was er herstellen kann")
+                or (R:Name(e.recipeID) .. "  ·  " .. e.prof),
+            e.trade and T("WER HAT DEN BERUF VERLINKT?") or T("WER KANN ES HERSTELLEN?"))
+        FillRows(card, rows, e.crafters, y, function(slot, c)
+            slot.main:SetText(c.me and T("%s (du)", Short(c.name)) or Short(c.name))
+            Role(slot.main, c.online and "text" or "soft")
+            slot.sub:SetText(Page:CrafterInfo(c))
+            slot.pick:Show()
+            if not c.me then slot.button:Show() end
+        end)
     end
     return self.refresh
 end
 
 -- ===== Ansicht "Fehlt dir": Rezepte, die du noch nicht kannst (Finder.lua) =====
-function Page:BuildMissing(mv, W, H)
-    local Fd, R, store = crafting.Finder, crafting.Recipes, crafting.Recipes:Store()
-    local leftW, cardX = 430, 442
+-- Gleiche Aufteilung wie "Rezepte": Auswahl oben, Liste links, Karte rechts.
+function Page:BuildMissing(mv, g)
+    local Fd, R, Kit, store = crafting.Finder, crafting.Recipes, ONE.Kit, crafting.Recipes:Store()
+    if type(g) ~= "table" then g = self:Grid() end
+    local H = g.H
     local state = {}
-    local head = Text(mv, "GTFont_GameFontHighlightSmall", 0, -30, W - 190, "soft")
-    local profDrop = ONE.Kit:Dropdown(mv, {point = "TOPRIGHT", x = 0, y = -2, width = 170,
+    local profDrop = Kit:Dropdown(mv, {point = "TOPLEFT", x = 0, y = 0, width = 200,
         options = function()
             local out = {{value = nil, text = T("Alle deine Berufe")}}
             for _, p in ipairs(Fd:MyProfessions()) do out[#out + 1] = {value = p.prof, text = p.prof .. " " .. p.skill} end
@@ -327,12 +453,11 @@ function Page:BuildMissing(mv, W, H)
         end,
         get = function() return store.missFilter end, set = function(v) store.missFilter = v end,
         onChange = function() Page:RefreshMissing() end})
-    local NAMEW, PROFW = 236, 96
-    local list = ONE.Kit:List(mv, {x = 0, y = -56, width = leftW, height = H - 56, rowHeight = 22,
+    local list = Kit:List(mv, {x = 0, y = -g.top, width = g.leftW, height = H - g.top - g.infoH - 6, rowHeight = 22,
         columns = {
             {key = "recipe", title = "REZEPT", width = NAMEW, indent = 20},
             {key = "prof", title = "BERUF", width = PROFW},
-            {key = "rank", title = "AB", width = leftW - 24 - 6 - NAMEW - PROFW - 16, align = "CENTER"},
+            {key = "rank", title = "LERNBAR", width = g.leftW - 24 - 6 - NAMEW - PROFW - 16, align = "CENTER"},
         },
         render = function(row, e, cells)
             if not row.icon then
@@ -343,17 +468,14 @@ function Page:BuildMissing(mv, W, H)
             local icon = C_Item and type(C_Item.GetItemIconByID) == "function" and select(2, pcall(C_Item.GetItemIconByID, e.item))
             row.icon:SetTexture(type(icon) == "number" and icon or "Interface\\Icons\\INV_Scroll_03")
             cells.recipe:SetText(e.label)
-            if e.canLearn then cells.recipe:SetTextColor(.5, 1, .5) else cells.recipe:SetTextColor(.7, .7, .7) end
+            -- gruen = jetzt lernbar (inhaltliche Farbe), sonst Nebentext
+            if e.canLearn then cells.recipe:SetTextColor(.5, 1, .5) else Role(cells.recipe, "soft") end
             cells.prof:SetText(e.prof)
-            cells.prof:SetTextColor(.85, .85, .85)
-            cells.rank:SetText(tostring(e.rank))
-            cells.rank:SetTextColor(.85, .85, .85)
-            if not row.selection then
-                row.selection = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-                row.selection:SetAllPoints(row)
-                Paint(row.selection, 1, .82, 0, .14)
-            end
-            if state.entry and state.entry.spell == e.spell then row.selection:Show() else row.selection:Hide() end
+            Role(cells.prof, "soft")
+            cells.rank:SetText(T("ab %d", e.rank))
+            Role(cells.rank, "soft")
+            row.selection = row.selection or Kit:Selection(row)
+            row.selection:Set(state.entry and state.entry.spell == e.spell)
         end,
         onClick = function(_, e) state.entry = e Page:RefreshMissing() end,
         onEnter = function(row, e)
@@ -365,29 +487,18 @@ function Page:BuildMissing(mv, W, H)
             GameTooltip:Show()
         end,
     })
-    local empty = Text(mv, "GTFont_GameFontHighlight", 16, -100, leftW - 32, "soft")
-    if empty.SetWordWrap then empty:SetWordWrap(true) end
-    local card = CreateFrame("Frame", nil, mv)
-    card:SetPoint("TOPLEFT", mv, "TOPLEFT", cardX, -56)
-    card:SetSize(W - cardX, H - 56)
-    if ONE.Themes then ONE.Themes:RegisterPanel(card) end
-    local inner = W - cardX - 28
-    local title = Text(card, "GTFont_GameFontNormal", 14, -12, inner, "accent")
-    local status = Text(card, "GTFont_GameFontHighlightSmall", 14, -32, inner, "soft")
-    local whereHead = Text(card, "GTFont_GameFontNormalSmall", 14, -56, inner, "accent")
+    local head = LeftInfo(mv, g)
+    local empty = LeftEmpty(mv, g)
+    local card = DetailCard(mv, g)
     local rows = {}
-    for i = 1, 6 do
-        local y = -74 - (i - 1) * 38
-        local what = Text(card, "GTFont_GameFontHighlight", 14, y, inner - 96, "text")
-        local where = Text(card, "GTFont_GameFontHighlightSmall", 14, y - 16, inner - 96, "soft")
-        local go = ONE.Widgets:Button(card, T("Hinführen"), 90, 22, "TOPRIGHT", -10, y + 2, function()
-            local src = rows[i].src
+    for i = 1, SLOTS do
+        rows[i] = RowSlot(card, "wrap", T("Hinführen"), 90, function(s)
+            local src = s.data
             local navi = ONE.modules and ONE.modules.nav
             if src and src.map and navi and navi.PointTo then navi:PointTo(src.name, src.map, src.x, src.y, {service = true}) end
         end)
-        rows[i] = {what = what, where = where, go = go}
     end
-    local hide = ONE.Widgets:Button(card, T("Nicht mehr anzeigen"), 150, 22, "BOTTOMRIGHT", -12, 12, function()
+    local hide = Kit:CardAction(card, T("Nicht mehr anzeigen"), function()
         if state.entry then
             local _, f = Fd:Store()
             f.ignore[state.entry.spell] = true
@@ -396,6 +507,10 @@ function Page:BuildMissing(mv, W, H)
             Page:RefreshMissing()
         end
     end)
+    -- Zeilen enden ueber dem Knopf unten in der Karte
+    card.limit = card.limit + ONE.Geometry.tokens.actionHeights.compact + 8
+    self.frames = self.frames or {}
+    self.frames.missing = {list = list.box, card = card, info = head, empty = empty, toolbar = profDrop}
     self.refreshMissing = function()
         profDrop:Refresh()
         local items = Fd:Missing(store.missFilter)
@@ -404,34 +519,45 @@ function Page:BuildMissing(mv, W, H)
             e.label = R:ItemName(e.item) or R:Name(e.spell)
             if e.canLearn then now = now + 1 end
         end
-        list:SetItems(items)
-        local profs = Fd:MyProfessions()
-        head:SetText(#profs == 0 and T("Öffne jedes deiner Berufsfenster einmal, dann weiß Guild Trip, was dir fehlt.")
-            or T("%d Rezepte fehlen dir, %d davon kannst du jetzt lernen (grün).", #items, now))
-        empty:SetText(#items == 0 and #profs > 0 and T("Dir fehlt kein Rezept mit bekannter Quelle.") or "")
         local still
         for _, e in ipairs(items) do if state.entry and e.spell == state.entry.spell then still = e end end
         state.entry = still or items[1]
+        list:SetItems(items)
+        local profs = Fd:MyProfessions()
+        if #profs == 0 then
+            head:SetText("")
+            empty:SetContent(T("Noch keine Berufe bekannt"),
+                T("Öffne jedes deiner Berufsfenster einmal, dann weiß Guild Trip, was dir fehlt."))
+            empty:Show()
+        elseif #items == 0 then
+            head:SetText("")
+            empty:SetContent(T("Alles gelernt"), T("Dir fehlt kein Rezept mit bekannter Quelle."))
+            empty:Show()
+        else
+            head:SetText(T("%d Rezepte fehlen dir, %d davon kannst du jetzt lernen (grün).", #items, now))
+            empty:Hide()
+        end
         local e = state.entry
-        for _, r in ipairs(rows) do r.what:SetText("") r.where:SetText("") r.go:Hide() r.src = nil end
-        if not e then title:SetText("") status:SetText("") whereHead:SetText("") hide:Hide() return end
+        if not e then
+            ClearHead(card)
+            for _, slot in ipairs(rows) do ClearRow(slot) end
+            hide:Hide()
+            return
+        end
         hide:Show()
-        title:SetText(e.label)
         local skill = 0
         for _, p in ipairs(profs) do if p.prof == e.prof then skill = p.skill end end
-        status:SetText(e.prof .. "  ·  " .. (e.canLearn and ("|cff80e680" .. T("kannst du jetzt lernen") .. "|r")
-            or T("ab Fertigkeit %d (du hast %d)", e.rank, skill)))
-        whereHead:SetText(T("WO BEKOMMST DU ES?"))
-        for i, src in ipairs(e.sources) do
-            if i > #rows then break end
-            local r = rows[i]
-            r.src = src
-            r.what:SetText(Fd.SourceText(src))
+        local y = PlaceHead(card, e.label,
+            e.prof .. "  ·  " .. (e.canLearn and (GREEN .. T("kannst du jetzt lernen") .. "|r")
+                or T("ab Fertigkeit %d (du hast %d)", e.rank, skill)),
+            T("WO BEKOMMST DU ES?"))
+        FillRows(card, rows, e.sources, y, function(slot, src)
+            slot.main:SetText(Fd.SourceText(src))
             local area = Fd.AreaName(src.map)
             local extra = src.seen and (src.by and T("gesehen von %s", Short(src.by)) or T("von dir gesehen")) or nil
-            r.where:SetText((area or "") .. (extra and ((area and "  ·  " or "") .. extra) or ""))
-            if src.map and src.x then r.go:Show() end
-        end
+            slot.sub:SetText((area or "") .. (extra and ((area and "  ·  " or "") .. extra) or ""))
+            if src.map and src.x then slot.button:Show() end
+        end)
     end
 end
 function Page:RefreshMissing() if self.refreshMissing then self.refreshMissing() end end
@@ -469,7 +595,8 @@ function Page:PersonProfessions(person)
     local s, want, out = R:Store(), person:lower(), {}
     local function Add(profs)
         for prof, data in pairs(profs or {}) do
-            if type(data) == "table" then out[#out + 1] = prof .. " " .. tostring(data.skill or "?") end
+            -- ohne bekannte Fertigkeit nur der Beruf (kein "?")
+            if type(data) == "table" then out[#out + 1] = prof .. (data.skill and (" " .. tostring(data.skill)) or "") end
         end
     end
     if Short(R.Me()):lower() == want then Add(R:Mine()) end

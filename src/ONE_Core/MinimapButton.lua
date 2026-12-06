@@ -123,6 +123,10 @@ function Mini:Initialize()
         {T("Fertigkeiten"),function()
             if ONE.Skills and ONE.Skills.Toggle then ONE.Skills:Toggle() end
         end},
+        -- Leitfaden (Leitfaden.lua): was Guild Trip alles kann, mit „Zeig's mir“
+        {T("Leitfaden"),function()
+            if ONE.Leitfaden and ONE.Leitfaden.Toggle then ONE.Leitfaden:Toggle() end
+        end},
         {T("Optionen"),function() if ONE.UI then ONE.UI:Navigate("options") end end},
     }
     menu:SetHeight(24+#items*47)
@@ -147,7 +151,7 @@ function Mini:Initialize()
         GameTooltip:SetOwner(selfButton, "ANCHOR_LEFT")
         GameTooltip:SetText("Guild Trip |cffffffff" .. (ONE.version or "") .. "|r")
         GameTooltip:AddLine(T("Linksklick: Zentrale öffnen"), 0.85, 0.93, 1)
-        GameTooltip:AddLine(T("Rechtsklick: Menü (Gilde, Karte, Chat, Fertigkeiten, Optionen)"), 0.85, 0.93, 1)
+        GameTooltip:AddLine(T("Rechtsklick: Menü (Gilde, Karte, Chat, Fertigkeiten, Leitfaden, Optionen)"), 0.85, 0.93, 1)
         GameTooltip:AddLine(T("Ziehen: am Minimap-Rand verschieben"), 0.7, 0.78, 0.84)
         for _, alert in pairs(self.alerts) do GameTooltip:AddLine("! " .. alert.text, 1, .82, 0, true) end
         GameTooltip:Show()

@@ -715,12 +715,18 @@ function Tr:Rows(plan, budget)
         if gh and gh[1] then
             local h = gh[1]
             local more = #gh > 1 and (" " .. T("(+%d)", #gh - 1)) or ""
-            local tip = {T("Nicht in der Route – lohnt sich, wenn du in der Nähe bist. Klicken: Navi zum Questgeber.")}
+            local tip = {T("Nicht in deiner Route – lohnt sich, wenn du in der Nähe bist. In Klammern: wie weit der Questgeber weg ist. Klicken: Navi zum Questgeber.")}
             for _, x in ipairs(gh) do
+                local at = Tr.GearWhere(x)
                 tip[#tip + 1] = "• " .. T("%s: %s – %s", T(x.slot and x.slot.name or "?"), Tr.ItemName(x.item.id),
                     lev.Way and lev.Way.SourceText(x.src, true) or "") .. " (" .. (x.plus >= 100 and T("neu") or ("+" .. x.plus .. " %")) .. ")"
+                    .. (at and (" – " .. at) or "")
             end
-            rows[#rows + 1] = {text = Tr.Code("hint") .. T("Besser für dich: %s", Tr.ItemName(h.item.id)) .. more .. "|r", kind = "who", block = "now",
+            -- wie weit? (Spielbild 06.12.2026: "woran erkenne ich, dass ich in der Naehe bin?") – vorn, damit es beim
+            -- Abschneiden der Zeile bleibt
+            local where = Tr.GearWhere(h)
+            local label = where and T("Besser für dich (%s): %s", where, Tr.ItemName(h.item.id)) or T("Besser für dich: %s", Tr.ItemName(h.item.id))
+            rows[#rows + 1] = {text = Tr.Code("hint") .. label .. more .. "|r", kind = "who", block = "now",
                 tip = table.concat(tip, "\n"),
                 click = function() if lev.Way then lev.Way:Get(h.src, h.item.id) end end}
         end
@@ -1917,7 +1923,29 @@ end
 -- Ziel oder Abgabe einer Quest im Log: genau diese Quest markieren (WoWs Pfeil an der Minimap zeigt dann dorthin).
 -- Sonst (annehmen, Flugpunkt, Reise …): WoWs Questmarkierung weg, nur der Guild-Trip-Pfeil bleibt. Klickt der Spieler
 -- selbst eine Quest in WoWs Liste an, gilt seine Wahl, bis JETZT eine andere Quest zeigt. Ein eigener Wegpunkt des
--- Spielers bleibt unberuehrt (nur die Questmarkierung wird geaendert).
+-- Spielers (und unsere Abbiegungs-Markierung) bleibt unberuehrt: solange WoW einen Wegpunkt verfolgt, aendern wir nichts.
+-- Entfernung kurz: "450 m", "1,2 km"
+function Tr.DistShort(d)
+    if not d then return nil end
+    if d < 1000 then return math.floor(d / 10 + .5) * 10 .. " " .. T("m") end
+    local km = ("%.1f"):format(d / 1000)
+    -- Komma nach der Guild-Trip-Sprache, nicht nach der Sprache des Spiels
+    if not (ONE.Language and ONE:Language() == "en") then km = km:gsub("%.", ",") end
+    return km .. " " .. T("km")
+end
+-- Wo beginnt die Ausruestungs-Reihe? Entfernung (gleiches Gebiet/Kontinent), sonst Gebietsname
+function Tr.GearWhere(h)
+    if not (h and h.mapID) then return nil end
+    local d = G.Distance and G:Distance({mapID = h.mapID, x = h.x, y = h.y})
+    local zone = G.ZoneName and G.ZoneName(h.mapID)
+    if d then
+        local me = Try(C_Map and C_Map.GetBestMapForUnit, "player")
+        if zone and me and me ~= h.mapID and (G.ZoneName(me) or "") ~= zone then return T("%s, %s", zone, Tr.DistShort(d)) end
+        return Tr.DistShort(d)
+    end
+    return zone
+end
+
 function Tr.WowTrackID(plan)
     local s1 = plan and plan.steps and plan.steps[1]
     if not (s1 and (s1.kind == "obj" or s1.kind == "turnin")) then return 0 end
@@ -1928,6 +1956,20 @@ function Tr.WowTrackID(plan)
 end
 local function SuperTrack() local cs = rawget(_G, "C_SuperTrack") return type(cs) == "table" and cs or nil end
 function Tr.WowTrackOn() return not (ONE.FeatureOn and not ONE:FeatureOn("nav.wowTrack")) end
+-- Verfolgt WoW gerade einen Wegpunkt (Kartennadel des Spielers oder unsere Abbiegung)? Dann Finger weg: eine
+-- Questmarkierung wuerde ihn abloesen (Pruefung 06.12.2026). Ohne die Abfrage: Wegpunkt da und keine Quest markiert.
+function Tr.WaypointTracked(cs, cur)
+    if type(cs.IsSuperTrackingUserWaypoint) == "function" then
+        local ok, on = pcall(function() return cs.IsSuperTrackingUserWaypoint() == true end)
+        if ok then return on end
+    end
+    local m = rawget(_G, "C_Map")
+    if type(m) == "table" and type(m.HasUserWaypoint) == "function" then
+        local ok, has = pcall(function() return m.HasUserWaypoint() == true end)
+        return ok and has and (cur or 0) == 0 or false
+    end
+    return false
+end
 function Tr:SyncWowTrack(plan, force)
     local cs = SuperTrack()
     if not (cs and type(cs.SetSuperTrackedQuestID) == "function" and type(cs.GetSuperTrackedQuestID) == "function") then return end
@@ -1939,7 +1981,7 @@ function Tr:SyncWowTrack(plan, force)
     self.wowWant = want
     local ok, cur = pcall(cs.GetSuperTrackedQuestID)
     cur = ok and cur or 0
-    if cur == want then return end
+    if cur == want or Tr.WaypointTracked(cs, cur) then return end
     self.wowSetting = true
     pcall(cs.SetSuperTrackedQuestID, want)
     self.wowSetting = false

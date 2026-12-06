@@ -31,44 +31,17 @@ end
 local UI = {}
 guild.UI = UI
 
-local function Label(parent, text, font, x, y, width)
-    local line = parent:CreateFontString(nil, "OVERLAY", font or "GTFont_GameFontNormal")
-    line:SetPoint("TOPLEFT", x, y)
-    line:SetWidth(width or 630)
-    line:SetJustifyH("LEFT")
-    line:SetText(text)
-    if ONE.Themes and ONE.Themes.RegisterText then
-        local role=(font=="GTFont_GameFontNormalSmall" or font=="GTFont_GameFontNormal") and "accent"
-            or (font=="GTFont_GameFontHighlightSmall" and "soft" or "text")
-        ONE.Themes:RegisterText(line,role)
-    end
-    return line
+-- Textfarbe aus der Rolle des aktiven Aussehens (text/soft/accent), optional abgeblendet –
+-- statt fest verdrahteter Grau-/Goldwerte (Gestaltungsregeln 06.12.2026)
+local function RoleColor(role, dim)
+    local th = ONE.Themes
+    local p = th and th.Current and th:Current() or {}
+    local c = (ONE.Kit and ONE.Kit.TextColor and ONE.Kit:TextColor(p, role)) or p[role] or p.text or {1, 1, 1}
+    dim = dim or 1
+    return c[1] * dim, c[2] * dim, c[3] * dim
 end
-
--- Gemeinsamer Karten-Header fuer Guild und Core; beide Themes nutzen
--- dieselben Sicherheitsabstaende zur sichtbaren Panel-Rahmenkante.
-local function CardHeader(parent, title, font, width)
-    local h=ONE.Geometry:CardHeader(width)
-    return Label(parent,title,font,h.x,h.y,h.width)
-end
-
-local function Button(parent, text, width, x, y, click)
-    return ONE.Widgets:ActionButton(parent,text,{x=x,y=y,width=width},click,"secondary","fill")
-end
-
--- Wiederverwendbare Inhaltskarte: 2.5D-Rahmen aus dem aktiven ONE-Theme.
--- Nur passive Textur; eigene Ereignislogik und Addon-API bleiben unverändert.
-local function Card(parent, x, y, width, height)
-    local frame=CreateFrame("Frame", nil, parent)
-    frame:SetPoint("TOPLEFT", x, y)
-    frame:SetSize(width, height)
-    -- Kalendertexte liegen direkt auf dem Elternfenster und müssen VOR der Karte bleiben.
-    if frame.SetFrameLevel and parent.GetFrameLevel then
-        frame:SetFrameLevel(parent:GetFrameLevel())
-    end
-    if ONE.Themes and type(ONE.Themes.RegisterPanel)=="function" then ONE.Themes:RegisterPanel(frame) end
-    return frame
-end
+local function Tint(fs, role, dim) if fs and fs.SetTextColor then fs:SetTextColor(RoleColor(role, dim)) end end
+UI.Tint = Tint
 
 -- ===== Datumsrechnung fuer die Monatsansicht (Mo = 1 ... So = 7, ISO-Kalenderwochen) =====
 local Dates = {}
@@ -143,7 +116,7 @@ local function EntryTime(entry)
         if entry.sequenceType == "END" and entry.endTime then
             return string.format(T("bis %02d:%02d"), entry.endTime.hour or 0, entry.endTime.minute or 0)
         end
-        return "ganztags"
+        return T("ganztags")
     end
     return string.format("%02d:%02d", t.hour or 0, t.minute or 0)
 end
@@ -181,12 +154,15 @@ function UI.TripEntries()
     local out = {}
     for _, t in ipairs(trips) do
         local d = date("*t", t.start)
-        local info = {T("Leitung: %s", t.leader or "?"), t.roles or T("Zusagen: %d", t.coming or 0)}
-        if t.info and t.info ~= "" then table.insert(info, 1, t.info) end
+        -- keine Platzhalter: ohne bekannte Leitung bzw. Ziel faellt die Angabe weg
+        local info = {}
+        if t.info and t.info ~= "" then info[#info + 1] = t.info end
+        if t.leader and t.leader ~= "" then info[#info + 1] = T("Leitung: %s", t.leader) end
+        info[#info + 1] = t.roles or T("Zusagen: %d", t.coming or 0)
         if t.note then info[#info + 1] = t.note end
         if t.meet and t.meet ~= "" then info[#info + 1] = T("Treffpunkt: %s", t.meet) end
         if STATUS_TEXT[t.mine] then info[#info + 1] = T(STATUS_TEXT[t.mine]) end
-        out[#out + 1] = {title = T("Ausflug: %s", t.name or "?"), calendarType = "GUILDTRIP", trip = t.id, tripData = t,
+        out[#out + 1] = {title = (t.name and t.name ~= "") and T("Ausflug: %s", t.name) or T("Gildenausflug"), calendarType = "GUILDTRIP", trip = t.id, tripData = t,
             startTime = {year = d.year, month = d.month, monthDay = d.day, hour = d.hour, minute = d.min},
             description = table.concat(info, " · ")}
     end
@@ -217,20 +193,21 @@ local function GetDay(y, m, d, all)
     return out
 end
 
+-- Kalender (Neuaufbau 06.12.2026, Gestaltungsregeln): oben eine Werkzeugzeile (Filter = Legende
+-- links, "Termin erstellen"/"Jetzt aktualisieren" rechts), darunter links das Monatsraster als
+-- grosse Karte, rechts zwei Karten: der ausgewaehlte Tag und "Demnaechst" mit "Was steht an".
+-- Ein Termin oeffnet die Detailansicht; zurueck geht es mit dem "Zurück"-Knopf des Fensters.
 function UI:BuildCalendar(panel)
-    local W=ONE.UI.Layout.width
+    local Kit = ONE.Kit
+    local P = Kit.page
+    local W, H, GAP, PAD = P.width, P.height, P.gap, Kit.card.pad
+    local TOOL = P.toolbarH
     -- Zwei Ansichten: Monatsuebersicht und Detailseite eines Eintrags.
     local list = CreateFrame("Frame", nil, panel)
     list:SetAllPoints(panel)
     local detail = CreateFrame("Frame", nil, panel)
     detail:SetAllPoints(panel)
     detail:Hide()
-
-    -- Buch: wie gehabt. Sonst (15.11.2026, Nutzer-Kritik): keine zweite Ueberschrift
-    -- (der Reiter heisst schon "Kalender"), alles 52 px hoeher, breitere rechte Spalte
-    -- mit Tag, "Demnaechst" und "Was steht an", unten eine saubere Filter-/Knopfzeile.
-    local UP = 52
-    Card(list, 0, -4, W, 354)
 
     local today = Dates.Today(guild.Calendar)
     local view = {year = today.year, month = today.month}
@@ -260,15 +237,80 @@ function UI:BuildCalendar(panel)
     -- "Was steht an": Termin direkt in der Detailansicht oeffnen
     UI.OpenCalendarEvent = OpenEvent
 
-    -- Raster-Masse: KW-Spalte + 7 Tagesspalten links, Tagesansicht rechts.
-    local GX, KWW, CW, CH, TOP = 8, 26, 62, 39, -108
-    if UP > 0 then CW, CH, TOP = 54, 46, -108 + UP end
-    -- Buch: Monatsraster auf der linken Seite, Tagesansicht auf der rechten
-    local ICON, STEP = 14, 16
-    local gridRight = GX + KWW + 7 * CW
-    local RX = gridRight + 12
-    local RW = W - RX - 10
+    -- Raster: links Monatskarte (KW-Spalte + 7 Tage), rechts Tag und Demnaechst
+    local CARDY, CARDH = -(TOOL + GAP), H - TOOL - GAP
+    local KWW, CW = 24, 50
+    local LW = 2 * PAD + KWW + 7 * CW
+    local RX, RW = LW + GAP, W - LW - GAP
+    local IW = RW - 2 * PAD
+    local ICON, STEP = 14, 15
 
+    -- ===== Werkzeugzeile =====
+    local filterDefs = {
+        {key = "holiday", label = "WoW-Events", color = TYPE_COLOR.HOLIDAY},
+        {key = "guild", label = "Gilde", color = TYPE_COLOR.GUILD_EVENT},
+        {key = "own", label = "Eigene", color = TYPE_COLOR.PLAYER},
+        {key = "reset", label = "Resets", color = TYPE_COLOR.RAID_RESET},
+    }
+    local filterChecks = {}
+    for _, f in ipairs(filterDefs) do
+        local box = Kit:Check(list, {point = "TOPLEFT", x = 0, y = -1, label = f.label,
+            tooltip = "Diese Art im Kalender zeigen oder ausblenden.",
+            get = function() return Filters()[f.key] ~= false end,
+            set = function(on) Filters()[f.key] = on and true or false end,
+            onChange = function() refreshView() end})
+        -- Beschriftung in der Farbe der Art: die Haekchen sind zugleich die Legende
+        if box.label and box.label.SetTextColor then box.label:SetTextColor(f.color[1], f.color[2], f.color[3]) end
+        filterChecks[#filterChecks + 1] = box
+    end
+    -- Termine entstehen nur im Addon (Nutzer-Wunsch 15.11.2026): "Termin erstellen" oeffnet
+    -- das Formular fuer einen Gildenausflug (eigenes Ziel vorgewaehlt). Der WoW-Kalender
+    -- wird nie geoeffnet.
+    local BW = 140
+    local createButton = ONE.Widgets:Button(list, T("Termin erstellen"), BW, TOOL, "TOPLEFT", W - 2 * BW - 8, 0, function()
+        local dm = ONE.modules and ONE.modules.dungeons
+        if dm and dm.PlanTrip then dm:PlanTrip()
+        else ONE:Print(T("Termine planst du mit dem Modul Dungeons (Optionen › Dungeons).")) end
+    end)
+    local refreshButton = ONE.Widgets:Button(list, T("Jetzt aktualisieren"), BW, TOOL, "TOPLEFT", W - BW, 0, function()
+        guild.Calendar:RequestRefresh()
+    end)
+    -- Status (z. B. "6 WoW-Events in diesem Monat") im Tooltip
+    if refreshButton and refreshButton.SetScript then
+        refreshButton:SetScript("OnEnter", function(self)
+            if not GameTooltip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(guild.Calendar.status or T("Kalender wird geladen ..."))
+            GameTooltip:Show()
+        end)
+        refreshButton:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    end
+    -- Haekchen nach ihrer echten Textbreite nebeneinander (grosse Schrift / Englisch laufen nicht ineinander)
+    local filterRoom = W - 2 * BW - 8 - GAP
+    local function PlaceFilters()
+        local widths, total = {}, 0
+        for i, box in ipairs(filterChecks) do
+            local label = box.label
+            local w = label and label.GetStringWidth and label:GetStringWidth()
+            if type(w) ~= "number" or w <= 0 then w = #(label and label.GetText and label:GetText() or "") * 7 end
+            widths[i] = 26 + math.ceil(w)
+            total = total + widths[i]
+        end
+        local space = math.max(4, math.min(16, math.floor((filterRoom - total) / math.max(1, #filterChecks - 1))))
+        local x = 0
+        for i, box in ipairs(filterChecks) do
+            if box.ClearAllPoints then box:ClearAllPoints() end
+            box:SetPoint("TOPLEFT", list, "TOPLEFT", x, -1)
+            x = x + widths[i] + space
+        end
+    end
+    PlaceFilters()
+
+    -- ===== Monatskarte =====
+    local monthCard = Kit:Card(list, 0, CARDY, LW, CARDH)
+    local GX = PAD
+    local gridRight = GX + KWW + 7 * CW
+    local NAVY = -12
     -- Monat wechseln (der Client haelt Vormonat bis naechsten Monat vor).
     local function Move(delta)
         local y, m = Dates.Shift(view.year, view.month, delta)
@@ -282,65 +324,60 @@ function UI:BuildCalendar(panel)
         end
         refreshView()
     end
-    local prev = ONE.Widgets:Button(list, "<", 26, 22, "TOPLEFT", GX, -63 + UP, function() Move(-1) end)
-    local nextButton = ONE.Widgets:Button(list, ">", 26, 22, "TOPLEFT", gridRight - 26, -63 + UP, function() Move(1) end)
-    ONE.Widgets:Button(list, T("Heute"), 64, 22, "TOPLEFT", gridRight - 26 - 6 - 64, -63 + UP, function()
+    local prev = ONE.Widgets:Button(monthCard, "<", 26, 22, "TOPLEFT", GX, NAVY, function() Move(-1) end)
+    local nextButton = ONE.Widgets:Button(monthCard, ">", 26, 22, "TOPLEFT", gridRight - 26, NAVY, function() Move(1) end)
+    ONE.Widgets:Button(monthCard, T("Heute"), 64, 22, "TOPLEFT", gridRight - 26 - 6 - 64, NAVY, function()
         local now = Dates.Today(guild.Calendar)
         view.year, view.month = now.year, now.month
         selected.year, selected.month, selected.day = now.year, now.month, now.day
         refreshView()
     end)
-    local monthLabel = Label(list, "", "GTFont_GameFontNormalLarge", GX + 34, -66 + UP, gridRight - GX - 34 - 100)
-    monthLabel:SetJustifyH("LEFT")
+    local monthLabel = Kit:Text(monthCard, "", "heading", "text", GX + 34, NAVY - 2, gridRight - GX - 34 - 100, "line")
 
-    -- Kopfzeile: KW, Mo ... So
-    local kwHead = Label(list, "KW", "GTFont_GameFontDisableSmall", GX, -92 + UP, KWW)
+    -- Kopfzeile: KW, Mo ... So (Wochenende in Nebentext-Farbe)
+    local HEADY = -44
+    local kwHead = Kit:Text(monthCard, "KW", "small", "soft", GX, HEADY, KWW)
     kwHead:SetJustifyH("CENTER")
     for i, name in ipairs(Dates.weekdaysShort) do
-        name = T(name)
-        local head = Label(list, name, "GTFont_GameFontNormalSmall", GX + KWW + (i - 1) * CW, -92 + UP, CW - 2)
+        local head = Kit:Text(monthCard, name, "label", i >= 6 and "soft" or "accent", GX + KWW + (i - 1) * CW, HEADY, CW - 2)
         head:SetJustifyH("CENTER")
-        if i >= 6 then head:SetTextColor(.85, .7, .45) end
     end
 
+    local TOP = -64
+    local CH = math.floor((CARDH + TOP - Kit.card.bottom) / 6)
     local kwLabels, cells = {}, {}
     for w = 1, 6 do
         local y = TOP - (w - 1) * CH
-        local kw = list:CreateFontString(nil, "OVERLAY", "GTFont_GameFontDisableSmall")
-        kw:SetPoint("TOPLEFT", list, "TOPLEFT", GX, y - math.floor(CH / 2) + 6)
-        kw:SetWidth(KWW)
+        local kw = Kit:Text(monthCard, "", "small", "soft", GX, y - math.floor(CH / 2) + 7, KWW)
         kw:SetJustifyH("CENTER")
         kwLabels[w] = kw
         cells[w] = {}
         for i = 1, 7 do
-            local cell = CreateFrame("Button", nil, list)
-            cell:SetPoint("TOPLEFT", list, "TOPLEFT", GX + KWW + (i - 1) * CW, y)
+            local cell = CreateFrame("Button", nil, monthCard)
+            cell:SetPoint("TOPLEFT", monthCard, "TOPLEFT", GX + KWW + (i - 1) * CW, y)
             cell:SetSize(CW - 2, CH - 2)
             cell.bg = cell:CreateTexture(nil, "BACKGROUND")
             cell.bg:SetAllPoints(cell)
-            cell.mark = cell:CreateTexture(nil, "BORDER")
-            cell.mark:SetAllPoints(cell)
-            Paint(cell.mark, 1, .82, 0, .16)
+            cell.sel = Kit:Selection(cell)
             cell.todayLine = cell:CreateTexture(nil, "ARTWORK")
             cell.todayLine:SetPoint("TOPLEFT", cell, "TOPLEFT", 0, 0)
             cell.todayLine:SetSize(CW - 2, 2)
-            Paint(cell.todayLine, 1, .82, 0, .9)
-            cell.num = cell:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
-            cell.num:SetPoint("TOPLEFT", cell, "TOPLEFT", 4, -3)
-            cell.num:SetWidth(CW - 10)
-            cell.num:SetJustifyH("LEFT")
+            if ONE.Themes and ONE.Themes.RegisterRule then ONE.Themes:RegisterRule(cell.todayLine, "accent") end
+            -- Tageszahl oben links, "+n" oben rechts, Symbole unten ueber dem Event-Streifen
+            cell.num = Kit:Text(cell, "", "small", "text", 4, -3, CW - 30)
+            cell.more = Kit:Text(cell, "", "small", "soft", 0, 0, 24)
+            if cell.more.ClearAllPoints then cell.more:ClearAllPoints() end
+            cell.more:SetPoint("TOPRIGHT", cell, "TOPRIGHT", -3, -3)
+            cell.more:SetJustifyH("RIGHT")
             -- bis zu drei Symbole (Gildentermine zuerst), "+n" fuer mehr
             cell.icons = {}
             for l = 1, 3 do
                 local icon = cell:CreateTexture(nil, "ARTWORK")
                 icon:SetSize(ICON, ICON)
-                icon:SetPoint("TOPLEFT", cell, "TOPLEFT", 3 + (l - 1) * STEP, -17)
+                icon:SetPoint("BOTTOMLEFT", cell, "BOTTOMLEFT", 3 + (l - 1) * STEP, 6)
                 if icon.SetTexCoord then icon:SetTexCoord(.07, .93, .07, .93) end
                 cell.icons[l] = icon
             end
-            cell.more = cell:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
-            -- "+n" rechts oben neben der Tageszahl (hinter den Symbolen waere es zu eng)
-            cell.more:SetPoint("TOPRIGHT", cell, "TOPRIGHT", -3, -3)
             -- duenner Streifen: an diesem Tag laeuft ein WoW-Event
             cell.span = cell:CreateTexture(nil, "ARTWORK")
             cell.span:SetPoint("BOTTOMLEFT", cell, "BOTTOMLEFT", 0, 0)
@@ -366,7 +403,7 @@ function UI:BuildCalendar(panel)
                 GameTooltip:AddLine(T("Kalenderwoche %d", Dates.IsoWeek(d.year, d.month, d.day)), .8, .8, .8)
                 for _, e in ipairs(GetDay(d.year, d.month, d.day)) do
                     local c = TypeColor(e)
-                    GameTooltip:AddLine("|T" .. tostring(EntryIcon(e)) .. ":14|t " .. T(EntryTime(e)) .. "  " .. e.title, c[1], c[2], c[3])
+                    GameTooltip:AddLine("|T" .. tostring(EntryIcon(e)) .. ":14|t " .. EntryTime(e) .. "  " .. e.title, c[1], c[2], c[3])
                 end
                 GameTooltip:Show()
             end)
@@ -375,52 +412,30 @@ function UI:BuildCalendar(panel)
         end
     end
 
-    -- Rechte Spalte: ausgewaehlter Tag und "Demnaechst"
-    -- Buch: rechts oben "Was steht an" (von der Gilde-Seite), darunter der Tag
-    local D = UP
-    local feedRows = {}
-    -- "Was steht an": im Buch rechts oben, sonst unten in der rechten Spalte
-    local feedTop = -284
-    do
-        local head = Label(list, T("Was steht an"), "GTFont_GameFontNormalSmall", RX, feedTop, RW)
-        for i = 1, 3 do
-            local b = CreateFrame("Button", nil, list)
-            b:SetSize(RW, 16)
-            b:SetPoint("TOPLEFT", list, "TOPLEFT", RX, feedTop - (16) - (i - 1) * 17)
-            b.icon = b:CreateTexture(nil, "ARTWORK")
-            b.icon:SetSize(14, 14)
-            b.icon:SetPoint("LEFT", b, "LEFT", 0, 0)
-            if b.icon.SetTexCoord then b.icon:SetTexCoord(.07, .93, .07, .93) end
-            b.text = Label(b, "", "GTFont_GameFontHighlightSmall", 20, -1, RW - 20)
-            if ONE.Fit then ONE.Fit:Line(b.text, b) end
-            -- Eintrag mit eigener Oeffnen-Funktion (Termin, Ausflug) direkt dorthin, sonst Seite
-            b:SetScript("OnClick", function(self) if self.open then self.open() elseif self.link then ONE.UI:OpenLink(self.link) end end)
-            b.navi = FeedNavi(b, 46, 16)
-            feedRows[i] = b
-        end
-    end
-    local dayTitle = Label(list, "", "GTFont_GameFontNormal", RX, -66 + D, RW)
-    local daySub = Label(list, "", "GTFont_GameFontHighlightSmall", RX, -84 + D - (0), RW)
+    -- ===== Rechts oben: der ausgewaehlte Tag =====
+    local DAYH = 158
+    local dayCard = Kit:Card(list, RX, CARDY, RW, DAYH)
+    local dayTitle = Kit:Text(dayCard, "", "heading", "text", PAD, -14, IW, "line")
+    local daySub = Kit:Text(dayCard, "", "small", "soft", PAD, -36, IW, "line")
+    local LISTY = -56
     local dayEntries = {}
     local TIMEW = 64
-    local dayList = ONE.Kit:List(list, {x = RX, y = -102 + D - (0), width = RW, height = 124, rowHeight = 30,
+    local dayList = ONE.Kit:List(dayCard, {x = PAD, y = LISTY, width = IW, height = DAYH + LISTY - 10, rowHeight = 22,
         columns = {
             {key = "time", title = "ZEIT", width = TIMEW},
-            {key = "title", title = "EINTRAG", width = RW - 24 - 6 - TIMEW - 12, indent = 20},
+            {key = "title", title = "EINTRAG", width = IW - 24 - 6 - TIMEW - 8, indent = 20},
         },
         render = function(row, entry, c)
             if not row.icon then
                 row.icon = row:CreateTexture(nil, "ARTWORK")
                 row.icon:SetSize(16, 16)
-                row.icon:SetPoint("LEFT", row, "LEFT", TIMEW + 6, 0)
+                row.icon:SetPoint("LEFT", row, "LEFT", 6 + TIMEW + 8, 0)
                 if row.icon.SetTexCoord then row.icon:SetTexCoord(.07, .93, .07, .93) end
             end
             row.icon:SetTexture(EntryIcon(entry))
-            -- lange Namen duerfen auf zwei Zeilen umbrechen
-            if c.title.SetWordWrap then c.title:SetWordWrap(true) end
-            if c.title.SetMaxLines then c.title:SetMaxLines(2) end
-            c.time:SetText(T(EntryTime(entry)))
-            c.time:SetTextColor(.8, .8, .8)
+            -- einzeilig; der volle Name steht im Tooltip der Zeile
+            c.time:SetText(EntryTime(entry))
+            Tint(c.time, "soft")
             c.title:SetText(entry.title)
             local col = TypeColor(entry)
             c.title:SetTextColor(col[1], col[2], col[3])
@@ -430,7 +445,7 @@ function UI:BuildCalendar(panel)
             if not GameTooltip then return end
             GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
             GameTooltip:SetText(entry.title)
-            GameTooltip:AddLine(T(TYPE_NAME[entry.calendarType] or "Termin"), .8, .8, .8)
+            GameTooltip:AddLine(EntryTime(entry) .. " · " .. T(TYPE_NAME[entry.calendarType] or "Termin"), .8, .8, .8)
             if entry.trip then
                 GameTooltip:AddLine(entry.description or "", 1, 1, 1, true)
                 GameTooltip:AddLine(T("Klicken: Ausflug öffnen (anmelden, Reisevorbereitung)"), .8, .8, .8)
@@ -440,91 +455,62 @@ function UI:BuildCalendar(panel)
             GameTooltip:Show()
         end,
     })
-    local empty=ONE.Widgets:EmptyState(list,
-        {x=RX,y=-124+D,width=RW,height=100,parentWidth=W,parentHeight=ONE.Geometry.tokens.contentHeight},
+    local empty = ONE.Widgets:EmptyState(dayCard,
+        {x = PAD, y = LISTY, width = IW, height = 96, parentWidth = RW, parentHeight = DAYH},
         T("Kein Eintrag"),
         T("An diesem Tag steht nichts im Kalender."))
-    Label(list, T("Demnächst"), "GTFont_GameFontNormalSmall", RX, -196, RW)
+
+    -- ===== Rechts unten: Demnaechst und Was steht an =====
+    local INFOH = CARDH - DAYH - GAP
+    local info = Kit:Card(list, RX, CARDY - DAYH - GAP, RW, INFOH, "DEMNÄCHST")
+    local okLH, smallH = pcall(info.body.LineHeight, info.body, "small")
+    local lh = math.max(18, (okLH and type(smallH) == "number" and smallH or 16) + 2)
     local upcoming = {}
-    for i = 1, 4 do upcoming[i] = Label(list, "", "GTFont_GameFontHighlightSmall", RX, (-196) - i * 16, RW) end
-    for _, line in ipairs(upcoming) do if ONE.Fit then ONE.Fit:Line(line) end end
-
-    -- Eigene Aktionszeile unter der Karte: Status und Schaltflaeche
-    -- duerfen nicht uebereinander liegen. Die rechte Kante folgt dem Raster.
-    local inset=ONE.Geometry.tokens.panelStrokeInset
-    local refreshRegion={x=inset,y=-353,width=W-2*inset}
-    local FOOT = -366
-    -- Filter = Legende: Haekchen mit Farbe je Art
-    local filterDefs = {
-        {key = "holiday", label = "WoW-Events", color = TYPE_COLOR.HOLIDAY},
-        {key = "guild", label = "Gilde", color = TYPE_COLOR.GUILD_EVENT},
-        {key = "own", label = "Eigene", color = TYPE_COLOR.PLAYER},
-        {key = "reset", label = "Resets", color = TYPE_COLOR.RAID_RESET},
-    }
-    local filterChecks = {}
-    for i, f in ipairs(filterDefs) do
-        -- feste Abstaende je Beschriftung, damit "WoW-Events" nicht ins naechste Haekchen laeuft
-        local FX = {0, 124, 210, 300}
-        local fx = refreshRegion.x + FX[i]
-        local fy = FOOT
-        local box = ONE.Kit:Check(list, {point = "TOPLEFT", x = fx, y = fy, label = f.label,
-            get = function() return Filters()[f.key] ~= false end,
-            set = function(on) Filters()[f.key] = on and true or false end,
-            onChange = function() refreshView() end})
-        if box.label and box.label.SetTextColor then box.label:SetTextColor(f.color[1], f.color[2], f.color[3]) end
-        filterChecks[#filterChecks + 1] = box
-    end
-    -- Termine entstehen nur im Addon (Nutzer-Wunsch 15.11.2026): "Termin erstellen" oeffnet
-    -- das Formular fuer einen Gildenausflug (eigenes Ziel vorgewaehlt). Der WoW-Kalender
-    -- wird nie geoeffnet.
-    local FBW = 150
-    local createButton = ONE.Widgets:Button(list, T("Termin erstellen"), FBW, 24, "TOPLEFT",
-        (W - inset - 2 * FBW - 8), FOOT, function()
-        local dm = ONE.modules and ONE.modules.dungeons
-        if dm and dm.PlanTrip then dm:PlanTrip()
-        else ONE:Print(T("Termine planst du mit dem Modul Dungeons (Optionen › Dungeons).")) end
-    end)
-    local refreshButton
-    refreshButton = ONE.Widgets:Button(list, T("Jetzt aktualisieren"), FBW, 24, "TOPLEFT", W - inset - FBW, FOOT, function()
-        guild.Calendar:RequestRefresh()
-    end)
-    -- Status (z. B. "6 WoW-Events in diesem Monat") nur noch im Tooltip
-    if refreshButton and refreshButton.SetScript then
-        refreshButton:SetScript("OnEnter", function(self)
-            if not GameTooltip then return end
-            GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText(guild.Calendar.status or T("Kalender wird geladen ..."))
-            GameTooltip:Show()
-        end)
-        refreshButton:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    for i = 1, 4 do upcoming[i] = Kit:Text(info, "", "small", "text", PAD, info.bodyY - (i - 1) * lh, IW, "line") end
+    local secY = info.bodyY - 4 * lh - 8
+    Kit:Section(info, "WAS STEHT AN", PAD, secY, IW)
+    local feedRows = {}
+    local ROWH = 20
+    for i = 1, 3 do
+        local ry = secY - 30 - (i - 1) * (ROWH + 1)
+        if -ry + ROWH > INFOH - 8 then break end   -- nur Zeilen, die ganz in die Karte passen
+        local b = CreateFrame("Button", nil, info)
+        b:SetSize(IW, ROWH)
+        b:SetPoint("TOPLEFT", info, "TOPLEFT", PAD, ry)
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetSize(14, 14)
+        b.icon:SetPoint("LEFT", b, "LEFT", 0, 0)
+        if b.icon.SetTexCoord then b.icon:SetTexCoord(.07, .93, .07, .93) end
+        b.text = Kit:Text(b, "", "small", "text", 20, -3, IW - 20)
+        if ONE.Fit then ONE.Fit:Line(b.text, b) end
+        if b.SetHighlightTexture then pcall(b.SetHighlightTexture, b, "Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD") end
+        -- Eintrag mit eigener Oeffnen-Funktion (Termin, Ausflug) direkt dorthin, sonst Seite
+        b:SetScript("OnClick", function(self) if self.open then self.open() elseif self.link then ONE.UI:OpenLink(self.link) end end)
+        b.navi = FeedNavi(b, 46, 16)
+        feedRows[#feedRows + 1] = b
     end
 
-    ONE.Widgets:ActionButton(detail,T("Zurück zur Übersicht"),{x=0,y=-3,width=W},function()
-        showingDetails, selectedEvent = false, nil
-        refreshView()
-        ONE.UI:UpdateBackButton()
-    end,"secondary","toolbar","left")
-    local detailTitle = Label(detail, "", "GTFont_GameFontNormalLarge", 0, -50, W)
-    local detailDate = Label(detail, "", "GTFont_GameFontHighlightSmall", 0, -81, W)
-    Label(detail, T("Beschreibung"), "GTFont_GameFontNormal", 0, -117, W)
-    Card(detail,0,-141,W,211)
-
+    -- ===== Detailansicht eines Termins (zurueck ueber den Fenster-Knopf "Zurück") =====
+    local dcard = Kit:Card(detail, 0, 0, W, H)
+    local DIW = W - 2 * PAD
+    local detailTitle = Kit:Text(dcard, "", "heading", "text", PAD, -16, DIW, "line")
+    local detailDate = Kit:Text(dcard, "", "small", "soft", PAD, -42, DIW, "wrap", 2)
+    Kit:Section(dcard, "BESCHREIBUNG", PAD, -80, DIW)
+    local ANSY = -(H - Kit.card.bottom - TOOL)
+    local SCROLLY = -110
+    local scrollH = -ANSY + SCROLLY - GAP
     -- Scrollbarer Beschreibungstext, damit auch lange Gildentermine passen.
-    local scroll = CreateFrame("ScrollFrame", nil, detail, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 16, -162)
-    scroll:SetSize(W-56, 175)
+    local scroll = CreateFrame("ScrollFrame", nil, dcard, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", dcard, "TOPLEFT", PAD, SCROLLY)
+    scroll:SetSize(DIW - 24, scrollH)
     local child = CreateFrame("Frame", nil, scroll)
-    child:SetSize(W-80, 175)
+    child:SetSize(DIW - 32, scrollH)
     scroll:SetScrollChild(child)
-    local description = Label(child, "", "GTFont_GameFontHighlight", 0, 0, W-86)
-    description:SetJustifyV("TOP")
+    local description = Kit:Text(child, "", "body", "text", 0, 0, DIW - 32, "wrap", 0)
 
-    -- Antworten (15.11.2026): Zusagen / Vielleicht / Absagen direkt hier statt im WoW-Kalender
-    -- Buch: oben auf der rechten Seite (nicht ueber die Falz); sonst unter der Beschreibung
-    -- eigener Stand links neben den Antwort-Knoepfen
-    -- (fehlte bis 0.7.0 ausserhalb des Buchs -> Lua-Fehler beim Oeffnen eines Termins)
-    local answerLine = Label(detail, "", "GTFont_GameFontHighlightSmall", 12, -369, W - 3 * 128 - 24)
-        or Label(detail, "", "GTFont_GameFontHighlight", 0, -368, W - 3 * 128 - 8)
+    -- Antworten (15.11.2026): Zusagen / Vielleicht / Absagen direkt hier statt im WoW-Kalender;
+    -- eigener Stand links neben den Knoepfen
+    local ABW = 120
     local answerButtons = {}
     local function Answer(kind)
         local event = selectedEvent
@@ -535,11 +521,14 @@ function UI:BuildCalendar(panel)
         end)
     end
     for i, a in ipairs({{"yes", "Zusagen"}, {"maybe", "Vielleicht"}, {"no", "Absagen"}}) do
-        local ax = (W - (4 - i) * 128)
-        local ay = -364
-        answerButtons[i] = ONE.Widgets:Button(detail, T(a[2]), 120, 24, "TOPLEFT", ax, ay,
+        local ax = W - PAD - (4 - i) * (ABW + 8) + 8
+        answerButtons[i] = ONE.Widgets:Button(dcard, T(a[2]), ABW, TOOL, "TOPLEFT", ax, ANSY,
             function() Answer(a[1]) end, a[1] == "yes" and "primary" or nil)
     end
+    local answerW = (W - PAD - 3 * (ABW + 8) + 8) - PAD - GAP
+    local answerLine = Kit:Text(dcard, "", "small", "soft", PAD, ANSY, answerW, "wrap", 2)
+    if answerLine.ClearAllPoints then answerLine:ClearAllPoints() end
+    answerLine:SetPoint("LEFT", dcard, "TOPLEFT", PAD, ANSY - TOOL / 2)
 
     local function RefreshDetail()
         local event = selectedEvent
@@ -576,8 +565,8 @@ function UI:BuildCalendar(panel)
         for _, b in ipairs(answerButtons) do if canAnswer then b:Show() else b:Hide() end end
         local status = canAnswer and guild.Calendar.StatusText(event)
         answerLine:SetText(canAnswer and (status and T("Dein Stand: %s", status) or T("Noch nicht geantwortet")) or "")
-        local height = math.max(186, (description:GetStringHeight() or 0) + 10)
-        child:SetHeight(height)
+        local textH = description.GetStringHeight and description:GetStringHeight()
+        child:SetHeight(math.max(scrollH, (type(textH) == "number" and textH or 0) + 10))
         scroll:SetVerticalScroll(0)
     end
 
@@ -588,6 +577,7 @@ function UI:BuildCalendar(panel)
             view.year, view.month = now.year, now.month
             selected.year, selected.month, selected.day = now.year, now.month, now.day
         end
+        PlaceFilters()
         monthLabel:SetText(T(Dates.months[view.month]) .. " " .. view.year)
         if distance <= -1 then prev:Hide() else prev:Show() end
         if distance >= 1 then nextButton:Hide() else nextButton:Show() end
@@ -600,12 +590,12 @@ function UI:BuildCalendar(panel)
                 local isToday = d.year == now.year and d.month == now.month and d.day == now.day
                 local isSelected = d.year == selected.year and d.month == selected.month and d.day == selected.day
                 cell.num:SetText(tostring(d.day))
-                if isToday then cell.num:SetTextColor(1, .82, 0)
-                elseif d.inMonth then cell.num:SetTextColor(1, 1, 1)
-                else cell.num:SetTextColor(.45, .45, .45) end
+                if isToday then Tint(cell.num, "accent")
+                elseif d.inMonth then Tint(cell.num, "text")
+                else Tint(cell.num, "soft", .55) end
                 local shade = d.inMonth and (i >= 6 and .07 or .045) or .015
                 Paint(cell.bg, 1, 1, 1, shade)
-                if isSelected then cell.mark:Show() else cell.mark:Hide() end
+                cell.sel:Set(isSelected)
                 if isToday then cell.todayLine:Show() else cell.todayLine:Hide() end
                 local entries = GetDay(d.year, d.month, d.day)
                 -- Symbole: Gildentermine, eigene, Resets und Beginn/Ende von WoW-Events;
@@ -647,7 +637,8 @@ function UI:BuildCalendar(panel)
         daySub:SetText(isToday and T("KW %d · heute", Dates.IsoWeek(sy, sm, sd)) or T("KW %d", Dates.IsoWeek(sy, sm, sd)))
         dayEntries = GetDay(sy, sm, sd)
         dayList:SetItems(dayEntries)
-        if #dayEntries == 0 then empty:Show() else empty:Hide() end
+        -- leerer Tag: Hinweis statt leerer Spaltenkoepfe
+        if #dayEntries == 0 then empty:Show() dayList.box:Hide() else empty:Hide() dayList.box:Show() end
 
         -- Demnaechst: Gildentermine (14 Tage) und Beginn/Ende von WoW-Events (7 Tage)
         local items = {}
@@ -698,26 +689,29 @@ function UI:BuildCalendar(panel)
                 line:SetText("")
             end
         end
-        for _, box in ipairs(filterChecks) do if box.Refresh then box:Refresh() end end
-        if #feedRows > 0 then
-            local feed = ONE.UI.FeedItems and ONE.UI:FeedItems() or {}
-            for i, row in ipairs(feedRows) do
-                local it = feed[i]
-                if it then
-                    row.icon:SetTexture(it.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-                    row.icon:Show()
-                    row.text:SetText(it.text)
-                    row.link, row.open = it.link, it.open
-                    SetFeedNavi(row, it, RW - 20)
-                elseif i == 1 then
-                    row.icon:Hide()
-                    row.text:SetText(T("Gerade steht nichts an."))
-                    row.link, row.open = nil, nil
-                    SetFeedNavi(row, nil, RW - 20)
-                else
-                    row.icon:Hide() row.text:SetText("") row.link, row.open = nil, nil
-                    SetFeedNavi(row, nil, RW - 20)
-                end
+        for i, box in ipairs(filterChecks) do
+            if box.Refresh then box:Refresh() end
+            -- Legendenfarbe erneut setzen (ein Wechsel von Aussehen/Kontrast faerbt Texte nach Rolle um)
+            local col = filterDefs[i].color
+            if box.label and box.label.SetTextColor then box.label:SetTextColor(col[1], col[2], col[3]) end
+        end
+        local feed = ONE.UI.FeedItems and ONE.UI:FeedItems() or {}
+        for i, row in ipairs(feedRows) do
+            local it = feed[i]
+            if it then
+                row.icon:SetTexture(it.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+                row.icon:Show()
+                row.text:SetText(it.text)
+                row.link, row.open = it.link, it.open
+                SetFeedNavi(row, it, IW - 20)
+            elseif i == 1 then
+                row.icon:Hide()
+                row.text:SetText(T("Gerade steht nichts an."))
+                row.link, row.open = nil, nil
+                SetFeedNavi(row, nil, IW - 20)
+            else
+                row.icon:Hide() row.text:SetText("") row.link, row.open = nil, nil
+                SetFeedNavi(row, nil, IW - 20)
             end
         end
     end
@@ -739,6 +733,8 @@ function UI:BuildCalendar(panel)
         showingDetails, selectedEvent = false, nil
         refreshView()
     end)
+    UI.calendarLayout = {list = list, detail = detail, cards = {monthCard, dayCard, info}, detailCard = dcard,
+        create = createButton, refresh = refreshButton}
     return refreshView
 end
 
@@ -762,26 +758,33 @@ local function GuildMotd()
     return ok and type(text) == "string" and text or ""
 end
 
--- Gildenuebersicht: Kopf mit Zahlen und Nachricht des Tages, links wer online
--- ist (Klasse, Stufe, Gebiet, Navi-Pfeil), rechts was in der Gilde los ist.
-function UI:BuildGuild(panel)
-    local W=ONE.UI.Layout.width
-    local H=ONE.Geometry.tokens.contentHeight
-    local title=Label(panel,"","GTFont_GameFontNormalLarge",0,-4,W)
-    local facts=Label(panel,"","GTFont_GameFontHighlight",0,-30,W)
-    local motd=Label(panel,"","GTFont_GameFontHighlightSmall",0,-50,W)
-    if ONE.Fit then ONE.Fit:Line(motd) end
+-- Seitenanfang der Gilde-Seiten: mit Symbolleiste steht Name/Zahlen in der Kopfzeile und die
+-- Seite ist um 46 angehoben (Inhalt ab y = -46, wie y = 0 einer normalen Seite). Ohne Leiste
+-- stehen Titel und Zahlen oben, die Karten darunter.
+local GUILD_LIFT, HEAD_H = 46, 52
+local function GuildPage(panel, id, title, sub)
+    local Kit = ONE.Kit
+    local W = Kit.page.width
+    local titleText = Kit:Text(panel, title or "", "heading", "text", 0, -4, W, "line")
+    local subText = Kit:Text(panel, "", "small", "soft", 0, -30, W, "line")
+    local lifted = ONE.UI.LiftPage and ONE.UI:LiftPage(panel, GUILD_LIFT)
+    if lifted then
+        ONE.UI:RetireButtons(titleText, subText)
+        return {lifted = true, top = -GUILD_LIFT, height = Kit.page.height, title = titleText, sub = subText}
+    end
+    return {lifted = false, top = -HEAD_H, height = Kit.page.height - HEAD_H, title = titleText, sub = subText}
+end
+UI.GuildPage = GuildPage
 
-    local LW=446
-    local RX,RW=LW+12,W-LW-12
-    local NAMEW=150
-    -- 0.6.8 Symbolleiste: Gildenname + Zahlen stehen in der Kopfzeile, Seite rueckt hoch,
-    -- die Karten bekommen die frei gewordene Hoehe
-    local lift=0
-    local sidebar=ONE.UI.LiftPage and ONE.UI:LiftPage(panel,46)
+-- Gildenuebersicht (Neuaufbau 06.12.2026): links "Jetzt online" als grosse Karte mit Liste
+-- (Klasse, Stufe, Gebiet, Navi-Pfeil) und den Knoepfen Weltkarte/Gildenfenster, rechts die
+-- Nachricht des Tages (nur wenn es eine gibt) und "In der Gilde los".
+function UI:BuildGuild(panel)
+    local Kit = ONE.Kit
+    local W, GAP, PAD = Kit.page.width, Kit.page.gap, Kit.card.pad
+    local page = GuildPage(panel, "guild")
+    local sidebar = page.lifted
     if sidebar then
-        lift=46
-        ONE.UI:RetireButtons(title,facts)
         local views={{key="guild",label="Übersicht"},{key="guild-members",label="Mitglieder"}}
         -- Gildenchronik (Chronicle.lua) als dritte Ansicht
         if guild.Chronicle and guild.Chronicle.BuildView then views[#views+1]={key="guild-chronicle",label="Chronik"} end
@@ -793,16 +796,22 @@ function UI:BuildGuild(panel)
             end
         end
     end
-    local cardY,cardH=-72,H-72-40+lift
-    -- Links: Jetzt online
-    local left=Card(panel,0,cardY,LW,cardH)
-    local onlineTitle=CardHeader(left,"","GTFont_GameFontNormal",LW)
-    local listOpts={x=10,y=-44,width=LW-20,height=cardH-54,rowHeight=24,
+    local Y0, CH = page.top, page.height
+    local LW = 430
+    local RX, RW = LW + GAP, W - LW - GAP
+
+    -- ===== Links: Jetzt online =====
+    local left = Kit:Card(panel, 0, Y0, LW, CH, "JETZT ONLINE")
+    local IW = LW - 2 * PAD
+    local ACTY = -(CH - Kit.card.bottom - ONE.Geometry.tokens.actionHeights.compact)
+    local NAMEW, LVW, NAVW = 140, 36, 28
+    local ZONEW = IW - 24 - 6 - NAMEW - LVW - NAVW - 3 * 8
+    local listOpts={x=PAD,y=left.bodyY,width=IW,height=-ACTY-8+left.bodyY,rowHeight=24,
         columns={
             {key="name",title="NAME",width=NAMEW,indent=22},
-            {key="level",title="STUFE",width=38,align="CENTER"},
-            {key="zone",title="GEBIET",width=LW-20-24-NAMEW-38-44-24},
-            {key="live",title="NAVI",width=44,align="CENTER"},
+            {key="level",title="STUFE",width=LVW,align="CENTER"},
+            {key="zone",title="GEBIET",width=ZONEW},
+            {key="live",title="NAVI",width=NAVW,align="CENTER"},
         },
         render=function(row,m,cells)
             if not row.classIcon then
@@ -810,33 +819,27 @@ function UI:BuildGuild(panel)
                 row.classIcon:SetSize(18,18)
                 row.classIcon:SetPoint("LEFT",row,"LEFT",4,0)
             end
-            -- Buch: rechte Seite hat nur Gebiet/Navi, dort kein Klassensymbol
-            if cells.name then SetClassIcon(row.classIcon,m.class) row.classIcon:Show() else row.classIcon:Hide() end
-            if cells.name then
-                cells.name:SetText(m.name:match("^[^-]+") or m.name)
-                local r,g,b=UI.ClassColor(m.class)
-                cells.name:SetTextColor(r,g,b)
+            SetClassIcon(row.classIcon,m.class)
+            cells.name:SetText(m.name:match("^[^-]+") or m.name)
+            local r,g,b=UI.ClassColor(m.class)
+            cells.name:SetTextColor(r,g,b)
+            cells.level:SetText(m.level>0 and m.level or "")
+            Tint(cells.level,"text")
+            cells.zone:SetText(m.zone~="" and m.zone or "–")
+            Tint(cells.zone,"soft")
+            -- kleiner Navi-Pfeil (Klick nur auf den Pfeil startet das Navi)
+            local live=guild.Pins and guild.Pins:GetPeer(m.name)
+            cells.live:SetText("")
+            if not row.navi then
+                row.navi=ONE.Widgets:NaviArrow(row,16,"CENTER",0,0,function(self)
+                    local navi=ONE.modules and ONE.modules.nav
+                    if self.member and navi and navi.StartTo then navi:StartTo(self.member) ONE.UI:Refresh() end
+                end,function(self) return T("Navi zu %s",(self.member or ""):match("^[^-]+") or "") end)
+                if row.navi.ClearAllPoints then row.navi:ClearAllPoints() end
+                row.navi:SetPoint("CENTER",cells.live,"CENTER",0,0)
             end
-            if cells.level then cells.level:SetText(m.level>0 and m.level or "") end
-            if cells.zone then
-                cells.zone:SetText(m.zone~="" and m.zone or "–")
-                cells.zone:SetTextColor(.85,.85,.85)
-            end
-            if cells.live then
-                -- kleiner Navi-Pfeil (Klick nur auf den Pfeil startet das Navi)
-                local live=guild.Pins and guild.Pins:GetPeer(m.name)
-                cells.live:SetText("")
-                if not row.navi then
-                    row.navi=ONE.Widgets:NaviArrow(row,16,"CENTER",0,0,function(self)
-                        local navi=ONE.modules and ONE.modules.nav
-                        if self.member and navi and navi.StartTo then navi:StartTo(self.member) ONE.UI:Refresh() end
-                    end,function(self) return T("Navi zu %s",(self.member or ""):match("^[^-]+") or "") end)
-                    if row.navi.ClearAllPoints then row.navi:ClearAllPoints() end
-                    row.navi:SetPoint("CENTER",cells.live,"CENTER",0,0)
-                end
-                row.navi.member=m.name
-                if live then row.navi:Show() else row.navi:Hide() end
-            end
+            row.navi.member=m.name
+            if live then row.navi:Show() else row.navi:Hide() end
         end,
         -- Klick (links oder rechts) auf ein Mitglied: Namens-Menue (Navi, Fluestern, Einladen …)
         onClick=function(row,m)
@@ -847,6 +850,7 @@ function UI:BuildGuild(panel)
             GameTooltip:SetOwner(row,"ANCHOR_RIGHT")
             GameTooltip:SetText(m.name:match("^[^-]+") or m.name)
             GameTooltip:AddLine(m.level.." "..m.classLabel.." · "..m.rank,1,1,1)
+            if m.zone~="" then GameTooltip:AddLine(m.zone,1,1,1) end
             if guild.Pins and guild.Pins:GetPeer(m.name) then
                 GameTooltip:AddLine(T("Pfeil: Navi zu diesem Mitglied"),.4,1,.6)
             end
@@ -854,64 +858,112 @@ function UI:BuildGuild(panel)
             GameTooltip:Show()
         end,
     }
-    -- Buch: wie ein Kassenbuch ueber beide Seiten – links Name und Stufe, rechts auf
-    -- gleicher Hoehe Gebiet und Navi; beide Listen scrollen gemeinsam
-    local list2
     local list=ONE.Kit:List(left,listOpts)
-    local noneOnline=Label(left,"","GTFont_GameFontHighlightSmall",22,-76,LW-44)
+    local noneOnline=Kit:Text(left,"","small","soft",PAD+6,left.bodyY-30,IW-12,"wrap",3)
+    -- Knoepfe unten in der Karte; ohne Symbolleiste zusaetzlich "Alle Mitglieder"
+    local actions={{T("Weltkarte"),function() if guild.Pins then guild.Pins:OpenMap() end end}}
+    if not sidebar then
+        actions[#actions+1]={T("Alle Mitglieder"),function()
+            if guild.Roster then guild.Roster:Request() end
+            ONE.UI:Navigate("guild-members")
+        end}
+    end
+    actions[#actions+1]={T("Gildenfenster"),function() if guild.Roster then guild.Roster:OpenNativeGuildUI() end end}
+    local ABW=math.min(ONE.Geometry.tokens.actionWidths.compact,math.floor((IW-(#actions-1)*8)/#actions))
+    for i,a in ipairs(actions) do
+        ONE.Widgets:ActionButton(left,a[1],{x=PAD+(i-1)*(ABW+8),y=ACTY,width=ABW},a[2],"secondary","compact","left")
+    end
+    -- "Meine Position teilen" steht in Optionen › Teilen
 
-    -- Rechts: Was steht an (im Buch auf der Kalenderseite)
-    local right=Card(panel,RX,cardY,RW,cardH)
-    CardHeader(right,T("IN DER GILDE LOS"),"GTFont_GameFontNormal",RW)
+    -- ===== Rechts: Nachricht des Tages (nur wenn vorhanden) und In der Gilde los =====
+    local RIW = RW - 2 * PAD
+    local motdCard = Kit:Card(panel, RX, Y0, RW, 100, "NACHRICHT DES TAGES")
+    local MOTD_LINES = 4
+    local motdText = Kit:Text(motdCard, "", "body", "soft", PAD, motdCard.bodyY, RIW, "wrap", MOTD_LINES)
+    local motdFull = ""
+    -- sehr lange Nachricht: ganzer Text im Tooltip
+    if motdCard.EnableMouse then motdCard:EnableMouse(true) end
+    motdCard:SetScript("OnEnter", function(self)
+        if not GameTooltip or motdFull == "" then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(T("Nachricht des Tages"))
+        GameTooltip:AddLine(motdFull, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    motdCard:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    motdCard:Hide()
+
+    local feedCard = Kit:Card(panel, RX, Y0, RW, CH, "IN DER GILDE LOS")
+    local FEEDH = 38
     local feedRows={}
-    for i=1,7 do
-        local b=CreateFrame("Button",nil,right)
-        b:SetSize(RW-32,36)
-        b:SetPoint("TOPLEFT",right,"TOPLEFT",16,-48-(i-1)*38)
+    for i=1,math.floor((CH+feedCard.bodyY-Kit.card.bottom)/FEEDH) do
+        local b=CreateFrame("Button",nil,feedCard)
+        b:SetSize(RIW,FEEDH-2)
+        b:SetPoint("TOPLEFT",feedCard,"TOPLEFT",PAD,feedCard.bodyY-(i-1)*FEEDH)
         b.icon=b:CreateTexture(nil,"ARTWORK")
         b.icon:SetSize(24,24)
         b.icon:SetPoint("LEFT",b,"LEFT",0,0)
         if b.icon.SetTexCoord then b.icon:SetTexCoord(.07,.93,.07,.93) end
-        b.text=Label(b,"","GTFont_GameFontHighlightSmall",30,-2,RW-32-30)
+        -- bis zu zwei Zeilen, senkrecht mittig neben dem Symbol; der ganze Text im Tooltip
+        b.text=Kit:Text(b,"","small","text",30,0,RIW-30)
+        if b.text.ClearAllPoints then b.text:ClearAllPoints() end
+        b.text:SetPoint("LEFT",b,"LEFT",30,0)
+        if b.text.SetWordWrap then b.text:SetWordWrap(true) end
         if b.text.SetMaxLines then b.text:SetMaxLines(2) end
         if b.SetHighlightTexture then pcall(b.SetHighlightTexture,b,"Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD") end
         b:SetScript("OnClick",function(self) if self.open then self.open() elseif self.link then ONE.UI:OpenLink(self.link) end end)
+        b:SetScript("OnEnter",function(self)
+            if not (GameTooltip and self.full) then return end
+            GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+            GameTooltip:SetText(self.full,1,1,1,true)
+            if self.open or self.link then GameTooltip:AddLine(T("Klicken zum Öffnen"),.8,.8,.8) end
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
         b.navi=FeedNavi(b,56,22)
         feedRows[i]=b
     end
-    local quiet=Label(right,T("Gerade steht nichts an. Gildentermine, Gruppengesuche und fällige Lehrerbesuche erscheinen hier."),
-        "GTFont_GameFontHighlightSmall",16,-50,RW-32)
+    local quiet=Kit:Text(feedCard,"Gerade steht nichts an. Gildentermine, Gruppengesuche und fällige Lehrerbesuche erscheinen hier.",
+        "small","soft",PAD,feedCard.bodyY,RIW,"wrap",0)
 
-    -- Unten: schmale Knopfleiste und Haekchen fuer die Position
-    local by=-(H-30)-lift
-    ONE.Widgets:Button(panel,T("Weltkarte"),130,24,"TOPLEFT",0,by,function()
-        if guild.Pins then guild.Pins:OpenMap() end
-    end)
-    local allMembers=ONE.Widgets:Button(panel,T("Alle Mitglieder"),140,24,"TOPLEFT",136,by,function()
-        if guild.Roster then guild.Roster:Request() end
-        ONE.UI:Navigate("guild-members")
-    end)
-    -- mit Symbolleiste ist "Mitglieder" eine Ansicht oben; Gildenfenster rueckt nach
-    if sidebar then ONE.UI:RetireButtons(allMembers) end
-    ONE.Widgets:Button(panel,T("Gildenfenster"),140,24,"TOPLEFT",(sidebar and 136 or 282),by,function()
-        if guild.Roster then guild.Roster:OpenNativeGuildUI() end
-    end)
-    -- "Meine Position teilen" steht in Optionen › Teilen
+    -- Rechte Spalte anordnen: mit Nachricht des Tages oben eine passende Karte, der Rest fuer die Neuigkeiten
+    local function PlaceRight(motd)
+        local fy, fh = Y0, CH
+        if motd ~= "" then
+            local okLH, lh = pcall(motdCard.body.LineHeight, motdCard.body, "body")
+            if not okLH or type(lh) ~= "number" then lh = 18 end
+            local th = motdText.GetStringHeight and motdText:GetStringHeight()
+            if type(th) ~= "number" or th <= 0 then th = lh end
+            local mh = math.ceil(-motdCard.bodyY + math.min(th, MOTD_LINES * lh) + 14)
+            motdCard:SetHeight(mh)
+            motdCard:Show()
+            fy, fh = Y0 - mh - GAP, CH - mh - GAP
+        else
+            motdCard:Hide()
+        end
+        feedCard:ClearAllPoints()
+        feedCard:SetPoint("TOPLEFT", panel, "TOPLEFT", RX, fy)
+        feedCard:SetHeight(fh)
+        feedCard.cardHeight = fh
+        return math.floor((fh + feedCard.bodyY - Kit.card.bottom) / FEEDH)
+    end
 
+    UI.guildLayout = {panel = panel, top = Y0, height = CH, cards = {left, motdCard, feedCard}}
     return function()
         local info = guild.Guild:GetInfo()
         local online = guild.Roster and guild.Roster:OnlineCount() or 0
         local live = guild.Presence and #guild.Presence:ActivePeers() or 0
-        title:SetText(info.name ~= "" and info.name or T("Keine Gilde"))
+        page.title:SetText(info.name ~= "" and info.name or T("Keine Gilde"))
         local parts = {}
         if info.rank ~= "" then parts[#parts+1] = info.rank end
         parts[#parts+1] = T("%s Mitglieder", tostring(info.members or "–"))
         parts[#parts+1] = T("%d online", online)
         if live > 0 then parts[#parts+1] = T("%d teilen Position", live) end
-        facts:SetText(table.concat(parts, "  ·  "))
+        page.sub:SetText(table.concat(parts, "  ·  "))
         if sidebar then ONE.UI:SetContext("guild", (info.name ~= "" and (info.name .. "  ·  ") or "") .. table.concat(parts, "  ·  ")) end
-        local m = GuildMotd()
-        motd:SetText(m ~= "" and ("„" .. m .. "“") or "")
+        motdFull = GuildMotd()
+        motdText:SetText(motdFull)
+        local fit = PlaceRight(motdFull)
         -- Online-Liste: wer Position teilt zuerst, dann nach Name
         local items = {}
         for _, member in ipairs(guild.Roster and guild.Roster:Members() or {}) do
@@ -923,26 +975,23 @@ function UI:BuildGuild(panel)
             if la ~= lb then return la > lb end
             return string.lower(a.name) < string.lower(b.name)
         end)
-        onlineTitle:SetText(T("JETZT ONLINE (%d)", #items))
-        if list2 then
-            list:SetItems(items)
-            list2:SetItems(items)
-        else
-            list:SetItems(items)
-        end
+        if left.title then left.title:SetText(T("JETZT ONLINE (%d)", #items)) end
+        list:SetItems(items)
         noneOnline:SetText(#items == 0 and T("Gerade ist niemand aus der Gilde online.") or "")
-        -- Neuigkeiten
+        -- Neuigkeiten (so viele, wie in die Karte passen)
         local feed = ONE.UI.FeedItems and ONE.UI:FeedItems() or {}
         for i, row in ipairs(feedRows) do
-            local it = feed[i]
+            local it = i <= fit and feed[i] or nil
             if it then
                 row.icon:SetTexture(it.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
                 row.text:SetText(it.text)
+                row.full = it.text
                 row.link, row.open = it.link, it.open
-                SetFeedNavi(row, it, RW - 32 - 30)
+                SetFeedNavi(row, it, RIW - 30)
                 row:Show()
             else
-                SetFeedNavi(row, nil, RW - 32 - 30)
+                SetFeedNavi(row, nil, RIW - 30)
+                row.full = nil
                 row:Hide()
             end
         end
@@ -963,42 +1012,56 @@ function UI.ClassColor(class)
     return 1,1,1
 end
 
--- Mitgliederverzeichnis: Tabelle mit Spalten, Suche, "nur online", Sortierung
--- per Klick auf die Spaltenkoepfe und Scrollleiste statt Blaettern.
+-- Mitgliederverzeichnis: oben Suche, "Nur online" und Gildenfenster, darunter eine Karte mit der
+-- Tabelle (Sortierung per Klick auf die Spaltenkoepfe, Scrollleiste statt Blaettern).
 function UI:BuildGuildMembers(panel)
-    local W=ONE.UI.Layout.width
-    local title=Label(panel,T("Gildenmitglieder"),"GTFont_GameFontNormalLarge",0,-4,W)
-    local summary=Label(panel,"","GTFont_GameFontHighlightSmall",0,-30,W)
-    -- 0.6.8 Symbolleiste: Titel/Zahlen in der Kopfzeile, Seite rueckt hoch, Liste wird laenger
-    local lift=0
-    if ONE.UI.LiftPage and ONE.UI:LiftPage(panel,46) then lift=46 ONE.UI:RetireButtons(title,summary) end
-    -- Werkzeugleiste: Suche, Filter, Blizzard-Verwaltung
+    local Kit = ONE.Kit
+    local W, GAP, PAD = Kit.page.width, Kit.page.gap, Kit.card.pad
+    local TOOL = Kit.page.toolbarH
+    local page = GuildPage(panel, "guild-members", "Gildenmitglieder")
+    local Y0, CH = page.top, page.height
+    -- Werkzeugzeile: Suche, Filter, Blizzard-Gildenfenster
     local okSearch,search=pcall(CreateFrame,"EditBox",nil,panel,"SearchBoxTemplate")
     if not okSearch or not search then
         search=CreateFrame("EditBox",nil,panel)
         if search.SetFontObject and GameFontHighlight then search:SetFontObject(GTFont_GameFontHighlight) end
     end
     search:SetSize(220,22)
-    search:SetPoint("TOPLEFT",panel,"TOPLEFT",6,-54)
+    search:SetPoint("TOPLEFT",panel,"TOPLEFT",6,Y0-2)
     search:SetAutoFocus(false)
     local onlineOnly=false
-    local okCheck,check=pcall(CreateFrame,"CheckButton",nil,panel,"UICheckButtonTemplate")
-    if not okCheck or not check then check=CreateFrame("CheckButton",nil,panel) end
-    check:SetSize(24,24)
-    check:SetPoint("TOPLEFT",panel,"TOPLEFT",240,-53)
-    local checkLabel=Label(panel,T("Nur online"),"GTFont_GameFontHighlight",268,-58,110)
-    ONE.Widgets:Button(panel,"Blizzard-Gildenverwaltung",210,24,"TOPRIGHT",0,-53,function()
+    local function Changed() ONE.UI:Refresh() end
+    local check=Kit:Check(panel,{point="TOPLEFT",x=240,y=Y0-1,label="Nur online",
+        get=function() return onlineOnly end,
+        set=function(on) onlineOnly=on and true or false end,
+        onChange=Changed})
+    local manage=ONE.Widgets:ActionButton(panel,T("Gildenfenster"),{x=0,y=Y0,width=W},function()
         if guild.Roster then guild.Roster:OpenNativeGuildUI() end
-    end)
+    end,"secondary","compact","right")
+    if manage.SetScript then
+        manage:SetScript("OnEnter",function(self)
+            if not GameTooltip then return end
+            GameTooltip:SetOwner(self,"ANCHOR_TOP")
+            GameTooltip:SetText(T("Öffne die Blizzard-Gildenverwaltung mit J. Geschützte Rang- und Rechteaktionen bleiben dort."),1,1,1,true)
+            GameTooltip:Show()
+        end)
+        manage:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+    end
+    -- ohne Symbolleiste: Zahlen stehen oben unter dem Titel (page.sub)
+    local cardY,cardH=Y0-TOOL-GAP,CH-TOOL-GAP
+    local card=Kit:Card(panel,0,cardY,W,cardH)
+    local IW=W-2*PAD
+    local usable=IW-24
+    local NAMEW,LVW,CLASSW,RANKW=150,40,110,150
     local sortKey,ascending="name",true
     local list
-    list=ONE.Kit:List(panel,{x=0,y=-88,width=W,height=437-88-4+lift,rowHeight=22,
+    list=ONE.Kit:List(card,{x=PAD,y=-12,width=IW,height=cardH-24,rowHeight=22,
         columns={
-            {key="name",title="NAME",width=186,indent=16},
-            {key="level",title="STUFE",width=44,align="CENTER"},
-            {key="class",title="KLASSE",width=104},
-            {key="rank",title="RANG",width=112},
-            {key="zone",title="GEBIET",width=W-24-6-186-44-104-112-40},
+            {key="name",title="NAME",width=NAMEW,indent=16},
+            {key="level",title="STUFE",width=LVW,align="CENTER"},
+            {key="class",title="KLASSE",width=CLASSW},
+            {key="rank",title="RANG",width=RANKW},
+            {key="zone",title="GEBIET",width=usable-6-NAMEW-LVW-CLASSW-RANKW-4*8},
         },
         render=function(row,m,cells)
             if not row.dot then
@@ -1013,13 +1076,13 @@ function UI:BuildGuildMembers(panel)
             cells.level:SetText(m.level>0 and m.level or "")
             cells.class:SetText(m.classLabel)
             cells.rank:SetText(m.rank)
-            cells.zone:SetText(m.online and (m.zone~="" and m.zone or "–") or "offline")
+            cells.zone:SetText(m.online and (m.zone~="" and m.zone or "–") or T("offline"))
             local r,g,b=UI.ClassColor(m.class)
             local dim=m.online and 1 or .55
             cells.name:SetTextColor(r*dim,g*dim,b*dim)
+            -- online: normale Schrift, offline: abgeblendeter Nebentext
             for _,key in ipairs({"level","class","rank","zone"}) do
-                local c=m.online and .95 or .55
-                cells[key]:SetTextColor(c,c,c)
+                if m.online then Tint(cells[key],"text") else Tint(cells[key],"soft",.65) end
             end
         end,
         onSort=function(key,asc) sortKey,ascending=key,asc ONE.UI:Refresh() end,
@@ -1038,16 +1101,12 @@ function UI:BuildGuildMembers(panel)
             if ONE.PlayerMenu then ONE.PlayerMenu:Open(row,m.name,{online=m.online}) end
         end,
     })
-    local function Changed() ONE.UI:Refresh() end
     if search.HookScript then search:HookScript("OnTextChanged",Changed) end
-    check:SetScript("OnClick",function(self)
-        onlineOnly=self.GetChecked and self:GetChecked() and true or false
-        Changed()
-    end)
     local function Value(m,key)
         if key=="level" then return m.level or 0 end
         return string.lower(tostring(m[key=="class" and "classLabel" or key] or ""))
     end
+    UI.membersLayout={panel=panel,top=Y0,height=CH,cards={card},manage=manage}
     return function()
         local all=guild.Roster:Members()
         local query=string.lower(search.GetText and search:GetText() or "")
@@ -1066,41 +1125,71 @@ function UI:BuildGuildMembers(panel)
             if ascending then return va<vb else return va>vb end
         end)
         list:SetItems(items)
-        summary:SetText((query~="" or onlineOnly) and T("%d Mitglieder · %d online · %d angezeigt", #all, online, #items)
+        if check.Refresh then check:Refresh() end
+        page.sub:SetText((query~="" or onlineOnly) and T("%d Mitglieder · %d online · %d angezeigt", #all, online, #items)
             or T("%d Mitglieder · %d online", #all, online))
-        if lift>0 then ONE.UI:SetContext("guild-members", summary:GetText()) end
+        if page.lifted then ONE.UI:SetContext("guild-members", page.sub:GetText()) end
     end
 end
 
--- Erinnerungszeiten: Baustein in Optionen › Erinnerungen (0.6.9, frueher eigene Unterseite)
+-- Erinnerungszeiten: Baustein in Optionen › Erinnerungen (0.6.9, frueher eigene Unterseite).
+-- Optionen-Raster (06.12.2026): links Beschriftung mit Erklaerung und Stand (waechst mit), rechts ab
+-- controlX die Bedienelemente untereinander – Schnellauswahl, eigene Minuten, aktive Zeiten (zwei
+-- Spalten, Klick entfernt), "Standard wiederherstellen" und die Rueckmeldung. Knoepfe 26 hoch, 12 Abstand.
 function UI:BuildReminderSettings(panel, W)
+    local Kit = ONE.Kit
     W = W or 520
-    -- schmal (Buch-Aussehen, 286 breit): Schnellauswahl und "Standard" je in eigener Zeile
-    local narrow = W < 420
-    local d1 = narrow and -24 or 0
-    local d2 = d1 + (narrow and -30 or 0)
-    Label(panel, T("Wähle bis zu acht Zeitpunkte (0 = Terminbeginn, maximal 1440 Minuten)."), "GTFont_GameFontHighlightSmall", 4, -2, W - 8)
-    local feedback = Label(panel, "", "GTFont_GameFontHighlightSmall", 4, narrow and (-124 + d2 - 8 * 30 - 26) or -298, W - 8)
+    local c = (ONE.UI and ONE.UI.OptionColumns) and ONE.UI.OptionColumns(W)
+        or {labelX = 4, labelW = math.floor(W * .5) - 20, controlX = math.floor(W * .5), controlW = W - math.floor(W * .5) - 4}
+    local G = (ONE.UI and ONE.UI.OPTION_GRID) or {buttonH = 26, buttonGap = 12, labelY = 5}
+    local BH, VGAP, HGAP, CAP = G.buttonH or 26, G.buttonGap or 12, 8, 18
+    local CX, CWD = c.controlX, c.controlW
+    panel.cols = c
+    panel.label = Kit:Text(panel, "Erinnerungszeiten", "body", "text", c.labelX, -(G.labelY or 5), c.labelW, "wrap")
+    -- Erklaerung und Stand als Nebentext unter der Beschriftung (das Raster setzt ihn darunter)
+    panel.note = Kit:Text(panel, "", "small", "soft", c.labelX, -24, c.labelW, "wrap")
+    local hint = T("Wähle bis zu acht Zeitpunkte (0 = Terminbeginn, maximal 1440 Minuten).")
+
     local refreshView
+    local function Relayout()
+        if ONE.UI and ONE.UI.Refresh and ONE.UI.optionsCategory then ONE.UI:Refresh() else refreshView() end
+    end
+    local feedbackText = ""
+    local function Feedback(text) feedbackText = text or "" end
     local function AddValue(value)
         local success, err = guild.Reminders:AddThreshold(value)
-        feedback:SetText(success and T("Erinnerung bei %d Minuten hinzugefügt.", value) or T(err or T("Ungültige Eingabe.")))
-        refreshView()
+        Feedback(success and T("Erinnerung bei %d Minuten hinzugefügt.", value) or T(err or T("Ungültige Eingabe.")))
+        Relayout()
         return success
     end
+    local function Caption(text, y) return Kit:Text(panel, text, "small", "soft", CX, y, CWD, "line") end
 
-    Label(panel, T("Schnellauswahl:"), "GTFont_GameFontHighlight", 4, -30, 110)
-    local quickCols = narrow and ONE.Geometry:Columns(W, {1, 1, 1, 1, 1}, 4, 0) or ONE.Geometry:Columns(W - 116, {1, 1, 1, 1, 1}, 6, 116)
-    for i, minutes in ipairs({60, 30, 15, 5, 0}) do
-        Button(panel, tostring(minutes) .. (narrow and "" or " Min."), quickCols[i].width, quickCols[i].x, -24 + d1 + (narrow and -22 or 0), function()
-            AddValue(minutes)
-        end)
+    -- 1) Schnellauswahl (Minuten vorher)
+    local y = 0
+    Caption("Schnellauswahl (Minuten vorher):", y)
+    y = y - CAP
+    local quick = {60, 30, 15, 5, 0}
+    local QW = math.floor((CWD - (#quick - 1) * HGAP) / #quick)
+    for i, minutes in ipairs(quick) do
+        local b = ONE.Widgets:Button(panel, tostring(minutes), QW, BH, "TOPLEFT", CX + (i - 1) * (QW + HGAP), y, function() AddValue(minutes) end)
+        if b.SetScript then
+            b:SetScript("OnEnter", function(self)
+                if not GameTooltip then return end
+                GameTooltip:SetOwner(self, "ANCHOR_TOP")
+                GameTooltip:SetText(minutes == 0 and T("Zum Terminbeginn") or T("%d Minuten vorher", minutes))
+                GameTooltip:Show()
+            end)
+            b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        end
     end
+    y = y - BH - VGAP
 
-    Label(panel, T("Eigene Minuten:"), "GTFont_GameFontHighlight", 4, -66 + d1, 110)
+    -- 2) Eigene Minuten
+    Caption("Eigene Minuten:", y)
+    y = y - CAP
     local entry = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
-    entry:SetSize(70, 26)
-    entry:SetPoint("TOPLEFT", 122, -60 + d1)
+    entry:SetSize(64, BH)
+    entry:SetPoint("TOPLEFT", panel, "TOPLEFT", CX + 6, y)
     entry:SetAutoFocus(false)
     entry:SetNumeric(true)
     entry:SetMaxLetters(4)
@@ -1108,7 +1197,8 @@ function UI:BuildReminderSettings(panel, W)
         local raw = entry:GetText() or ""
         local number = tonumber(raw)
         if raw == "" or not number then
-            feedback:SetText(T("Bitte eine Minutenanzahl eingeben."))
+            Feedback(T("Bitte eine Minutenanzahl eingeben."))
+            Relayout()
             return
         end
         if AddValue(number) then
@@ -1118,45 +1208,72 @@ function UI:BuildReminderSettings(panel, W)
     end
     entry:SetScript("OnEnterPressed", ApplyEntry)
     entry:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-    Button(panel, T("Hinzufügen"), narrow and W - 200 or 110, 200, -59 + d1, ApplyEntry)
-    Button(panel, T("Standard wiederherstellen"), narrow and W or math.max(150, W - 318), narrow and 0 or 316, narrow and -89 + d1 or -59, function()
-        guild.Reminders:ResetThresholds()
-        feedback:SetText(T("Standardzeiten (60, 15, 5, 0) wiederhergestellt."))
-        refreshView()
-    end)
+    ONE.Widgets:Button(panel, T("Hinzufügen"), CWD - 70 - HGAP, BH, "TOPLEFT", CX + 70 + HGAP, y, ApplyEntry)
+    y = y - BH - VGAP
 
-    Label(panel, T("Aktive Erinnerungen (anklicken zum Entfernen):"), "GTFont_GameFontHighlight", 4, -102 + d2, W - 8)
+    -- 3) Aktive Zeiten: zwei Spalten, Klick entfernt
+    Caption("Aktive Zeiten – zum Entfernen anklicken:", y)
+    local activeTop = y - CAP
+    local AW = math.floor((CWD - HGAP) / 2)
     local rows = {}
-    local thresholdCols = narrow and {{x = 0, width = W}, {x = 0, width = W}} or ONE.Geometry:Columns(W, {1, 1}, 10)
     for i = 1, 8 do
-        local col = thresholdCols[(i - 1) % 2 + 1]
-        rows[i] = Button(panel, "", col.width, col.x, -124 + d2 - (narrow and (i - 1) * 30 or math.floor((i - 1) / 2) * 36), function()
-            local active = guild.Reminders:GetThresholds()
-            local value = active[i]
+        local col, line = (i - 1) % 2, math.floor((i - 1) / 2)
+        rows[i] = ONE.Widgets:Button(panel, "", AW, BH, "TOPLEFT", CX + col * (AW + HGAP), activeTop - line * (BH + HGAP), function()
+            local value = guild.Reminders:GetThresholds()[i]
             if value ~= nil then
                 guild.Reminders:RemoveThreshold(value)
-                feedback:SetText(T("Erinnerung bei %d Minuten entfernt.", value))
-                refreshView()
+                Feedback(T("Erinnerung bei %d Minuten entfernt.", value))
+                Relayout()
             end
         end)
+        if rows[i].SetScript then
+            rows[i]:SetScript("OnEnter", function(self)
+                if not GameTooltip then return end
+                GameTooltip:SetOwner(self, "ANCHOR_TOP")
+                GameTooltip:SetText(T("Klicken: diese Erinnerung entfernen"))
+                GameTooltip:Show()
+            end)
+            rows[i]:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        end
     end
-    local summary = Label(panel, "", "GTFont_GameFontHighlightSmall", 4, narrow and -124 + d2 - 8 * 30 - 4 or -276, W - 8)
+
+    -- 4) Standard und Rueckmeldung: ruecken unter die letzte aktive Zeile
+    local reset = ONE.Widgets:Button(panel, T("Standard wiederherstellen"), math.min(240, CWD), BH, "TOPLEFT", CX, activeTop, function()
+        guild.Reminders:ResetThresholds()
+        Feedback(T("Standardzeiten (60, 15, 5, 0) wiederhergestellt."))
+        Relayout()
+    end)
+    local feedback = Kit:Text(panel, "", "small", "soft", CX, activeTop, CWD, "wrap", 2)
+
     refreshView = function()
         local values = guild.Reminders:GetThresholds()
         for i, button in ipairs(rows) do
             local value = values[i]
             if value ~= nil then
-                local display = value == 0 and T("Zum Terminbeginn") or T("%d Minuten vorher", value)
-                button:SetText(display .. "   |   " .. T("Entfernen"))
+                button:SetText(value == 0 and T("Zum Terminbeginn") or T("%d Min. vorher", value))
                 button:Show()
             else
                 button:Hide()
             end
         end
-        summary:SetText(#values == 0 and T("Keine Zeiten ausgewählt: Es werden keine Kalendererinnerungen gesendet.")
-            or T("Aktiv: %d von 8 möglichen Erinnerungszeiten.", #values))
+        local lines = math.ceil(math.min(#values, 8) / 2)
+        local ry = activeTop - lines * (BH + HGAP) - (lines > 0 and (VGAP - HGAP) or 0)
+        if reset.ClearAllPoints then reset:ClearAllPoints() end
+        reset:SetPoint("TOPLEFT", panel, "TOPLEFT", CX, ry)
+        local fy = ry - BH - 6
+        if feedback.ClearAllPoints then feedback:ClearAllPoints() end
+        feedback:SetPoint("TOPLEFT", panel, "TOPLEFT", CX, fy)
+        feedback:SetText(feedbackText)
+        local fh = 0
+        if feedbackText ~= "" then
+            fh = feedback.GetStringHeight and feedback:GetStringHeight()
+            if type(fh) ~= "number" or fh <= 0 then fh = 16 end
+        end
+        panel.controlH = math.ceil(-fy + fh)
+        panel.note:SetText(hint .. "\n\n" .. (#values == 0 and T("Keine Zeiten ausgewählt: Es werden keine Kalendererinnerungen gesendet.")
+            or T("Aktiv: %d von 8 möglichen Erinnerungszeiten.", #values)))
     end
-    return refreshView, narrow and (124 - d2 + 8 * 30 + 50) or 318
+    return refreshView
 end
 
 -- Kachel fuer die ONE-Startseite: Gildenname, wer online ist, wer live teilt.

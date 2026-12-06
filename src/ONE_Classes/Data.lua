@@ -80,12 +80,12 @@ Data.classes = {
         build = {
             -- Schatten: alleine leveln
             [3] = {
-                flow = "Vorher: Seelenstärke, Inneres Feuer, ab 40 Schattengestalt · 4 vorher · 2 · 7 · 1 · 6 · 3 Füller · Mana: 5",
+                flow = "Vorher: Seelenstärke, Inneres Feuer, Schattengestalt (ab 42) · 4 vor dem Ziehen · 1 zum Eröffnen und bei Abklingen · 2 · 7 nur bei zähen Gegnern · 6 halten, heilt dich · 3 Füller, nie früh abbrechen · 9 zum Erledigen (ab 32; schadet dir, wenn er überlebt) · 5 zum Erledigen, spart Mana · mehrere: 2 auf jeden",
                 bars = {
                     {title = "Kampf", bar = 1, slots = {
                         {8092, "Start"}, {589, "Schmerz"}, {15407, "Füller"}, {17, "Schild"},
                         {Data.WAND, "Sparen"}, {15286, "Umarmung"}, {2944, "Seuche"}, {15473, "Gestalt"},
-                        {15487, "Stille", talent = true}}},
+                        {1309595, "Tod"}, {15487, "Stille", talent = true}}},
                     {title = "Notfall & Heilung", bar = 2, slots = {
                         {1277324, "Mana"}, {8122, "Furcht"}, {586, "Aggro"},
                         {2061, "Schnell"}, {139, "Erneuern"}, {2054, "Viel"}}},
@@ -95,69 +95,56 @@ Data.classes = {
                 -- Situationen aendern Ablauf, Werte und Tipps – NIE die Plaetze auf den Leisten
                 situations = {
                     dungeon = {
-                        flow = "Tank zieht zuerst · 2 auf alle · 3 Füller · 1 erst bei sicherer Aggro · Mana knapp: 5",
+                        flow = "Tank zieht zuerst · 2 auf alle · 7 auf einen fast toten Gegner (springt weiter) · 1 bei Abklingen, erst bei sicherer Aggro · 9 bei Abklingen · 6 aufs Hauptziel · 3 Füller · Mana knapp: 5",
                         stats = {"Intelligenz", "Ausdauer", "Willenskraft"},
                     },
                     raid = {
-                        flow = "Schattengestalt · 2 und Verschlingende Seuche halten · 1 bei Abklingen · Vampirumarmung halten · 3 Füller, nicht abbrechen",
-                        stats = {"Intelligenz", "Ausdauer", "Willenskraft"},
+                        flow = "Vorher: Schattengestalt · 1 vorab und bei Abklingen · 2 sofort erneuern · 7 sofort erneuern · 9 bei Abklingen · 6 halten · 3 Füller, nie früh abbrechen · Mana: Dunkles Opfer",
+                        stats = {"Trefferchance", "Kritische Treffer", "Zauberschaden"},
                     },
                 },
                 talents = {
-                    -- Reihenfolge mit Reihen-Freischaltung (5 Punkte je Reihe), Kerntalente nach
-                    -- Forever-Guide (Gedankenschinden, Vampirumarmung, Schattenwirken, Stille, Schattengestalt)
-                    {15270, 5}, -- Willensentzug: Mana nach jedem Kill
-                    {15260, 3}, -- Schattenfokus (frueh, sonst fehlt vor Stille ein Punkt fuer Reihe 5)
-                    {15275, 2}, -- Verb. Schattenwort: Schmerz
-                    {15273, 3}, -- Verb. Gedankenschlag
-                    {15407, 1}, -- Gedankenschinden
-                    {1225139, 2}, -- Verb. Gedankenschinden
-                    {15273, 5},
-                    {15257, 3}, -- Schattenwirken
-                    {15286, 1}, -- Vampirumarmung
-                    {15487, 1}, -- Stille
-                    {1309950, 2}, -- Verschlingende Ansteckung
-                    {1326159, 3}, -- Dunkle Inspiration
-                    {15259, 5}, -- Dunkelheit
-                    {15473, 1}, -- Schattengestalt
-                    {1225132, 5}, {18551, 5}, {14751, 1}, {14521, 3}, -- Disziplin: Zwillingsdisziplinen, Mentale Staerke, Innerer Fokus, Meditation
-                    {14889, 3}, -- Heiligspezialisierung
+                    -- 06.12.2026 = Wowhead-Levelseite (Autor-Stand 8.11., 16/3/32): erst 2 Punkte Zauberstab,
+                    -- Willensentzug, Gedankenschinden ab 22, Vampirumarmung 30, Schattengestalt 42
+                    {14524, 2}, {15270, 5}, {15275, 2}, {17322, 2}, {15260, 1}, {15407, 1}, {1225139, 2}, {15260, 3},
+                    {15257, 3}, {15286, 1}, {15273, 1}, {1309950, 2}, {15273, 4}, {15259, 5}, {15473, 1}, {1225132, 3},
+                    {14523, 3}, {18551, 2}, {14521, 3}, {14913, 3}, {15487, 1}, {18551, 5},
                 },
             },
             -- Heilig: alleine Heiliges Feuer, in der Gruppe heilen
             [2] = {
-                flow = "Vorher: Seelenstärke, Inneres Feuer · 4 vorher · 1 Start · 2 · 3 bis tot · Mana knapp: 5",
+                flow = "Vorher: Seelenstärke, Inneres Feuer · 4 vor dem Ziehen · 1 zum Eröffnen · 2 bei längeren Kämpfen · 3 bei viel Leben · 5 bis tot (spart Mana) · Erneuerung auf dich, wenn nötig",
                 bars = {
                     {title = "Kampf", bar = 1, slots = {
                         {14914, "Start"}, {589, "Schmerz"}, {{591, 585}, "Füller"}, {17, "Schild"}, {Data.WAND, "Sparen"},
                         {8092, "Schlag"}, {2944, "Seuche"}}},
                     {title = "Heilung & Notfall", bar = 2, slots = {
-                        {139, "Zuerst"}, {2061, "Schnell"}, {2054, "Viel"}, {2050, "Sparsam"}, {596, "Gruppe"},
-                        {1277324, "Mana"}, {8122, "Furcht"}, {586, "Aggro"},
+                        {139, "Zuerst"}, {2061, "Schnell"}, {2054, "Viel"}, {2060, "Groß"}, {401937, "Verbinden"},
+                        {596, "Gruppe"}, {1277324, "Mana"}, {8122, "Furcht"}, {586, "Aggro"},
                         {401859, "Besserung", talent = true}, {15237, "Nova", talent = true}}},
                     PRIEST_HELP,
                 },
                 stats = {"Intelligenz", "Willenskraft", "Heilung"},
                 situations = {
                     dungeon = {
-                        flow = "Schild auf den Tank vor dem Pull · Erneuern auf den Tank · Schnell bei Gefahr · Viel bei großem Schaden",
+                        flow = "Erneuerung auf den Tank vor dem Ziehen · Heilung als Hauptzauber (ab 40 Große Heilung) · Gebet der Besserung auf den Tank bei Abklingen · Verbindende Heilung, wenn du und der Tank verletzt seid · Blitzheilung nur im Notfall · Gebet der Heilung, wenn fast alle niedrig sind · Verblassen bei Aggro",
                         stats = {"Intelligenz", "Willenskraft", "Heilung"},
                     },
                     raid = {
-                        flow = "Gebet der Besserung bei Abklingen · Erneuerung auf viele · Gruppenheilung bei Gruppenschaden · Zauber abwechseln (Litanei des Lichts)",
+                        flow = "Erneuerung auf die Tanks halten · Große Heilung als Hauptzauber, kleinere Ränge bei planbarem Schaden · Gebet der Besserung bei Abklingen · Zauber abwechseln (Litanei des Lichts gibt Mana) · Gebet der Heilung bei Gruppenschaden · Heilige Nova, wenn alle eng stehen · Innerer Fokus mit Großer Heilung",
                         stats = {"Heilung", "Intelligenz", "Willenskraft"},
                     },
                 },
             },
             -- Disziplin: wie Heilig, dazu Suehne
             [1] = {
-                flow = "Vorher: Seelenstärke, Inneres Feuer · 4 vorher · 1 Start · 2 · 6 bei Abklingen · 3 · Mana knapp: 5",
+                flow = "Vorher: Seelenstärke, Inneres Feuer · 4 vor dem Ziehen · 1 zum Eröffnen · 2 bei längeren Kämpfen · 6 bei Abklingen · 3 bei viel Leben · 5 bis tot (bis etwa Stufe 40 dein Hauptschaden)",
                 bars = {
                     {title = "Kampf", bar = 1, slots = {
                         {14914, "Start"}, {589, "Schmerz"}, {{591, 585}, "Füller"}, {17, "Schild"}, {Data.WAND, "Sparen"},
                         {402174, "Sühne"}, {8092, "Schlag"}, {2944, "Seuche"}}},
                     {title = "Heilung & Notfall", bar = 2, slots = {
-                        {17, "Zuerst"}, {139, "Dazu"}, {2061, "Schnell"}, {2054, "Viel"}, {596, "Gruppe"},
+                        {17, "Zuerst"}, {139, "Dazu"}, {2061, "Schnell"}, {2054, "Viel"}, {2060, "Groß"}, {596, "Gruppe"},
                         {1277324, "Mana"}, {8122, "Furcht"}, {586, "Aggro"},
                         {14751, "Fokus", talent = true}, {10060, "Macht", talent = true}}},
                     PRIEST_HELP,
@@ -165,11 +152,11 @@ Data.classes = {
                 stats = {"Intelligenz", "Willenskraft", "Ausdauer"},
                 situations = {
                     dungeon = {
-                        flow = "Schild auf den Tank · Erneuern dazu · 6 Sühne für Schaden und Heilung · Schnell bei Gefahr",
+                        flow = "Schild auf den Tank vor dem Ziehen · Sühne, wenn er verletzt ist (trifft auch Gegner) · Erneuerung halten · Heilung, wenn Sühne abklingt · Große Heilung bei viel Schaden, abbrechen, wenn er voll ist · Blitzheilung im Notfall · Gebet der Heilung, wenn die Gruppe niedrig ist",
                         stats = {"Intelligenz", "Willenskraft", "Ausdauer"},
                     },
                     raid = {
-                        flow = "Schild und Erneuerung auf die Tanks · Sühne · Seele der Macht auf den stärksten Zauberer · Große Heilung mit Innerer Fokus",
+                        flow = "Schild auf Gefährdete · Sühne bei Abklingen · Erneuerung auf die Tanks · Große Heilung mit Innerem Fokus · Seele der Macht auf den stärksten Zauberer · Gebet der Heilung bei Gruppenschaden · Furchtschutz bei Furcht-Bossen",
                         stats = {"Intelligenz", "Heilung", "Willenskraft"},
                     },
                 },
@@ -192,7 +179,7 @@ Data.classes = {
             {function(p) return p.situation == "dungeon" and p.spec ~= 3 end,
                 "Im Dungeon: Schild auf den Tank, bevor er angreift – das spart später Heilung."},
             {function(p) return p.spec == 3 and p:TalentRank(15270) < 5 and p.level >= 10 end,
-                "Willensentzug zuerst: nach jedem Kill kommt Mana zurück."},
+                "Willensentzug gleich nach dem Zauberstab-Talent: nach jedem Kill kommt Mana zurück."},
             {function(p) return p:Knows(1277324) end, "Mana leer? Dunkles Opfer tauscht Leben gegen Mana."},
             {function(p) return p.spec == 3 and not p:Knows(15473) end,
                 "Ziel des Schatten-Baums: Schattengestalt ganz unten."},
@@ -204,25 +191,27 @@ Data.classes = {
 -- Reihenfolge mit Reihen-Freischaltung selbst gebaut; Schatten-Plan steht oben)
 -- 06.12.2026 gegen Forever 71309 geprueft (Reihen, Voraussetzungen voll, 51 Punkte): Seelenschutz erst nach
 -- vollem Verb. Machtwort: Schild, Gebet der Besserung erst nach Geist der Erloesung
+-- 06.12.2026 = Wowhead-Levelseiten: Disziplin 28/18/5 (Stand 18.11.), Heilig 19/32/0 (Stand 5.12.)
 Data.classes.PRIEST.build[1].talents = {
-    {1225132, 5}, {18551, 5}, {14751, 1}, {14521, 3}, {14748, 3}, {402000, 1}, {14520, 2},
-    {402174, 1}, {425280, 4}, {431622, 3}, {425280, 5}, {14520, 3}, {10060, 1},
-    {14908, 3}, {14889, 2}, {18530, 5}, {14892, 3}, {27811, 2}, {14912, 3}, {27789, 2},
+    {14524, 2}, {1309969, 3}, {1309957, 1}, {18551, 4}, {14521, 3}, {14751, 1}, {14748, 1}, {14747, 3},
+    {14748, 3}, {402174, 1}, {402000, 1}, {14913, 3}, {14889, 2}, {18530, 5}, {15237, 1}, {15270, 5},
+    {14520, 3}, {1309969, 5}, {14889, 5}, {27811, 1}, {14909, 2}, {18551, 5}, {27789, 1},
 }
 Data.classes.PRIEST.build[2].talents = {
-    {14908, 3}, {14889, 2}, {18530, 5}, {14892, 3}, {15237, 1}, {27811, 1}, {1328569, 1}, {14912, 3},
-    {27789, 1}, {14901, 5}, {1317006, 2}, {14898, 3}, {20711, 1}, {401859, 1}, {27900, 1},
-    {1225132, 5}, {18551, 5}, {14751, 1}, {14521, 3}, {14748, 3}, {402000, 1},
+    {14524, 2}, {14889, 5}, {18530, 5}, {14892, 3}, {15237, 1}, {14913, 1}, {14912, 3}, {27789, 2},
+    {20711, 1}, {14901, 5}, {14898, 3}, {1317006, 2}, {401859, 1}, {1225132, 3}, {18551, 5}, {14751, 1},
+    {14521, 3}, {1225132, 5}, {14748, 3},
 }
 
--- Raid-Skillung Heilig (vorlaeufig, siehe DataClasses.lua „Raid-Skillungen Stufe 60“): 18/33/0
+-- Raid-Skillung Heilig 06.12.2026 nach Wowhead: 17/34/0
 Data.classes.PRIEST.build[2].situations = Data.classes.PRIEST.build[2].situations or {}
 Data.classes.PRIEST.build[2].situations.raid = Data.classes.PRIEST.build[2].situations.raid or {}
-Data.classes.PRIEST.build[2].situations.raid.talents = {{1225132, 5}, {14908, 3}, {14889, 5}, {18551, 5}, {18530, 5}, {14751, 1}, {14748, 3}, {14521, 3}, {15237, 1}, {14892, 3}, {402000, 1}, {14912, 3}, {1328569, 1}, {1317006, 2}, {20711, 1}, {14901, 5}, {14898, 3}, {401859, 1}}
+Data.classes.PRIEST.build[2].situations.raid.talents = {{14908, 3}, {14889, 5}, {18530, 5}, {14892, 3}, {1328569, 1}, {14912, 3}, {20711, 1}, {14901, 5}, {1317006, 2}, {14898, 3}, {401859, 1}, {1225132, 5}, {18551, 5}, {14521, 3}, {14751, 1}, {14520, 3}, {14913, 2}}
 Data.classes.PRIEST.build[2].situations.raid.talentsNote = "Raid-Skillung vorläufig – Stand vor der Raid-Öffnung am 9.12."
 
-for spec, plan in pairs({[1] = {{1225132, 5}, {14908, 3}, {14889, 5}, {18551, 5}, {18530, 5}, {14520, 3}, {14751, 1}, {14748, 3}, {14521, 3}, {14892, 3}, {402000, 1}, {14912, 3}, {1328569, 1}, {402174, 1}, {425280, 5}, {431622, 3}, {10060, 1}}, -- Disziplin 31/20/0
-    [3] = {{1225132, 5}, {15260, 5}, {14523, 3}, {18551, 5}, {15273, 5}, {15275, 2}, {14751, 1}, {14521, 3}, {15407, 1}, {1225139, 2}, {1326159, 5}, {15286, 1}, {15257, 3}, {15487, 1}, {1309950, 1}, {1310076, 2}, {15259, 5}, {15473, 1}}}) do -- Schatten 17/0/34
+-- 06.12.2026 nach Wowhead: Disziplin 31/20/0, Schatten 15/3/33 (Heilig 17/34/0 oben)
+for spec, plan in pairs({[1] = {{1225132, 5}, {18551, 5}, {14520, 3}, {14751, 1}, {14748, 3}, {14521, 3}, {402000, 1}, {402174, 1}, {425280, 5}, {431622, 3}, {10060, 1}, {14908, 3}, {14889, 5}, {18530, 5}, {27811, 1}, {14892, 3}, {14912, 3}}, -- Disziplin 31/20/0
+    [3] = {{15260, 5}, {15275, 2}, {17322, 2}, {15273, 4}, {15407, 1}, {1225139, 2}, {15257, 3}, {15286, 1}, {1326159, 5}, {1309950, 2}, {15259, 5}, {15473, 1}, {1225132, 5}, {14523, 3}, {18551, 4}, {14521, 3}, {14913, 3}}}) do -- Schatten
     local b = Data.classes.PRIEST.build[spec]
     b.situations = b.situations or {}
     b.situations.raid = b.situations.raid or {}
@@ -275,6 +264,55 @@ function Data:Build(def, spec, situation, level)
         merged.stage = stage
     end
     return merged
+end
+
+-- ===== Waffen (06.12.2026, Nutzer: „erkennt GT, welche waffen ich trage?“) =====
+-- Faehigkeiten, die nur mit bestimmten Waffen gehen (Spieldaten: „Benötigt Dolche“). Leiste und Ablauf
+-- graeuen sie aus bzw. lassen sie weg, solange die Waffe fehlt. Die Skillung wechselt dabei NIE
+-- (Umskillen kostet Gold) – stattdessen sagt die Empfehlung, welche Waffen zum Plan passen.
+Data.weaponNeeds = {
+    [8676] = "dagger",    -- Hinterhalt
+    [53] = "dagger",      -- Meucheln
+    [399956] = "dagger2", -- Verstümmeln: greift mit beiden Waffen an
+    -- Krieger (06.12.2026): Schild-Faehigkeiten
+    [23922] = "shield",   -- Schildschlag
+    [2565] = "shield",    -- Schildblock
+    [72] = "shield",      -- Schildhieb
+    [871] = "shield",     -- Schildwall
+    -- Paladin (06.12.2026): Heiliger Schild
+    [20925] = "shield", [20927] = "shield", [20928] = "shield", [1239570] = "shield",
+}
+-- Ersatz im Ablauf, solange die Waffe fehlt: Punkte dann mit Finsterer Stoß (falls auf Leiste 1)
+Data.weaponFallback = {[53] = 1752, [399956] = 1752}
+
+-- Grund, warum eine Faehigkeit mit den getragenen Waffen nicht geht – oder nil.
+-- weapons = nil (unbekannt) sperrt nichts.
+function Data.WeaponBlock(id, weapons)
+    if not weapons then return nil end
+    local need
+    for _, one in ipairs(Data.Ids(id)) do need = need or Data.weaponNeeds[one] end
+    if need == "dagger" and weapons.main ~= "dagger" then return "Braucht einen Dolch in der Haupthand." end
+    if need == "dagger2" and (weapons.main ~= "dagger" or weapons.off ~= "dagger") then
+        return "Braucht Dolche in beiden Händen."
+    end
+    if need == "shield" and weapons.off ~= "shield" then return "Braucht einen Schild." end
+    return nil
+end
+
+-- Passen die getragenen Waffen zur Empfehlung des Plans?
+-- build.weapons = {main = {Schluessel…}, off = {Schluessel…} oder nil (egal), text = Empfehlung, wrong = Hinweis,
+--   dual = true: Nebenhand erst zaehlen, wenn die Figur zwei Waffen fuehren kann (Schurke 10, Krieger 20)}
+-- Gibt den Hinweis zurueck, wenn nicht; nil, wenn alles passt oder nichts bekannt ist.
+function Data.WeaponMismatch(build, weapons)
+    local rec = build and build.weapons
+    if not (rec and rec.main and weapons) then return nil end
+    local function In(list, key)
+        for _, k in ipairs(list) do if k == key then return true end end
+        return false
+    end
+    local offOK = not rec.off or In(rec.off, weapons.off) or (rec.dual and weapons.dual == false)
+    if In(rec.main, weapons.main) and offOK then return nil end
+    return rec.wrong
 end
 
 -- Volksfaehigkeiten. Horde: Auslese 14.11.2026 (Forever-Nummern). Allianz (0.7.0): Classic-Nummern –

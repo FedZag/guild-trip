@@ -138,9 +138,13 @@ end
 function C.FromFields(p, i)
     i = i or 1
     local t = tonumber(p[i])
-    local who, class, kind = C.Unesc(p[i + 1]), C.Unesc(p[i + 2]), p[i + 3]
-    local a, b, c = C.Unesc(p[i + 4]), C.Unesc(p[i + 5]), C.Unesc(p[i + 6])
-    if not t or t < 1 or t ~= math.floor(t) then return nil end
+    -- keine Steuer-/Farbcodes aus fremden Nachrichten (|c, |T, |H …): Steuerzeichen weg, | wird /
+    local function Clean(v) return (C.Unesc(v):gsub("%c", ""):gsub("|", "/")) end
+    local who, class, kind = Clean(p[i + 1]), Clean(p[i + 2]), p[i + 3]
+    local a, b, c = Clean(p[i + 4]), Clean(p[i + 5]), Clean(p[i + 6])
+    -- Zeit muss echt sein: nicht unendlich, nicht weiter als einen Tag in der Zukunft (sonst sperrt ein Eintrag
+    -- den Abgleich fuer alle und date() liefert nil)
+    if not t or t < 1 or t ~= math.floor(t) or t > Now() + 86400 then return nil end
     if who == "" or #who > 24 or who:find("[%s%-]") then return nil end
     if #class > 12 or class:find("[^%u]") then class = "" end
     local e = {t = t, who = who, class = class, kind = kind}
@@ -196,6 +200,8 @@ function C:Add(e)
     local s = self:Store()
     if not (s and type(e) == "table" and e.id) or s.seen[e.id] then return false end
     local list = s.list
+    -- volle Liste und älter als der älteste Eintrag: würde sofort wieder fallen
+    if #list >= self.max and list[1] and (tonumber(e.t) or 0) <= (tonumber(list[1].t) or 0) then return false end
     list[#list + 1] = e
     s.seen[e.id] = true
     -- nach Zeit sortiert halten (Abgleich liefert auch Älteres)
@@ -380,8 +386,13 @@ function C:ScheduleProfCheck(secs)
 end
 
 -- ===== Abgleich =====
-function C:SendSync()
-    if not GuildName() then return false end
+function C:SendSync(try)
+    -- Gildenname kommt beim Einloggen manchmal erst spaeter: bis zu 5 Mal nachfassen
+    if not GuildName() then
+        try = (try or 0) + 1
+        if try <= 5 then After(5, function() C:SendSync(try) end) end
+        return false
+    end
     -- „schickt mir alles, was neuer ist als mein neuester Eintrag“
     local since = math.max(self:Newest(), 0)
     self.syncNr = (MyName() or "x"):sub(1, 6) .. (Now() % 100000)
@@ -478,7 +489,8 @@ function C.When(t, now)
     local date = DateFn()
     if not date then return "" end
     now = now or Now()
-    local d = date("*t", t)
+    local d = date("*t", tonumber(t) or 0)
+    if type(d) ~= "table" then return "" end
     local clock = ("%02d:%02d"):format(d.hour, d.min)
     if SameDay(d, date("*t", now)) then return T("heute %s", clock) end
     if SameDay(d, date("*t", now - 86400)) then return T("gestern %s", clock) end
@@ -490,7 +502,8 @@ function C.DayTitle(t, now)
     local date = DateFn()
     if not date then return "" end
     now = now or Now()
-    local d = date("*t", t)
+    local d = date("*t", tonumber(t) or 0)
+    if type(d) ~= "table" then return "" end
     local label = SameDay(d, date("*t", now)) and T("Heute") or SameDay(d, date("*t", now - 86400)) and T("Gestern")
         or T(DAYS[d.wday] or "")
     return ("%s · %02d.%02d.%04d"):format(label, d.day, d.month, d.year)
@@ -502,12 +515,12 @@ function C:Items(now)
     local date = DateFn()
     for i = #list, 1, -1 do
         local e = list[i]
-        local day = date and date("%Y-%m-%d", e.t) or ""
+        local day = date and date("%Y-%m-%d", tonumber(e.t) or 0) or ""
         if day ~= last then
             last = day
             out[#out + 1] = {key = "d" .. day, header = true, text = C.DayTitle(e.t, now)}
         end
-        local clock = date and date("%H:%M", e.t) or ""
+        local clock = date and date("%H:%M", tonumber(e.t) or 0) or ""
         out[#out + 1] = {key = e.id, entry = e, text = "|cff9d9d9d" .. clock .. "|r  " .. C.Text(e)}
     end
     return out
@@ -522,21 +535,34 @@ local function FS(parent, font, x, y, w, role)
     if role and ONE.Themes and ONE.Themes.RegisterText then pcall(ONE.Themes.RegisterText, ONE.Themes, fs, role) end
     return fs
 end
+-- Ansicht Gilde › Chronik (Neuaufbau 06.12.2026): eine Karte ueber die ganze Seite – oben ein Satz,
+-- was hier steht, darunter die Zeitleiste, unten "Optionen" und ob die eigenen Meilensteine geteilt werden.
 function C:BuildView(panel)
-    local W = ONE.UI and ONE.UI.Layout and ONE.UI.Layout.width or 726
-    local H = ONE.Geometry and ONE.Geometry.tokens and ONE.Geometry.tokens.contentHeight or 437
+    local Kit = ONE.Kit
+    local W = Kit.page and Kit.page.width or 726
+    local H = Kit.page and Kit.page.height or 437
+    local PAD, BOTTOM = Kit.card.pad, Kit.card.bottom
     local title = FS(panel, "GTFont_GameFontNormalLarge", 0, -4, W, "accent")
     title:SetText(T("Gildenchronik"))
     local summary = FS(panel, "GTFont_GameFontHighlightSmall", 0, -30, W, "soft")
-    local lift = 0
-    if ONE.UI and ONE.UI.LiftPage and ONE.UI:LiftPage(panel, 46) then lift = 46 ONE.UI:RetireButtons(title, summary) end
-    local hint = FS(panel, "GTFont_GameFontHighlightSmall", 0, -54, W, "soft")
-    hint:SetText(T("Meilensteine aus der Gilde – Stufen, Dungeons und Berufe von allen, die Guild Trip nutzen."))
-    local list = ONE.Kit:List(panel, {x = 0, y = -76, width = W, height = H - 76 - 36 + lift, rowHeight = 22,
-        columns = {{key = "text", title = "CHRONIK", width = W - 40, indent = 8}},
+    local lift, top = 0, 52
+    if ONE.UI and ONE.UI.LiftPage and ONE.UI:LiftPage(panel, 46) then lift, top = 46, 0 ONE.UI:RetireButtons(title, summary) end
+    local CH = H - top
+    local card = Kit:Card(panel, 0, -(lift + top), W, CH)
+    local IW = W - 2 * PAD
+    Kit:Text(card, "Meilensteine aus der Gilde – Stufen, Dungeons und Berufe von allen, die Guild Trip nutzen.",
+        "small", "soft", PAD, -14, IW, "wrap", 2)
+    local ACTY = -(CH - BOTTOM - 26)
+    local LISTY = -42
+    local list = Kit:List(card, {x = PAD, y = LISTY, width = IW, height = -ACTY - 8 + LISTY, rowHeight = 22,
+        columns = {{key = "text", title = "CHRONIK", width = IW - 24 - 6, indent = 8}},
         render = function(row, it, cells)
             cells.text:SetText(it.text)
-            if it.header then cells.text:SetTextColor(1, .82, 0) else cells.text:SetTextColor(.92, .92, .92) end
+            -- Tagesueberschrift in Akzentfarbe, Eintraege in normaler Schrift (Farbrollen statt fester Werte)
+            local th = ONE.Themes
+            local pal = th and th.Current and th:Current() or {}
+            local c = (Kit.TextColor and Kit:TextColor(pal, it.header and "accent" or "text")) or pal.text or {1, 1, 1}
+            cells.text:SetTextColor(c[1], c[2], c[3])
         end,
         onClick = function(row, it)
             local e = it.entry
@@ -555,13 +581,13 @@ function C:BuildView(panel)
             GameTooltip:Show()
         end,
     })
-    local empty = FS(panel, "GTFont_GameFontHighlightSmall", 16, -110, W - 32, "soft")
-    empty:SetText(T("Noch keine Einträge. Schafft jemand aus der Gilde mit Guild Trip eine neue Zehnerstufe, einen Dungeon oder einen Berufsschritt (75, 150, 225, 300), steht es hier."))
-    local by = -(H - 30) - lift
-    ONE.Widgets:Button(panel, T("Optionen"), 130, 24, "TOPLEFT", 0, by, function()
+    local empty = Kit:Text(card, "Noch keine Einträge. Schafft jemand aus der Gilde mit Guild Trip eine neue Zehnerstufe, einen Dungeon oder einen Berufsschritt (75, 150, 225, 300), steht es hier.",
+        "small", "soft", PAD + 8, LISTY - 34, IW - 16, "wrap", 0)
+    local options = Kit:CardAction(card, T("Optionen"), function()
         if ONE.UI and ONE.UI.OpenOptions then ONE.UI:OpenOptions("guild") end
     end)
-    local share = FS(panel, "GTFont_GameFontHighlightSmall", 140, by - 6, W - 140, "soft")
+    local share = Kit:Text(card, "", "small", "soft", PAD + 176 + 12, ACTY - 6, IW - 176 - 12, "line")
+    C.viewLayout = {card = card, top = -(lift + top), height = CH, options = options}
     return function()
         local items = C:Items()
         list:SetItems(items)

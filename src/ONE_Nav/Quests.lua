@@ -30,7 +30,7 @@ function Q:Log()
         for i = 1, Try(CQ.GetNumQuestLogEntries) or 0 do
             local info = Try(CQ.GetInfo, i)
             if type(info) == "table" and not info.isHeader and not info.isHidden and info.questID then
-                list[#list + 1] = {id = info.questID, title = info.title or "?", level = info.level or 0,
+                list[#list + 1] = {id = info.questID, title = info.title or T("Quest wird geladen …"), level = info.level or 0,
                     complete = info.isComplete == 1 or info.isComplete == true, group = info.suggestedGroup or 0}
             end
         end
@@ -176,52 +176,67 @@ function Q:FindGroup(q)
 end
 
 -- ===== Seite =====
-local function Text(parent, font, x, y, width, role, text)
-    local fs = parent:CreateFontString(nil, "OVERLAY", font)
-    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    fs:SetWidth(width)
-    fs:SetJustifyH("LEFT")
-    if text then fs:SetText(T(text)) end
-    if ONE.Themes then ONE.Themes:RegisterText(fs, role or "text") end
-    return fs
+-- Textfarbe aus der Farbrolle (text/soft/accent) fuer Listenzellen, die je Zeile neu befuellt werden
+local function RoleColor(fs, role)
+    local Th = ONE.Themes
+    if not (fs and fs.SetTextColor and Th and Th.Current) then return end
+    local p = Th:Current()
+    local c = (ONE.Kit and ONE.Kit.TextColor and ONE.Kit:TextColor(p, role)) or p[role] or p.text
+    if c then fs:SetTextColor(c[1], c[2], c[3]) end
 end
+local ELITE_COLOR = "|cffff8040"
 
--- embedded = {top = y}: als Ansicht "Questlog" im Reiter "Leveln" (ONE_Leveling) – ohne eigene Kopfzeile
+-- Aufteilung (06.12.2026, Gestaltungsregeln): Liste links, Detail-Karte rechts, gleiche Oberkante,
+-- beide bis zum unteren Rand. Im Detail stehen Titel, Ziele, Hinweis und Gildenblock UNTEREINANDER
+-- (jeder Text haengt an der Unterkante des vorigen), umgebrochene Ziele schieben den Rest nach unten.
+Q.LAYOUT = {leftW = 392, rowH = 24, maxObjectives = 8, bottomH = 42}
+
+-- embedded = true oder {top = y}: als Ansicht "Questlog" im Reiter "Leveln" (ONE_Leveling) – ohne eigene
+-- Kopfzeile, Inhalt ab y = 0 der Box (bzw. top) und in voller Box-Hoehe
 function Q:Build(panel, embedded)
+    local Kit = ONE.Kit
+    local LAY = Q.LAYOUT
     local W, H = ONE.UI.Layout.width, ONE.Geometry.tokens.contentHeight
-    local L, R
-    local leftW = L and L.width or 380
-    local rightX, rightW = R and R.x or (leftW + 14), R and R.width or (W - leftW - 14)
-    local state = {}
-    if not embedded then
-        ONE.Widgets:PageHeader(panel, T("Quests"), T("Deine Quests mit Fortschritt – „Navi“ zeigt die Richtung zum Ziel."), L and L.width or W)
+    local GAP, PAD = Kit.page.gap, Kit.card.pad
+    local top, height
+    if embedded then
+        top = type(embedded) == "table" and type(embedded.top) == "number" and math.abs(embedded.top) or 0
+        height = H - top
+    else
+        ONE.Widgets:PageHeader(panel, T("Quests"), T("Deine Quests mit Fortschritt – „Navi“ zeigt die Richtung zum Ziel."), W)
+        -- mit Symbolleiste: Titel steht in der Kopfzeile, die Seite ist angehoben -> Inhalt ab -lift
+        local lift = panel.__oneLifted
+        if lift then top, height = lift, H else top, height = 62, H - 62 end
     end
-    local list = ONE.Kit:List(panel, {x = 0, y = -62, width = leftW, height = H - 62, rowHeight = 24,
+    Q.layoutTop, Q.layoutHeight = top, height
+    local leftW = LAY.leftW
+    local rightX, rightW = leftW + GAP, W - leftW - GAP
+    local state = {}
+    local list = Kit:List(panel, {x = 0, y = -top, width = leftW, height = height, rowHeight = LAY.rowH,
         columns = {
-            {key = "title", title = "QUEST", width = leftW - 24 - 6 - 40 - 64 - 44 - 16 - 8, indent = 4},
+            -- Titel einzeilig (enger + voller Text im Tooltip); Elite steht als "+" bei der Stufe
+            {key = "title", title = "QUEST", width = leftW - 24 - 6 - (40 + 8) - (56 + 8) - (40 + 8), indent = 4},
             {key = "level", title = "STUFE", width = 40, align = "CENTER"},
-            {key = "xp", title = "EP", width = 64, align = "RIGHT"},
-            {key = "guild", title = "GILDE", width = 44, align = "CENTER"},
+            {key = "xp", title = "EP", width = 56, align = "RIGHT"},
+            {key = "guild", title = "GILDE", width = 40, align = "CENTER"},
         },
         render = function(row, q, cells)
-            cells.title:SetText(q.title .. (q.elite and ("  |cffff8040" .. T("(Elite)") .. "|r") or ""))
-            if q.complete then cells.title:SetTextColor(.4, 1, .4) else cells.title:SetTextColor(1, .82, 0) end
-            cells.level:SetText(q.level > 0 and q.level or "")
-            -- EP fuer diese Quest auf deiner Stufe (~ = geschaetzt), grau wenn kaum noch etwas
+            cells.title:SetText(q.title)
+            if q.complete then cells.title:SetTextColor(.4, 1, .4) else RoleColor(cells.title, "accent") end
+            cells.level:SetText(q.level > 0 and (q.level .. (q.elite and "+" or "")) or (q.elite and "+" or ""))
+            if q.elite then cells.level:SetTextColor(1, .5, .25) else RoleColor(cells.level, "text") end
+            -- EP fuer diese Quest auf deiner Stufe (~ = geschaetzt), gedaempft wenn kaum noch etwas
             local xpText, xp
             if nav.QuestLevels then xpText, xp = nav.QuestLevels.XPText(q.id) end
             cells.xp:SetText(xpText and (xpText:gsub(" [EX]P$", "")) or "")
             local maxFn = rawget(_G, "UnitXPMax")
             local maxXP = type(maxFn) == "function" and tonumber((maxFn("player"))) or 0
-            if xp and maxXP > 0 and xp < maxXP * .02 then cells.xp:SetTextColor(.6, .6, .6) else cells.xp:SetTextColor(.55, .9, .55) end
+            if xp and maxXP > 0 and xp < maxXP * .02 then RoleColor(cells.xp, "soft") else cells.xp:SetTextColor(.55, .9, .55) end
             local n = nav.QuestShare and #nav.QuestShare:Holders(q.id) or 0
             cells.guild:SetText(n > 0 and n or "")
-            if not row.selection then
-                row.selection = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-                row.selection:SetAllPoints(row)
-                row.selection:SetColorTexture(1, .82, 0, .14)
-            end
-            if state.q and state.q.id == q.id then row.selection:Show() else row.selection:Hide() end
+            RoleColor(cells.guild, "text")
+            if not row.selection then row.selection = Kit:Selection(row) end
+            row.selection:Set(state.q and state.q.id == q.id)
         end,
         onClick = function(_, q) state.q = q ONE.UI:Refresh() end,
         onEnter = function(row, q)
@@ -229,6 +244,7 @@ function Q:Build(panel, embedded)
             GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
             GameTooltip:SetText(q.title)
             if q.level > 0 then GameTooltip:AddLine(T("Stufe %d", q.level), 1, 1, 1) end
+            if q.elite then GameTooltip:AddLine(T("(Elite)") .. " – " .. T("am besten mit Gruppe"), 1, .5, .25) end
             local QL = nav.QuestLevels
             local xpText = QL and QL.XPText(q.id, true)
             if xpText then
@@ -238,34 +254,59 @@ function Q:Build(panel, embedded)
             GameTooltip:Show()
         end,
     })
-    local empty = Text(panel, "GTFont_GameFontHighlight", 8, -100, leftW - 16, "soft", "Dein Questlog ist leer.")
+    Q.list = list
+    local empty = ONE.Widgets:EmptyState(panel, {x = 12, y = -top - 30, width = leftW - 24, height = 110,
+        parentWidth = W, parentHeight = top + height}, "Dein Questlog ist leer.", "")
 
-    -- rechts: Details der gewaehlten Quest
-    local card = CreateFrame("Frame", nil, panel)
-    card:SetPoint("TOPLEFT", panel, "TOPLEFT", rightX, -62)
-    card:SetSize(rightW, H - 62)
-    if ONE.Themes then ONE.Themes:RegisterPanel(card) end
-    local title = Text(card, "GTFont_GameFontNormalLarge", 14, -12, rightW - 28, "accent")
-    local where = Text(card, "GTFont_GameFontHighlightSmall", 14, -38, rightW - 28, "soft")
+    -- rechts: Details der gewaehlten Quest (Karte ohne Titel, Inhalt ab Innenrand)
+    local card = Kit:Card(panel, rightX, -top, rightW, height)
+    Q.card = card
+    local inner = card.inner.width
+    local title = Kit:Text(card, "", "heading", "accent", PAD, card.bodyY, inner, "wrap", 2)
+    local where = Kit:Text(card, "", "small", "soft", PAD, 0, inner, "wrap", 2)
+    local goalHead, goalRule = Kit:Section(card, "ZIELE", PAD, 0, inner)
     local lines = {}
-    for i = 1, 8 do lines[i] = Text(card, "GTFont_GameFontHighlight", 20, -64 - (i - 1) * 20, rightW - 40, "text") end
-    local hint = Text(card, "GTFont_GameFontHighlightSmall", 14, -228, rightW - 28, "soft")
-    if hint.SetWordWrap then hint:SetWordWrap(true) end
-    local guildHead = Text(card, "GTFont_GameFontNormal", 14, -262, rightW - 28, "accent", "In der Gilde")
-    local guildText = Text(card, "GTFont_GameFontHighlightSmall", 14, -282, rightW - 28, "text")
-    if guildText.SetWordWrap then guildText:SetWordWrap(true) end
-    if guildText.SetMaxLines then guildText:SetMaxLines(3) end
+    for i = 1, LAY.maxObjectives do lines[i] = Kit:Text(card, "", "body", "text", PAD, 0, inner, "wrap", 2) end
+    local hint = Kit:Text(card, "", "small", "soft", PAD, 0, inner, "wrap", 2)
+    local guildHead, guildRule = Kit:Section(card, "IN DER GILDE", PAD, 0, inner)
+    local guildText = Kit:Text(card, "", "small", "text", PAD, 0, inner, "wrap", 3)
     -- kleiner Navi-Pfeil (wie ueberall), Ziel im Tooltip
-    local go = ONE.Widgets:NaviArrow(card, 22, "BOTTOMLEFT", 16, 16, function() if state.q then Q:Navi(state.q) end end,
+    local go = ONE.Widgets:NaviArrow(card, 22, "BOTTOMLEFT", PAD, 16, function() if state.q then Q:Navi(state.q) end end,
         function(self)
             if not state.q then return nil end
             if self.IsEnabled and not self:IsEnabled() then return T("Navi zur Quest"), T("Für diese Quest kennt Guild Trip noch keinen Ort.") end
             return T("Navi zur Quest"), state.q.title
         end)
     -- Elite-/Gruppenquest: Gesuch im Gruppenfinder (Reiter Dungeons › Gruppen)
-    local group = ONE.Widgets:Button(card, T("Gruppe suchen"), 140, 26, "BOTTOMLEFT", 50, 14, function()
+    local group = ONE.Widgets:Button(card, T("Gruppe suchen"), 140, 26, "BOTTOMLEFT", PAD + 34, 14, function()
         if state.q then Q:FindGroup(state.q) end
     end)
+
+    -- Untereinander haengen: {fs, gap, rule} – Abschnitte (rule) tragen den naechsten Text an ihrer Linie
+    local function Height(fs)
+        local h = fs.GetStringHeight and fs:GetStringHeight()
+        return type(h) == "number" and h or 0
+    end
+    local function Chain(items)
+        local prev, used = nil, -card.bodyY
+        for _, it in ipairs(items) do
+            local fs = it[1]
+            if prev then
+                fs:ClearAllPoints()
+                fs:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -it[2])
+                used = used + it[2]
+            end
+            if it[3] then
+                it[3]:ClearAllPoints()
+                it[3]:SetPoint("TOPLEFT", fs, "TOPLEFT", 0, -21)
+                prev, used = it[3], used + 22
+            else
+                prev, used = fs, used + Height(fs)
+            end
+        end
+        return used
+    end
+    Q.Chain = Chain
 
     return function()
         local log = self:Log()
@@ -281,7 +322,7 @@ function Q:Build(panel, embedded)
             card:Hide() return
         end
         card:Show()
-        title:SetText(q.title .. (q.elite and ("  |cffff8040" .. T("(Elite)") .. "|r") or ""))
+        title:SetText(q.title .. (q.elite and ("  " .. ELITE_COLOR .. T("(Elite)") .. "|r") or ""))
         local loc = locs[q.id] or (nav.QuestShare and nav.QuestShare:Location(q.id))
         local xpText = nav.QuestLevels and nav.QuestLevels.XPText(q.id, true)
         where:SetText(T("Stufe %d", q.level) .. (xpText and ("  ·  " .. xpText) or "") .. (q.tag and ("  ·  " .. q.tag) or "") ..
@@ -289,23 +330,54 @@ function Q:Build(panel, embedded)
         local i = 0
         if q.complete then i = 1 lines[1]:SetText("|cff66ff66" .. T("Erledigt – zurück zum Questgeber.") .. "|r") end
         for _, o in ipairs(q.objectives or {}) do
-            i = i + 1
-            if lines[i] then
+            if i < #lines then
+                i = i + 1
                 local text = o.text or ""
                 if text:match("^%s*:") or text == "" then text = T("Ziel") .. ": " .. ("%d/%d"):format(o.numFulfilled or 0, o.numRequired or 0) end
                 lines[i]:SetText((o.finished and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t  " or "•  ") .. text)
             end
         end
-        for k = i + 1, #lines do lines[k]:SetText("") end
+        for k = 1, #lines do
+            if k > i then lines[k]:SetText("") lines[k]:Hide() else lines[k]:Show() end
+        end
         hint:SetText(loc and (loc.from and T("Ort von %s (Gilde).", loc.from) or "")
             or T("Für diese Quest liefert das Spiel gerade keinen Ort – zum Beispiel, wenn sie auf einem anderen Kontinent liegt."))
         local QS = nav.QuestShare
         local who, n = "", 0
         if QS then who, n = QS:HoldersText(q.id) end
-        guildHead:SetText(n > 0 and T("In der Gilde (%d)", n) or T("In der Gilde"))
+        guildHead:SetText(n > 0 and T("IN DER GILDE (%d)", n) or T("IN DER GILDE"))
         if n > 0 then guildText:SetText(who)
         elseif QS and not QS:IsSharing() then guildText:SetText(T("Niemand bekannt. Tipp: „Quests teilen“ in Optionen › Teilen einschalten – dann seht ihr gegenseitig, wer dieselbe Quest hat."))
         else guildText:SetText(T("Gerade hat niemand mit Guild Trip diese Quest.")) end
+        if guildText.SetMaxLines then guildText:SetMaxLines(3) end
+        -- Reihenfolge: Titel, Ort/Stufe, ZIELE, Ziele, Hinweis, IN DER GILDE, Gildentext
+        local showGoals = i > 0
+        local showHint = (hint:GetText() or "") ~= ""
+        local function Items(withHint, withGuild)
+            local items = {{title}, {where, 4}}
+            if showGoals then
+                items[#items + 1] = {goalHead, 12, goalRule}
+                for k = 1, i do items[#items + 1] = {lines[k], k == 1 and 8 or 4} end
+            end
+            if withHint then items[#items + 1] = {hint, 8} end
+            if withGuild then
+                items[#items + 1] = {guildHead, 12, guildRule}
+                items[#items + 1] = {guildText, 8}
+            end
+            return items
+        end
+        -- Platz bis zu den Knoepfen unten: reicht er nicht, faellt zuerst der Hinweis, dann werden
+        -- die Gildenzeilen knapper, zuletzt entfaellt der Gildenblock (nie ueberlappen)
+        local room = height - LAY.bottomH - 8
+        local withHint, withGuild = showHint, true
+        local used = Chain(Items(withHint, withGuild))
+        if used > room and withHint then withHint = false used = Chain(Items(withHint, withGuild)) end
+        if used > room and guildText.SetMaxLines then guildText:SetMaxLines(1) used = Chain(Items(withHint, withGuild)) end
+        if used > room then withGuild = false used = Chain(Items(withHint, withGuild)) end
+        Q.detailUsed, Q.detailRoom = used, room
+        if showGoals then goalHead:Show() goalRule:Show() else goalHead:Hide() goalRule:Hide() end
+        if withHint then hint:Show() else hint:Hide() end
+        if withGuild then guildHead:Show() guildRule:Show() guildText:Show() else guildHead:Hide() guildRule:Hide() guildText:Hide() end
         if loc then go:Enable() else go:Disable() end
         local dungeons = ONE.modules and ONE.modules.dungeons
         if q.elite and dungeons and dungeons.PostQuestAd and ONE:IsEnabled("dungeons") then

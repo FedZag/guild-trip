@@ -78,6 +78,7 @@ Fit:Line(cell, row)
 assert(cell.wrap == false and cell.maxLines == 1)
 cell:SetText("Kochkunst ab")      -- 12 Zeichen: 100,8 px bei 12, 92,4 bei 11, 84 bei 10
 assert(cell.size == 10 and not Fit.Truncated(cell), "etwas enger statt abschneiden")
+assert(Fit.shrunk and Fit.shrunk["Kochkunst ab"] and Fit.shrunk["Kochkunst ab"].by == 2, "fuer /trip schrift gemerkt")
 cell:SetText("Kurz")
 assert(cell.size == 12, "kurzer Text wieder in voller Groesse")
 -- passt auch 2 Punkte kleiner nicht: Tooltip mit vollem Text
@@ -148,4 +149,10 @@ reuse:SetText("Verraeter in den eigenen")
 assert(reuse.size == 14)
 reuse:SetText("kurz")
 assert(reuse.size == 16, "kurzer Text wieder in voller Groesse")
+-- Knopftexte senkrecht mittig, auch kleiner gesetzt (Nutzer 06.12.2026): Beschriftung fuellt die Knopfhoehe
+local widgets = assert(io.open(root .. "/ONE_Core/Widgets.lua")):read("*a")
+assert(widgets:find('label:SetPoint("TOPLEFT", button, "TOPLEFT", leftInset, 0)', 1, true)
+    and widgets:find('label:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -rightInset, 0)', 1, true), "volle Hoehe")
+local glass = assert(io.open(root .. "/ONE_Core/Glass.lua")):read("*a")
+assert(not glass:find('fs:SetPoint("LEFT", button, "LEFT"', 1, true), "Druck-Effekt setzt keinen einzelnen LEFT-Punkt mehr")
 print("OK test_fit_152")

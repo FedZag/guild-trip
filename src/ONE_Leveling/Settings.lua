@@ -79,10 +79,20 @@ local function BuildScale(row, w)
     local bx, by = 210, -2
     if (w or 500) < 380 then bx, by = 0, -24 end
     local function Step(d) S:Set("trackerScale", (G:DB().trackerScale or Tr.SCALE) + d) end
-    local label = row:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlight")
-    label:SetPoint("TOPLEFT", row, "TOPLEFT", 4, -6)
-    label:SetText(T("Schriftgröße im Kasten"))
-    if ONE.Themes then ONE.Themes:RegisterText(label, "text") end
+    local label, inGrid
+    -- im Raster der Optionen (06.12.2026): Beschriftung links, Knoepfe rechts in der Bedienspalte
+    local cols = ONE.UI and ONE.UI.OptionColumns and ONE.UI.OptionColumns(w or 500)
+    if cols and ONE.Kit and ONE.Kit.Text then
+        label = ONE.Kit:Text(row, "Schriftgröße im Kasten", "body", "text", cols.labelX, -5, cols.labelW, "wrap")
+        bx, by = cols.controlX, -1
+        row.cols, row.controlH, row.label = cols, 26, label
+        inGrid = true
+    else
+        label = row:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlight")
+        label:SetPoint("TOPLEFT", row, "TOPLEFT", 4, -6)
+        label:SetText(T("Schriftgröße im Kasten"))
+        if ONE.Themes then ONE.Themes:RegisterText(label, "text") end
+    end
     row.smaller = ONE.Widgets:Button(row, "A −", 44, 22, "TOPLEFT", bx, by, function() Step(-.05) end)
     local value = row:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlight")
     value:SetPoint("TOPLEFT", row, "TOPLEFT", bx + 50, by - 4)
@@ -91,7 +101,8 @@ local function BuildScale(row, w)
     if ONE.Themes then ONE.Themes:RegisterText(value, "text") end
     row.bigger = ONE.Widgets:Button(row, "A +", 44, 22, "TOPLEFT", bx + 102, by, function() Step(.05) end)
     row.scaleText = value
-    return function() value:SetText(math.floor((G:DB().trackerScale or Tr.SCALE) * 100 + .5) .. " %") end, by == -2 and 30 or 52
+    local height = (not inGrid) and (by == -2 and 30 or 52) or nil
+    return function() value:SetText(math.floor((G:DB().trackerScale or Tr.SCALE) * 100 + .5) .. " %") end, height
 end
 
 -- In Optionen › Leveln anmelden (Abschnitte wie frueher in der Ansicht "Einstellungen")

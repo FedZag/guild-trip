@@ -3,6 +3,7 @@
 -- A compass bearing is NOT a verified road/flight/continent route.
 local _, guild = ...
 local ONE = _G.ProjectONE
+local function T(text, ...) if ONE.T then return ONE.T(text, ...) end if select("#", ...) > 0 then return text:format(...) end return text end
 local Nav = {active=false,waypointEvery=4,compassEvery=.12}
 guild.Navigation=Nav
 local TAU=math.pi*2
@@ -175,7 +176,7 @@ function Nav:Tick(force)
     local peer=self:GetLivePeer()
     if not peer then
         self.arrow:Hide()
-        self.status:SetText('Keine aktuelle Guild-Trip-Position')
+        self.status:SetText(T('Keine aktuelle Guild-Trip-Position'))
         return
     end
     local playerMap,px,py=PlayerPosition()

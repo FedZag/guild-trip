@@ -34,8 +34,9 @@ local ADVICE = {
 
 -- Masse der Uebersicht (Inhalt 726 breit): 4 Kacheln, rechts Platz fuer die Scrollleiste
 Page.COLS, Page.TILE_H, Page.TILE_GAP = 4, 104, 10
--- Masse der Detailseite
-Page.BANNER_H, Page.LEFT_W = 104, 440
+-- Masse der Detailseite: Kopfbild (mit Reitern), links Questliste (QUEST_ROWS Zeilen) + Einzelheiten-Karte,
+-- unten links die Quellenangabe (CREDIT_H), rechts eine Karte
+Page.BANNER_H, Page.LEFT_W, Page.QUEST_ROWS, Page.CREDIT_H = 104, 440, 7, 16
 
 local function Text(parent, font, x, y, width, role, text)
     local fs = parent:CreateFontString(nil, "OVERLAY", font)
@@ -49,6 +50,38 @@ end
 
 local function Byte(v) return math.floor(math.max(0, math.min(1, v)) * 255 + .5) end
 local function Hex(c) return string.format("|cff%02x%02x%02x", Byte(c[1]), Byte(c[2]), Byte(c[3])) end
+-- Farben aus dem Aussehen (Blizzard oder Glas) statt fest verdrahtet
+local DONE = {.55, .55, .55}
+local function Palette()
+    local p = ONE.Themes and ONE.Themes.Current and ONE.Themes:Current()
+    return type(p) == "table" and p or {accent = {1, .82, 0}, text = {1, 1, 1}, soft = {.86, .84, .79}}
+end
+local function Color(fs, c) c = c or {1, 1, 1} fs:SetTextColor(c[1], c[2], c[3]) end
+local function Accent(s) return Hex(Palette().accent or {1, .82, 0}) .. s .. "|r" end
+local function Dim(s) return "|cff9d9d9d" .. s .. "|r" end
+-- Scrollbereich (Blizzard-Leiste erscheint nur, wenn der Inhalt laenger ist)
+local function ScrollBody(parent, x, y, w, h)
+    local ok, s = pcall(CreateFrame, "ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
+    if not ok or not s then s = CreateFrame("ScrollFrame", nil, parent) end
+    s:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    s:SetSize(w, h)
+    local child = CreateFrame("Frame", nil, s)
+    child:SetSize(w, h)
+    if s.SetScrollChild then s:SetScrollChild(child) end
+    return s, child
+end
+local function FitScroll(s, child, h, visible)
+    child:SetHeight(math.max(visible, h))
+    ONE.Kit.ShowScrollBar(s, h > visible)
+    if h <= visible and s.SetVerticalScroll then s:SetVerticalScroll(0) end
+end
+-- Fehlender Questtitel ("?" bzw. "Quest 1234" aus der Datenbank): "wird geladen …" statt Platzhalter
+function Page.Known(t)
+    if type(t) ~= "string" or t == "" or t == "?" or t:match("^Quest %d+$") or t:match("^#%d+$") then
+        return T("wird geladen …")
+    end
+    return t
+end
 
 -- Verlauf von dunkel (Anfang) nach klar: HORIZONTAL = links dunkel, VERTICAL = unten dunkel
 local function Shade(tex, orientation, alpha)
@@ -104,16 +137,19 @@ function Page.Chain(q)
     local M = dungeons.Model
     local prereqs, follow = M:Prereqs(q), M:FollowUps(q)
     local titles = {}
-    for _, p in ipairs(prereqs) do titles[#titles + 1] = p.ids and M:Title({ids = p.ids, name = p.name}) or p.name end
-    titles[#titles + 1] = M:Title(q)
-    for _, id in ipairs(follow) do titles[#titles + 1] = M:Title({ids = {id}, name = M:DBTitle(id)}) end
+    for _, p in ipairs(prereqs) do titles[#titles + 1] = Page.Known(p.ids and M:Title({ids = p.ids, name = p.name}) or p.name) end
+    titles[#titles + 1] = Page.Known(M:Title(q))
+    for _, id in ipairs(follow) do titles[#titles + 1] = Page.Known(M:Title({ids = {id}, name = M:DBTitle(id)})) end
+    -- noch ladende Titel zaehlen nicht als "gleichnamig"
+    local loading = T("wird geladen …")
     local count = {}
-    for _, t in ipairs(titles) do count[t] = (count[t] or 0) + 1 end
+    for _, t in ipairs(titles) do count[t] = (count[t] or 0) + (t == loading and 0 or 1) end
     local chain = {prereqs = prereqs, follow = follow, titles = titles}
     -- i = Platz in der Kette (1 .. #prereqs = Vorquests, #prereqs + 1 = die Quest selbst)
     function chain.Part(i, ids)
         local t = titles[i]
-        if not (t and count[t] > 1) then return t end
+        if not t then return loading end
+        if not (count[t] > 1) then return t end
         local n = 0
         for k = 1, i do if titles[k] == t then n = n + 1 end end
         local lv = ids and (M:Levels({ids = ids}))
@@ -282,7 +318,9 @@ function Page:Build(panel)
         t.guild:SetText(needers > 0 and T("Gilde +%d", needers) or "")
     end
 
-    -- ===== Detailseite: Kopfbild =====
+    -- ===== Detailseite: Kopfbild mit Name, Stufe, Gilde, Reitern und Knoepfen =====
+    -- (06.12.2026 "aufgeraeumt": die Reiter Quests / Bosse & Beute sitzen unten im Kopfbild, darunter
+    -- links Questliste + Einzelheiten-Karte, rechts EINE Karte mit Stufen, Vorbereitung und Eingang)
     local banner = detail:CreateTexture(nil, "BACKGROUND", nil, 2)
     banner:SetPoint("TOPLEFT", detail, "TOPLEFT", 0, 0)
     banner:SetSize(W, Page.BANNER_H)
@@ -298,24 +336,15 @@ function Page:Build(panel)
     edge:SetPoint("TOPRIGHT", banner, "BOTTOMRIGHT", 0, 0)
     edge:SetHeight(1)
     edge:SetColorTexture(.79, .64, .29, .6)
-    -- Zurueck: der Zurueck-Knopf oben im Fenster fuehrt zuerst zu den Kacheln (Spielbild 06.12.2026: zwei
-    -- "Zurueck"-Knoepfe uebereinander wirkten doppelt); nur ohne ihn ein eigener Knopf im Kopfbild
-    local shift = 0
-    if ONE.UI.RegisterBackHandler then
-        ONE.UI:RegisterBackHandler("dungeons", function()
-            return Page:IsDetail() and (Page.view == nil or Page.view == "dungeons")
-        end, function() Page:ShowGrid() end)
-        shift = 18
-        self.back = nil
-    else
-        self.back = ONE.Widgets:Button(detail, T("Zurück"), 84, 20, "TOPLEFT", 10, -8, function() Page:ShowGrid() end)
-    end
     local headW = W - 16 - 170   -- rechts stehen Pfeil und Knoepfe
-    local title = Text(detail, "GTFont_GameFontNormalHuge", 16, -32 + shift, headW, "accent")
-    if ONE.Fit then ONE.Fit:Line(title) end
-    local sub = Text(detail, "GTFont_GameFontHighlight", 16, -62 + shift, headW, "text")
-    if ONE.Fit then ONE.Fit:Line(sub) end
-    local guildLine = Text(detail, "GTFont_GameFontHighlightSmall", 16, -81 + shift, headW, "text")
+    -- Name, darunter Stufe/Fortschritt, darunter die Gilde – untereinander gehaengt (groessere Schrift schiebt mit)
+    local title = ONE.Kit:Text(detail, "", "title", "accent", 16, -10, headW, "line")
+    local sub = ONE.Kit:Text(detail, "", "body", "text", 16, -38, headW, "line")
+    sub:ClearAllPoints()
+    sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -3)
+    local guildLine = ONE.Kit:Text(detail, "", "small", "text", 16, -58, headW)
+    guildLine:ClearAllPoints()
+    guildLine:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -3)
     -- volle Namensliste beim Drueberfahren (die Zeile zeigt nur, was hineinpasst)
     local guildHover = CreateFrame("Frame", nil, detail)
     guildHover:SetPoint("TOPLEFT", guildLine, "TOPLEFT", 0, 2)
@@ -333,12 +362,13 @@ function Page:Build(panel)
     local function EntranceTip()
         local d = state.selected
         local e = d and dungeons.Entrances and dungeons.Entrances:Get(d.key)
-        return T("Navi zum Eingang"), e and T("Ort: %s", dungeons.Entrances:SourceText(e.source))
+        local from = e and dungeons.Entrances:SourceText(e.source) or ""
+        return T("Navi zum Eingang"), e and (from ~= "" and T("Quelle: %s", from) or nil)
             or T("Noch unbekannt – betritt den Dungeon einmal, dann merkt Guild Trip sich den Eingang.")
     end
     local function GoEntrance() if state.selected and dungeons.Entrances then dungeons.Entrances:Navi(state.selected) end end
     local entrance = ONE.Widgets:NaviArrow(detail, 22, "TOPRIGHT", -16, -10, GoEntrance, EntranceTip)
-    local seek = ONE.Widgets:Button(detail, T("Gruppe suchen"), 140, 22, "TOPRIGHT", -12, -44, function()
+    local seek = ONE.Widgets:Button(detail, T("Gruppe suchen"), 140, 22, "TOPRIGHT", -16, -44, function()
         if dungeons.Share and dungeons.Share.myAd then ONE.UI:OpenLink("groups")
         elseif state.selected then Page:OpenSeekDialog(state.selected) end
     end)
@@ -350,7 +380,7 @@ function Page:Build(panel)
         local f = G and G.FocusState and G:FocusState()
         return f and d and f.key == d.key
     end
-    local focusBtn = ONE.Widgets:Button(detail, T("Vorquests jetzt machen"), 140, 22, "TOPRIGHT", -12, -72, function()
+    local focusBtn = ONE.Widgets:Button(detail, T("Vorquests jetzt machen"), 140, 22, "TOPRIGHT", -16, -72, function()
         local G, d = LevGuide(), state.selected
         if not (G and d) then return end
         if FocusOn(d) then G:EndFocus() else G:SetFocus(d.key) end
@@ -380,22 +410,35 @@ function Page:Build(panel)
         focusBtn:Show()
     end
 
-    -- ===== Detailseite links: Umschalter Quests / Bosse & Beute =====
+    -- Umschalter Quests / Bosse & Beute unten links im Kopfbild
     local LW = Page.LEFT_W
-    local tabY = -(Page.BANNER_H + 6)
-    local questTab = ONE.Widgets:Button(detail, T("Quests"), 120, 22, "TOPLEFT", 0, tabY, function()
+    local tabY = -(Page.BANNER_H - 28)
+    local questTab = ONE.Widgets:Button(detail, T("Quests"), 120, 22, "TOPLEFT", 16, tabY, function()
         state.view = "quests" Page:Refresh()
     end)
-    local bossTab = ONE.Widgets:Button(detail, T("Bosse & Beute"), 150, 22, "TOPLEFT", 126, tabY, function()
+    local bossTab = ONE.Widgets:Button(detail, T("Bosse & Beute"), 150, 22, "TOPLEFT", 16 + 126, tabY, function()
         state.view = "bosses" Page:Refresh()
     end)
     local tabLine = detail:CreateTexture(nil, "ARTWORK")
     tabLine:SetHeight(2)
-    Paint(tabLine, 1, .82, 0, .9)
+    if ONE.Themes and ONE.Themes.RegisterRule then ONE.Themes:RegisterRule(tabLine, "accent") else Paint(tabLine, 1, .82, 0, .9) end
     self.questTab, self.bossTab = questTab, bossTab
+    -- Zurueck: der Zurueck-Knopf oben im Fenster fuehrt zuerst zu den Kacheln (Spielbild 06.12.2026: zwei
+    -- "Zurueck"-Knoepfe uebereinander wirkten doppelt); nur ohne ihn ein eigener Knopf neben den Reitern
+    if ONE.UI.RegisterBackHandler then
+        ONE.UI:RegisterBackHandler("dungeons", function()
+            return Page:IsDetail() and (Page.view == nil or Page.view == "dungeons")
+        end, function() Page:ShowGrid() end)
+        self.back = nil
+    else
+        self.back = ONE.Widgets:Button(detail, T("Zurück"), 84, 22, "TOPLEFT", 16 + 126 + 156, tabY, function() Page:ShowGrid() end)
+    end
 
-    local listY = tabY - 28
-    local listH = 20 + 2 + 20 * 9
+    -- ===== Detailseite links: Questliste, darunter Karte mit den Einzelheiten =====
+    local gap = ONE.Kit.page and ONE.Kit.page.gap or 12
+    local bodyY = -(Page.BANNER_H + gap)
+    local listY = bodyY
+    local listH = 22 + 20 * Page.QUEST_ROWS
     local nameW = LW - 24 - 6 - 50 - 96 - 40 - 24
     local questList = ONE.Kit:List(detail, {x = 0, y = listY, width = LW, height = listH, rowHeight = 20,
         columns = {
@@ -406,6 +449,7 @@ function Page:Build(panel)
         },
         render = function(row, it, cells)
             local q, p = it.q, it.pre
+            local pal = Palette()
             local selected = state.quest == q and state.pre == p
             local indent = p and 16 or 0
             cells.name:SetPoint("LEFT", row, "LEFT", 6 + 20 + indent, 0)
@@ -414,40 +458,35 @@ function Page:Build(panel)
                 local done = p.ids and M:IsDone(p.ids)
                 Page:QuestIcon(row, done and "done" or "locked", 6 + indent)
                 if not done and row.icon.SetAlpha then row.icon:SetAlpha(.3) end
-                local title = it.chain.Part(it.i, p.ids) or "?"
+                local title = it.chain.Part(it.i, p.ids)
                 local nextStep = M:NextStep(q)
                 if nextStep and nextStep.prereq == p then title = title .. " |cff40ff40" .. T("(als Nächstes)") .. "|r" end
-                if p.ids and #p.ids > 1 then title = title .. " |cff9d9d9d" .. T("(eine von %d)", #p.ids) .. "|r" end
+                if p.ids and #p.ids > 1 then title = title .. " " .. Dim(T("(eine von %d)", #p.ids)) end
                 cells.name:SetText(title)
-                cells.name:SetTextColor(done and .55 or .85, done and .55 or .85, done and .55 or .85)
+                Color(cells.name, done and DONE or pal.soft)
                 local lv = p.ids and (M:Levels({ids = p.ids}))
                 cells.level:SetText(lv and tostring(lv) or "")
-                cells.level:SetTextColor(.75, .75, .75)
+                Color(cells.level, pal.soft)
                 cells.tag:SetText(p.item and T("Beute") or (Page.PreGiver(p) or ""))
-                cells.tag:SetTextColor(.6, .6, .6)
+                Color(cells.tag, pal.soft)
                 cells.guild:SetText("")
             else
                 local status = M:Status(q)
                 Page:QuestIcon(row, status, 6)
-                local title = M:Title(q)
+                local title = Page.Known(M:Title(q))
                 if it.chain.repeated then title = it.chain.Part(#it.chain.prereqs + 1, q.ids) end
                 cells.name:SetText(title)
-                local done = status == "done"
-                cells.name:SetTextColor(done and .55 or 1, done and .55 or .82, done and .55 or 0)
+                Color(cells.name, status == "done" and DONE or pal.accent)
                 cells.level:SetText(M:LevelText(q))
-                cells.level:SetTextColor(.9, .9, .9)
+                Color(cells.level, pal.text)
                 cells.tag:SetText(Page:QuestTag(q))
-                cells.tag:SetTextColor(q.classOnly and .4 or .75, q.classOnly and .8 or .75, q.classOnly and 1 or .75)
+                Color(cells.tag, q.classOnly and {.4, .8, 1} or pal.soft)
                 local needers = (dungeons.Share and state.selected) and #dungeons.Share:QuestNeeders(state.selected.key, q) or 0
                 cells.guild:SetText(needers > 0 and ("+" .. needers) or "")
                 cells.guild:SetTextColor(.5, .9, .5)
             end
-            if not row.selection then
-                row.selection = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-                row.selection:SetAllPoints(row)
-                Paint(row.selection, 1, .82, 0, .14)
-            end
-            if selected then row.selection:Show() else row.selection:Hide() end
+            row.sel = row.sel or ONE.Kit:Selection(row)
+            row.sel:Set(selected)
         end,
         onClick = function(_, it) state.quest, state.pre = it.q, it.pre Page:Refresh() end,
         onEnter = function(row, it)
@@ -455,15 +494,15 @@ function Page:Build(panel)
             local q, p = it.q, it.pre
             GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
             if p then
-                GameTooltip:SetText(it.chain.Part(it.i, p.ids) or "?")
-                GameTooltip:AddLine(T("Vorquest für „%s“", M:Title(q)), 1, .82, 0)
+                GameTooltip:SetText(it.chain.Part(it.i, p.ids))
+                GameTooltip:AddLine(T("Vorquest für „%s“", Page.Known(M:Title(q))), 1, .82, 0)
                 local lv = p.ids and (M:Levels({ids = p.ids}))
                 if lv then GameTooltip:AddLine(T("Stufe %d", lv), .9, .9, .9) end
                 local giver = Page.PreGiver(p)
                 if giver then GameTooltip:AddLine(p.item and giver or T("Questgeber: %s", giver), .9, .9, .9, true) end
                 GameTooltip:AddLine(T((p.ids and M:IsDone(p.ids)) and "Erledigt" or "Noch offen"), 1, 1, 1)
             else
-                GameTooltip:SetText(M:Title(q))
+                GameTooltip:SetText(Page.Known(M:Title(q)))
                 GameTooltip:AddLine(T(STATUS_TEXT[M:Status(q)] or ""), 1, 1, 1)
                 local lv, minLv = M:Levels(q)
                 if lv then GameTooltip:AddLine(minLv and T("Stufe %d · annehmbar ab %d", lv, minLv) or T("Stufe %d", lv), .9, .9, .9) end
@@ -478,28 +517,21 @@ function Page:Build(panel)
         end,
     })
     self.questList = questList
-    local noData = Text(detail, "GTFont_GameFontHighlight", 8, listY - 30, LW - 16, "soft")
-    if noData.SetWordWrap then noData:SetWordWrap(true) end
+    local noData = ONE.Kit:Text(detail, "", "body", "soft", 8, listY - 30, LW - 16, "wrap")
 
-    -- Einzelheiten der gewaehlten Zeile unter der Liste (scrollbar)
-    local infoY = listY - listH - 6
-    local rule = detail:CreateTexture(nil, "ARTWORK")
-    rule:SetPoint("TOPLEFT", detail, "TOPLEFT", 0, infoY + 3)
-    rule:SetSize(LW, 1)
-    Paint(rule, 1, .82, 0, .3)
-    local infoH = H + infoY - 30   -- unten zwei Zeilen fuer die Quellenangabe
-    local okInfo, infoScroll = pcall(CreateFrame, "ScrollFrame", nil, detail, "UIPanelScrollFrameTemplate")
-    if not okInfo or not infoScroll then infoScroll = CreateFrame("ScrollFrame", nil, detail) end
-    infoScroll:SetPoint("TOPLEFT", detail, "TOPLEFT", 4, infoY - 2)
-    infoScroll:SetSize(LW - 50, infoH)
-    local infoChild = CreateFrame("Frame", nil, infoScroll)
-    infoChild:SetSize(LW - 54, infoH)
-    if infoScroll.SetScrollChild then infoScroll:SetScrollChild(infoChild) end
-    local info = Text(infoChild, "GTFont_GameFontHighlightSmall", 0, 0, LW - 56, "text")
-    if info.SetWordWrap then info:SetWordWrap(true) end
-    if info.SetJustifyV then info:SetJustifyV("TOP") end
+    -- Einzelheiten der gewaehlten Zeile: Karte unter der Liste (scrollt, wenn der Text laenger ist)
+    local creditY = -(H - Page.CREDIT_H)
+    local infoY = listY - listH - gap
+    local infoH = (H - Page.CREDIT_H - 6) + infoY
+    local infoCard = ONE.Kit:Card(detail, 0, infoY, LW, infoH)
+    local infoW = LW - 16 - 52                 -- rechts Platz fuer Scrollleiste und Navi-Pfeil
+    local infoView = infoH - 24
+    local infoScroll, infoChild = ScrollBody(infoCard, 16, -12, infoW, infoView)
+    local infoHead = ONE.Kit:Text(infoChild, "", "body", "accent", 0, 0, infoW, "wrap")
+    local info = ONE.Kit:Text(infoChild, "", "small", "text", 0, -22, infoW, "wrap")
+    self.infoCard, self.info, self.infoHead = infoCard, info, infoHead
     -- kleiner Navi-Pfeil: fuehrt zum naechsten offenen Schritt – erst die Vorquests (Model:NextStep), dann der Questgeber
-    local guide = ONE.Widgets:NaviArrow(detail, 20, "TOPLEFT", LW - 22, infoY - 2, function()
+    local guide = ONE.Widgets:NaviArrow(infoCard, 20, "TOPRIGHT", -14, -12, function()
         local q = state.quest
         local navi = ONE.modules and ONE.modules.nav
         if not q then return end
@@ -511,72 +543,73 @@ function Page:Build(panel)
             return
         end
         local mapID = M:MapFor(q)
-        if mapID and q.x then navi:PointTo((q.giver or M:Title(q)), mapID, q.x, q.y) end
+        if mapID and q.x then navi:PointTo((q.giver or Page.Known(M:Title(q))), mapID, q.x, q.y) end
     end, function()
         local q = state.quest
         if not q then return nil end
         local step = M:NextStep(q)
         if step then
+            local go = step.npc and T("Navi zu %s", step.npc) or T("Navi starten")
             if step.dungeon then return T("Navi zum Dungeon"), T("Vorquest „%s“ beginnt mit Beute im Dungeon", step.title) end
-            if step.turnIn then return T("Navi zu %s", step.npc or "?"), T("Vorquest „%s“ abgeben", step.title) end
-            return T("Navi zu %s", step.npc or "?"), T("Vorquest „%s“ annehmen", step.title)
+            if step.turnIn then return go, T("Vorquest „%s“ abgeben", step.title) end
+            return go, T("Vorquest „%s“ annehmen", step.title)
         end
-        return T("Navi zu %s", q.giver or M:Title(q)), q.location
+        return T("Navi zu %s", q.giver or Page.Known(M:Title(q))), q.location
     end)
-    -- Quellenangabe (MIT bzw. GPL) vollstaendig, notfalls zweizeilig
+    -- Quellenangabe (MIT bzw. GPL) unten links, einzeilig; voller Text beim Drueberfahren
     local questCredit = T("Quest-Daten: Forever Dungeon Quests (Sundee, MIT)")
-    local credit = Text(detail, "GTFont_GameFontDisableSmall", 0, -(H - 26), LW, "soft", questCredit)
-    if credit.SetWordWrap then credit:SetWordWrap(true) end
-    if credit.SetMaxLines then credit:SetMaxLines(2) end
+    local credit = ONE.Kit:Text(detail, questCredit, "small", "soft", 0, creditY, LW, "line")
 
-    local bossView = dungeons.Bosses and dungeons.Bosses:Build(detail, {x = 0, y = listY, width = LW, height = H + listY - 30})
+    local bossView = dungeons.Bosses and dungeons.Bosses:Build(detail, {x = 0, y = listY, width = LW,
+        height = (H - Page.CREDIT_H - 6) + listY})
 
-    -- ===== Detailseite rechts: Stufen, Vorbereitung, Eingang =====
-    local RX, RW = LW + 12, W - LW - 12
-    local function Card(head)
-        local c = CreateFrame("Frame", nil, detail)
-        c:SetSize(RW, 40)
-        if ONE.Themes then ONE.Themes:RegisterPanel(c) end
-        c.head = Text(c, "GTFont_GameFontNormalSmall", 10, -7, RW - 20, "accent", head)
-        return c
+    -- ===== Detailseite rechts: eine Karte mit Stufen, Vorbereitung und Eingang =====
+    local RX, RW = LW + gap, W - LW - gap
+    local sideH = H + bodyY
+    local side = ONE.Kit:Card(detail, RX, bodyY, RW, sideH)
+    local SW = RW - 16 - 28                   -- rechts Platz fuer die Scrollleiste (nur wenn noetig)
+    local sideView = sideH - 14 - 12
+    local sideScroll, sideChild = ScrollBody(side, 16, -14, SW, sideView)
+    self.side = side
+    local function Section(text)
+        local fs, rule = ONE.Kit:Section(sideChild, text, 0, 0, SW)
+        return {fs = fs, rule = rule}
     end
-    local function Wrapped(parent, font, y, role)
-        local fs = Text(parent, font, 10, y, RW - 20, role)
-        if fs.SetWordWrap then fs:SetWordWrap(true) end
-        if fs.SetJustifyV then fs:SetJustifyV("TOP") end
-        return fs
+    local function Place(region, x, y)
+        region:ClearAllPoints()
+        region:SetPoint("TOPLEFT", sideChild, "TOPLEFT", x, y)
+    end
+    -- Abschnitt an y setzen; liefert die Oberkante seines Inhalts
+    local function PlaceSection(sec, y)
+        Place(sec.fs, 0, y)
+        Place(sec.rule, 0, y - 21)
+        return y - 30
     end
     local function Height(fs) return math.max(12, math.floor((fs.GetStringHeight and fs:GetStringHeight() or 12) + .5)) end
 
     -- Stufen: Gruppensuche + Empfehlung der Questdaten als Farbbalken, die eigene Stufe als Strich
-    local levels = Card("STUFEN")
-    levels.line = Wrapped(levels, "GTFont_GameFontHighlightSmall", -23, "text")
-    local barW = RW - 20
+    local levels = {sec = Section("STUFEN")}
+    levels.line = ONE.Kit:Text(sideChild, "", "small", "text", 0, 0, SW, "wrap")
+    local barW = SW
     levels.segs = {}
     for i = 1, 3 do
-        local s = levels:CreateTexture(nil, "ARTWORK")
+        local s = sideChild:CreateTexture(nil, "ARTWORK")
         s:SetHeight(8)
         levels.segs[i] = s
     end
-    levels.mark = levels:CreateTexture(nil, "OVERLAY")
+    levels.mark = sideChild:CreateTexture(nil, "OVERLAY")
     levels.mark:SetSize(3, 16)
     Paint(levels.mark, 1, 1, 1, 1)
-    levels.note = Wrapped(levels, "GTFont_GameFontDisableSmall", -64, "soft")
+    levels.note = ONE.Kit:Text(sideChild, "", "small", "soft", 0, 0, SW, "wrap")
     -- Vorbereitung je Rolle (Klassen-Modul) + naechster Essens-Haendler beim Eingang
-    local prepCard = Card("VORBEREITUNG")
-    prepCard.body = Wrapped(prepCard, "GTFont_GameFontHighlightSmall", -23, "text")
-    prepCard.food = Wrapped(prepCard, "GTFont_GameFontHighlightSmall", -60, "text")
-    prepCard.food:SetWidth(RW - 44)
-    local foodArrow = ONE.Widgets:NaviArrow(prepCard, 16, "TOPRIGHT", -10, -60, function()
-        local m = prepCard.vendor
-        local navi = ONE.modules and ONE.modules.nav
-        if m and navi and type(navi.PointTo) == "function" then navi:PointTo(m.name, m.mapID, m.x, m.y) end
-    end, function()
-        local m = prepCard.vendor
-        return m and T("Navi zu %s", m.name) or T("Navi starten"), m and T("Essen & Trinken")
-    end)
-    if prepCard.EnableMouse then prepCard:EnableMouse(true) end
-    prepCard:SetScript("OnEnter", function(self)
+    local prepCard = {sec = Section("VORBEREITUNG")}
+    prepCard.body = ONE.Kit:Text(sideChild, "", "small", "text", 0, 0, SW, "wrap")
+    prepCard.food = ONE.Kit:Text(sideChild, "", "small", "text", 0, 0, SW - 22, "wrap")
+    -- Tooltip ueber dem ganzen Abschnitt (die Pfeile liegen hoeher und bleiben anklickbar)
+    local prepHover = CreateFrame("Frame", nil, sideChild)
+    prepHover:SetSize(SW, 30)
+    if prepHover.EnableMouse then prepHover:EnableMouse(true) end
+    prepHover:SetScript("OnEnter", function(self)
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(T("Vorbereitung für Dungeon und Raid"), 1, .82, 0)
@@ -584,28 +617,36 @@ function Page:Build(panel)
         GameTooltip:AddLine(T("Rolle aus deiner Ausrichtung auf der Klassen-Seite."), .7, .7, .7, true)
         GameTooltip:Show()
     end)
-    prepCard:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-    -- Eingang + Schluessel
-    local doorCard = Card("EINGANG")
-    doorCard.body = Wrapped(doorCard, "GTFont_GameFontHighlightSmall", -23, "text")
-    doorCard.body:SetWidth(RW - 44)
-    local doorArrow = ONE.Widgets:NaviArrow(doorCard, 16, "TOPRIGHT", -10, -22, GoEntrance, EntranceTip)
-    doorCard.source = Wrapped(doorCard, "GTFont_GameFontDisableSmall", -40, "soft")
-    doorCard.key = Wrapped(doorCard, "GTFont_GameFontHighlightSmall", -56, "text")
-    if doorCard.key.SetMaxLines then doorCard.key:SetMaxLines(3) end
+    prepHover:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    local foodArrow = ONE.Widgets:NaviArrow(sideChild, 16, "TOPRIGHT", 0, 0, function()
+        local m = prepCard.vendor
+        local navi = ONE.modules and ONE.modules.nav
+        if m and navi and type(navi.PointTo) == "function" then navi:PointTo(m.name, m.mapID, m.x, m.y) end
+    end, function()
+        local m = prepCard.vendor
+        return m and T("Navi zu %s", m.name) or T("Navi starten"), m and T("Essen & Trinken")
+    end)
+    -- Eingang (Gebiet + woher bekannt; der Pfeil fuehrt hin) + Schluessel
+    local doorCard = {sec = Section("EINGANG")}
+    levels.head, prepCard.head, doorCard.head = levels.sec.fs, prepCard.sec.fs, doorCard.sec.fs
+    doorCard.body = ONE.Kit:Text(sideChild, "", "small", "text", 0, 0, SW - 22, "wrap")
+    local doorArrow = ONE.Widgets:NaviArrow(sideChild, 16, "TOPRIGHT", 0, 0, GoEntrance, EntranceTip)
+    doorCard.key = ONE.Kit:Text(sideChild, "", "small", "text", 0, 0, SW, "wrap", 3)
     self.cards = {levels = levels, prep = prepCard, door = doorCard}
 
-    local function FillLevels(d)
+    local function FillLevels(d, y)
+        y = PlaceSection(levels.sec, y)
         local level = M:PlayerLevel()
+        Place(levels.line, 0, y)
         levels.line:SetText(T("Gruppensuche: %s · du: %s", Hex(d.color) .. d.min .. "–" .. d.max .. "|r", "|cffffffff" .. level .. "|r"))
         local advice = M:Advice(d)
-        local y = -23 - Height(levels.line) - 6
+        y = y - Height(levels.line) - 6
         if not advice then
             for _, s in ipairs(levels.segs) do s:Hide() end
             levels.mark:Hide()
-            levels.note:SetPoint("TOPLEFT", levels, "TOPLEFT", 10, y)
+            Place(levels.note, 0, y)
             levels.note:SetText(T("Keine Empfehlung in den Questdaten – es gilt die Stufe der Gruppensuche."))
-            return -y + Height(levels.note) + 8
+            return y - Height(levels.note)
         end
         local lo, hi = advice[1].level, advice[#advice].level
         local span = math.max(1, hi - lo)
@@ -618,7 +659,7 @@ function Page:Build(panel)
                 if i < #advice then
                     local c = spec[2]
                     seg:SetColorTexture(c[1], c[2], c[3], .85)
-                    seg:SetPoint("TOPLEFT", levels, "TOPLEFT", 10 + X(a.level), y)
+                    Place(seg, X(a.level), y)
                     seg:SetWidth(math.max(1, X(advice[i + 1].level) - X(a.level)))
                     seg:Show()
                 else
@@ -629,23 +670,26 @@ function Page:Build(panel)
             notes[#notes + 1] = Hex(spec[2]) .. T(spec[1], a.level) .. "|r"
         end
         for i = #advice, 3 do levels.segs[i]:Hide() end
-        levels.mark:SetPoint("TOP", levels, "TOPLEFT", 10 + X(level), y + 4)
+        levels.mark:ClearAllPoints()
+        levels.mark:SetPoint("TOP", sideChild, "TOPLEFT", X(level), y + 4)
         levels.mark:Show()
         y = y - 16
-        levels.note:SetPoint("TOPLEFT", levels, "TOPLEFT", 10, y)
+        Place(levels.note, 0, y)
         -- zwei Zeilen zu je zwei Angaben (Spielbild 06.12.2026: "passend ab | 14" brach mitten im Eintrag um)
         local first, second = {}, {}
         for i, n in ipairs(notes) do if i <= 2 then first[#first + 1] = n else second[#second + 1] = n end end
         levels.note:SetText(table.concat(first, " · ") .. (#second > 0 and ("\n" .. table.concat(second, " · ")) or ""))
-        return -y + Height(levels.note) + 8
+        return y - Height(levels.note)
     end
-    local function FillPrep(d)
+    local function FillPrep(d, y)
+        local top = y
         local prep, role = M:Prep()
-        prepCard.head:SetText(role and (T("VORBEREITUNG") .. " · " .. T(M.ROLE_NAMES[role] or role)) or T("VORBEREITUNG"))
-        local y = -23
+        prepCard.sec.fs:SetText(role and (T("VORBEREITUNG") .. " · " .. T(M.ROLE_NAMES[role] or role)) or T("VORBEREITUNG"))
+        y = PlaceSection(prepCard.sec, y)
         if prep then
-            prepCard.body:SetText("|cffffd100" .. T("Essen") .. "|r  " .. T(prep.food) .. "\n|cffffd100" .. T("Elixier") .. "|r  "
-                .. T(prep.elixir) .. "\n|cffffd100" .. T("Trank") .. "|r  " .. T(prep.potion))
+            Place(prepCard.body, 0, y)
+            prepCard.body:SetText(Accent(T("Essen")) .. "  " .. T(prep.food) .. "\n" .. Accent(T("Elixier")) .. "  "
+                .. T(prep.elixir) .. "\n" .. Accent(T("Trank")) .. "  " .. T(prep.potion))
             prepCard.body:Show()
             y = y - Height(prepCard.body) - 6
         else
@@ -654,62 +698,63 @@ function Page:Build(panel)
         end
         local m, dist = M:FoodVendor(d.key)
         prepCard.vendor = m
-        prepCard.food:SetPoint("TOPLEFT", prepCard, "TOPLEFT", 10, y)
+        Place(prepCard.food, 0, y)
         foodArrow:ClearAllPoints()
-        foodArrow:SetPoint("TOPRIGHT", prepCard, "TOPRIGHT", -10, y + 2)
+        foodArrow:SetPoint("TOPRIGHT", sideChild, "TOPRIGHT", 0, y + 1)
         if m then
             local zone = M:ZoneName(m.mapID)
             local nav = ONE.ns and ONE.ns.nav
             local far = dist and nav and nav.Travel and nav.Travel.FormatDistance and nav.Travel.FormatDistance(dist)
-            prepCard.food:SetText("|cffffd100" .. T("Essen & Trinken") .. "|r  " .. m.name .. (zone and (", " .. zone) or "")
-                .. (far and (" |cff9d9d9d" .. T("(%s vom Eingang)", far) .. "|r") or ""))
+            prepCard.food:SetText(Accent(T("Essen & Trinken")) .. "  " .. m.name .. (zone and (", " .. zone) or "")
+                .. (far and (" " .. Dim(T("(%s vom Eingang)", far))) or ""))
             foodArrow:Show()
         else
-            prepCard.food:SetText("|cff9d9d9d" .. T("Kein Händler mit Essen und Trinken beim Eingang bekannt.") .. "|r")
+            prepCard.food:SetText(Dim(T("Kein Händler mit Essen und Trinken beim Eingang bekannt.")))
             foodArrow:Hide()
         end
-        return -y + Height(prepCard.food) + 8
+        y = y - Height(prepCard.food)
+        Place(prepHover, 0, top)
+        prepHover:SetHeight(top - y)
+        return y
     end
-    local function FillDoor(d)
+    local function FillDoor(d, y)
+        y = PlaceSection(doorCard.sec, y)
         local e = dungeons.Entrances and dungeons.Entrances:Get(d.key)
+        Place(doorCard.body, 0, y)
+        doorArrow:ClearAllPoints()
+        doorArrow:SetPoint("TOPRIGHT", sideChild, "TOPRIGHT", 0, y + 1)
         if e then
+            -- Gebiet statt roher Koordinaten (die braucht nur das Navi); dahinter, woher der Eingang bekannt ist
             local zone = M:ZoneName(e.mapID)
-            doorCard.body:SetText((zone and (zone .. " ") or "") .. string.format("(%.0f, %.0f)", (e.x or 0) * 100, (e.y or 0) * 100))
             local from = dungeons.Entrances:SourceText(e.source)
-            doorCard.source:SetText(from ~= "" and T("Ort: %s", from) or "")
+            doorCard.body:SetText((zone or T("Eingang bekannt – der Pfeil führt hin"))
+                .. (from ~= "" and ("  " .. Dim("· " .. from)) or ""))
             doorArrow:Show()
         else
             doorCard.body:SetText(T("Noch unbekannt – betritt den Dungeon einmal, dann merkt Guild Trip sich den Eingang."))
-            doorCard.source:SetText("")
             doorArrow:Hide()
         end
-        local y = -23 - Height(doorCard.body) - 2
-        doorCard.source:SetPoint("TOPLEFT", doorCard, "TOPLEFT", 10, y)
-        if doorCard.source:GetText() ~= "" then y = y - Height(doorCard.source) - 4 end
-        doorCard.key:SetPoint("TOPLEFT", doorCard, "TOPLEFT", 10, y)
+        y = y - Height(doorCard.body)
         -- Hinweis in der Spielsprache (QuestNotes.lua; Spielbild 06.12.2026: stand englisch da)
         local keyNote = d.keyNote
         if dungeons.QuestNote then keyNote = dungeons.QuestNote(d.keyNote, ONE.Language and ONE:Language() or "de") end
         if keyNote and keyNote ~= "" then
-            doorCard.key:SetText("|cffffd100" .. T("Schlüssel") .. "|r  " .. keyNote)
+            y = y - 6
+            Place(doorCard.key, 0, y)
+            doorCard.key:SetText(Accent(T("Schlüssel")) .. "  " .. keyNote)
             doorCard.key:Show()
-            y = y - Height(doorCard.key) - 4
+            y = y - Height(doorCard.key)
         else
             doorCard.key:SetText("")
             doorCard.key:Hide()
         end
-        return -y + 4
+        return y
     end
     local function FillCards(d)
-        local y = tabY
-        for _, pair in ipairs({{levels, FillLevels}, {prepCard, FillPrep}, {doorCard, FillDoor}}) do
-            local c, fill = pair[1], pair[2]
-            local h = fill(d)
-            c:ClearAllPoints()
-            c:SetPoint("TOPLEFT", detail, "TOPLEFT", RX, y)
-            c:SetHeight(h)
-            y = y - h - 5
-        end
+        local y = FillLevels(d, 0) - gap
+        y = FillPrep(d, y) - gap
+        y = FillDoor(d, y)
+        FitScroll(sideScroll, sideChild, -y, sideView)
     end
 
     local function ApplyView(d)
@@ -729,13 +774,13 @@ function Page:Build(panel)
             elseif b.UnlockHighlight then b:UnlockHighlight() end
         end
         if bosses then
-            questList.box:Hide() infoScroll:Hide() rule:Hide() guide:Hide()
+            questList.box:Hide() infoCard:Hide()
             noData:SetText("")
             bossView:Show(d.key)
             credit:SetText(dungeons.Bosses:Credit(d.key))
         else
             if bossView then bossView:Hide() end
-            questList.box:Show() infoScroll:Show() rule:Show()
+            questList.box:Show() infoCard:Show()
             credit:SetText(questCredit)
         end
     end
@@ -743,32 +788,36 @@ function Page:Build(panel)
     local function Changed() Page:Refresh() end
     if search.HookScript then search:HookScript("OnTextChanged", Changed) end
 
-    -- Einzelheiten einer Quest (Vorquests stehen schon in der Liste – hier nur der Stand)
+    -- Einzelheiten einer Quest (Vorquests stehen schon in der Liste – hier nur der Stand).
+    -- Liefert Kopf (Questname) und Text; fehlende Angaben werden weggelassen statt "?" zu zeigen.
     local function QuestText(q, chain)
         local lines = {}
         local status = M:Status(q)
-        local head = "|cffffd100" .. (chain.repeated and chain.Part(#chain.prereqs + 1, q.ids) or M:Title(q)) .. "|r   " .. T(STATUS_TEXT[status] or "")
-        if chain.repeated then head = head .. "  |cff9d9d9d" .. T("(Teil %d von %d)", #chain.prereqs + 1, #chain.titles) .. "|r" end
-        lines[#lines + 1] = head
-        if q.name and q.name ~= M:Title(q) then lines[#lines + 1] = "|cff9d9d9d(" .. q.name .. ")|r" end
-        local where = q.location or "?"
-        if q.x then where = where .. string.format("  (%.0f, %.0f)", q.x * 100, q.y * 100) end
+        local head = chain.repeated and chain.Part(#chain.prereqs + 1, q.ids) or Page.Known(M:Title(q))
+        local first = T(STATUS_TEXT[status] or "")
+        if chain.repeated then first = first .. "  " .. Dim(T("(Teil %d von %d)", #chain.prereqs + 1, #chain.titles)) end
+        lines[#lines + 1] = first
+        if q.name and q.name ~= M:Title(q) then lines[#lines + 1] = Dim("(" .. q.name .. ")") end
         local lv, minLv = M:Levels(q)
         if lv then lines[#lines + 1] = minLv and T("Stufe %d · annehmbar ab %d", lv, minLv) or T("Stufe %d", lv) end
-        lines[#lines + 1] = T("Questgeber: %s", q.giver or "?") .. "  ·  " .. T("Ort: %s", where)
+        local who = {}
+        if q.giver and q.giver ~= "" then who[#who + 1] = T("Questgeber: %s", q.giver) end
+        if q.location and q.location ~= "" then who[#who + 1] = T("Ort: %s", q.location) end
+        if #who > 0 then lines[#lines + 1] = table.concat(who, "  ·  ") end
         if q.classOnly then lines[#lines + 1] = T("Nur für: %s", T(CLASS_NAMES[q.classOnly] or q.classOnly)) end
         local done, total = M:PrereqState(q)
         if total > 0 then
             local nextStep = M:NextStep(q)
+            local nextTitle = nextStep and Page.Known(nextStep.title)
             lines[#lines + 1] = T("Vorquests: %d von %d erledigt", done, total)
-                .. ((nextStep and nextStep.title) and ("  ·  |cff40ff40" .. T("als Nächstes: %s", nextStep.title) .. "|r") or "")
+                .. (nextTitle and ("  ·  |cff40ff40" .. T("als Nächstes: %s", nextTitle) .. "|r") or "")
         end
         if #chain.follow > 0 then
             local parts = {}
             for j, id in ipairs(chain.follow) do
                 parts[#parts + 1] = (M:IsDone({id}) and CHECK .. " " or "") .. chain.Part(#chain.prereqs + 1 + j, {id})
             end
-            lines[#lines + 1] = "|cffffd100" .. T("Danach geht die Kette weiter") .. ":|r " .. table.concat(parts, ", ")
+            lines[#lines + 1] = Accent(T("Danach geht die Kette weiter") .. ":") .. " " .. table.concat(parts, ", ")
         end
         if dungeons.Share and state.selected then
             local names = {}
@@ -778,15 +827,15 @@ function Page:Build(panel)
         -- Hinweise der Dungeon-Questdaten in der Spielsprache, Programmierer-Notizen ausgeblendet (QuestNotes.lua)
         local note = q.notes
         if dungeons.QuestNote then note = dungeons.QuestNote(q.notes, ONE.Language and ONE:Language() or "de") end
-        if note and note ~= "" then lines[#lines + 1] = "|cffbbbbbb" .. note .. "|r" end
-        return table.concat(lines, "\n")
+        if note and note ~= "" then lines[#lines + 1] = Dim(note) end
+        return head, table.concat(lines, "\n")
     end
     -- Einzelheiten einer Vorquest
     local function PreText(q, p, i, chain)
         local lines = {}
         local done = p.ids and M:IsDone(p.ids)
-        lines[#lines + 1] = "|cffffd100" .. (chain.Part(i, p.ids) or "?") .. "|r   " .. T(done and "Erledigt" or "Noch offen")
-        lines[#lines + 1] = T("Vorquest für „%s“ (Schritt %d von %d)", M:Title(q), i, #chain.prereqs)
+        lines[#lines + 1] = T(done and "Erledigt" or "Noch offen")
+        lines[#lines + 1] = T("Vorquest für „%s“ (Schritt %d von %d)", Page.Known(M:Title(q)), i, #chain.prereqs)
         local lv, minLv
         if p.ids then lv, minLv = M:Levels({ids = p.ids}) end
         if lv then lines[#lines + 1] = minLv and T("Stufe %d · annehmbar ab %d", lv, minLv) or T("Stufe %d", lv) end
@@ -795,7 +844,22 @@ function Page:Build(panel)
         if p.ids and #p.ids > 1 then lines[#lines + 1] = T("Eine von %d Quests reicht.", #p.ids) end
         local nextStep = M:NextStep(q)
         if nextStep and nextStep.prereq == p then lines[#lines + 1] = "|cff40ff40" .. T("Das ist der nächste Schritt – der Pfeil führt hin.") .. "|r" end
-        return table.concat(lines, "\n")
+        return chain.Part(i, p.ids), table.concat(lines, "\n")
+    end
+    -- Kopf + Text in die Einzelheiten-Karte (Kopf leer = nur der Hinweis)
+    local function ShowInfo(head, body)
+        infoHead:SetText(head or "")
+        local y = 0
+        if head and head ~= "" then
+            infoHead:Show()
+            y = -(Height(infoHead) + 4)
+        else
+            infoHead:Hide()
+        end
+        info:ClearAllPoints()
+        info:SetPoint("TOPLEFT", infoChild, "TOPLEFT", 0, y)
+        info:SetText(body or "")
+        FitScroll(infoScroll, infoChild, -y + Height(info) + 6, infoView)
     end
 
     local function RefreshGrid()
@@ -829,7 +893,7 @@ function Page:Build(panel)
     local function RefreshDetail(d)
         title:SetText(d.name)
         Page.PaintBanner(banner, bannerLift, d.key, W, Page.BANNER_H)
-        sub:SetText(((d.en and d.en ~= d.name) and ("|cff9d9d9d" .. d.en .. "|r   ·   ") or "")
+        sub:SetText(((d.en and d.en ~= d.name) and (Dim(d.en) .. "   ·   ") or "")
             .. Hex(d.color) .. T("Stufe %d–%d", d.min, d.max) .. "|r"
             .. (d.hasData and ("   ·   " .. T("%d/%d erledigt", d.done, #d.quests)) or ""))
         ApplyFocusBtn(d)
@@ -843,7 +907,7 @@ function Page:Build(panel)
             for _, n in ipairs(needers) do names[#names + 1] = Page:ClassName(n.class, S.Short(n.name)) .. " (" .. n.level .. ")" end
             guildHover.names = names
             -- so viele Namen, wie in die Zeile passen, Rest als "+n"
-            local head = "|cffffd100" .. T("Auch offen bei:") .. "|r "
+            local head = Accent(T("Auch offen bei:")) .. " "
             local shown = {}
             for i, name in ipairs(names) do
                 shown[#shown + 1] = name
@@ -857,12 +921,19 @@ function Page:Build(panel)
                 end
             end
         elseif S and not S:IsSharing() then
-            guildLine:SetText("|cff9d9d9d" .. T("Gilde: „Fortschritt teilen“ ist aus") .. "|r")
+            guildLine:SetText(Dim(T("Gilde: „Fortschritt teilen“ ist aus")))
         else
-            guildLine:SetText("|cff9d9d9d" .. T("Gilde: niemand mit offenen Quests") .. "|r")
+            guildLine:SetText(Dim(T("Gilde: niemand mit offenen Quests")))
         end
         M:RequestTitles(d.quests)
         local rows = Page.QuestRows(d.quests)
+        -- auch Vorquest- und Folgequest-Titel nachladen (sonst stuende dort "wird geladen …")
+        local more = {}
+        for _, it in ipairs(rows) do
+            if it.pre and it.pre.ids then more[#more + 1] = {ids = it.pre.ids} end
+            if not it.pre then for _, id in ipairs(it.chain.follow) do more[#more + 1] = {ids = {id}} end end
+        end
+        M:RequestTitles(more)
         questList:SetItems(rows)
         if not d.hasData then
             noData:SetText(T("Für diesen Dungeon gibt es noch keine Questdaten. Er ist neu in WoW Forever – "
@@ -877,10 +948,8 @@ function Page:Build(panel)
         for _, it in ipairs(rows) do if it.q == state.quest and it.pre == state.pre then current = it end end
         if not current then state.quest, state.pre = nil, nil end
         if current then
-            info:SetText(current.pre and PreText(current.q, current.pre, current.i, current.chain) or QuestText(current.q, current.chain))
-            local h = (info.GetStringHeight and info:GetStringHeight() or 0) + 6
-            infoChild:SetHeight(math.max(infoH, h))
-            ONE.Kit.ShowScrollBar(infoScroll, h > infoH)
+            if current.pre then ShowInfo(PreText(current.q, current.pre, current.i, current.chain))
+            else ShowInfo(QuestText(current.q, current.chain)) end
             local q = current.q
             local step = M:NextStep(q)
             local canGuide = ONE.modules and ONE.modules.nav ~= nil and (
@@ -888,8 +957,7 @@ function Page:Build(panel)
                 or (not step and M:MapFor(q) ~= nil and q.x ~= nil))
             if canGuide then guide:Show() else guide:Hide() end
         else
-            info:SetText(#d.quests > 0 and "|cffaaaaaa" .. T("Zeile anklicken für Questgeber, Ort und Hinweise.") .. "|r" or "")
-            ONE.Kit.ShowScrollBar(infoScroll, false)
+            ShowInfo(nil, #d.quests > 0 and Dim(T("Zeile anklicken für Questgeber, Ort und Hinweise.")) or "")
             guide:Hide()
         end
         FillCards(d)

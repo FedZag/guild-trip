@@ -61,6 +61,25 @@ tracked = 12
 Tr:SyncWowTrack(Plan("obj", 11))
 Tr:OnSuperTrack()
 assert(tracked == 12, "Schalter aus: WoW-Markierung bleibt")
+-- Pruefung 06.12.: verfolgt WoW einen Wegpunkt (Kartennadel / unsere Abbiegung), bleibt er – auch nach dem Ereignis
+featureOn = true
+Tr:SyncWowTrack(Plan("accept", 13))
+local wpOn = true
+C_SuperTrack.IsSuperTrackingUserWaypoint = function() return wpOn end
+tracked = 0
+Tr:SyncWowTrack(Plan("obj", 11))
+Tr:OnSuperTrack()
+assert(tracked == 0, "Wegpunkt bleibt verfolgt")
+wpOn = false
+Tr:SyncWowTrack(Plan("obj", 11), true)
+assert(tracked == 11, "Wegpunkt weg: Quest wieder markiert")
+-- ohne die Abfrage: Kartennadel vorhanden und keine Quest markiert -> ebenfalls nichts aendern
+C_SuperTrack.IsSuperTrackingUserWaypoint = nil
+C_Map = {HasUserWaypoint = function() return true end}
+tracked = 0
+Tr:SyncWowTrack(Plan("obj", 12), true)
+assert(tracked == 0, "Ersatzpruefung ueber die Kartennadel")
+C_Map = nil
 -- ohne C_SuperTrack (alter Client): kein Fehler
 featureOn, C_SuperTrack = true, nil
 Tr:SyncWowTrack(Plan("obj", 11))

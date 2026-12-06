@@ -12,6 +12,7 @@ assert(loadfile(root .. "/ONE_Nav/Locale_enUS.lua"))("ONE_Nav", {})
 assert(loadfile(root .. "/ONE_Dungeons/Locale_enUS.lua"))("ONE_Dungeons", {})
 assert(loadfile(root .. "/ONE_Crafting/Locale_enUS.lua"))("ONE_Crafting", {})
 assert(loadfile(root .. "/ONE_Chat/Locale_enUS.lua"))("ONE_Chat", {})
+assert(loadfile(root .. "/ONE_Leveling/Locale_enUS.lua"))("ONE_Leveling", {})
 local T = ONE.T
 
 -- 1) Automatisch nach Spielsprache
@@ -43,7 +44,27 @@ local done = {
     "ONE_Chat/Chat.lua", "ONE_Chat/ChatUI.lua", "ONE_Chat/TabEditor.lua", "ONE_Chat/Settings.lua", "ONE_Chat/Launcher.lua", "ONE_Chat/Hider.lua", "ONE_Chat/LootWindow.lua", "ONE_Chat/Init.lua", "ONE_Chat/Rail.lua",
 }
 local bilingual = {["Sprache / Language"] = true, ["Automatisch / Automatic"] = true, ["Deutsch"] = true,
-    ["English"] = true, ["Guild Trip"] = true, ["Guild Trip Test"] = true, ["Dungeons"] = true}
+    ["English"] = true, ["Guild Trip"] = true, ["Guild Trip Test"] = true, ["Dungeons"] = true,
+    -- Fehlerbericht /trip bug: fuer den Entwickler, absichtlich englisch bzw. zweisprachig
+    ["Game: %s (%s) · Locale: %s · %s"] = true, ["Errors: none recorded / keine Fehler aufgezeichnet"] = true,
+    ["Errors (newest first):"] = true, ["[%s] %s%s: %s"] = true, ["What happened? / Was ist passiert?"] = true}
+-- Englisch-Durchsicht 06.12.2026 (vor 1.0): ALLE Dateien aller Module aus den TOCs, nicht nur eine Liste –
+-- neue Texte ohne Englisch fallen sofort auf. Ausgenommen: Sprachdateien, Startpakete/Daten, Entwickler-Proben.
+do
+    local listed = {}
+    for _, f in ipairs(done) do listed[f] = true end
+    for _, addon in ipairs({"ONE_Core", "ONE_Guild", "ONE_Nav", "ONE_Dungeons", "ONE_Crafting", "ONE_Classes", "ONE_Chat", "ONE_Leveling"}) do
+        local toc = assert(io.open(root .. "/" .. addon .. "/" .. addon .. ".toc")):read("*a")
+        for name in toc:gmatch("\n([%w_]+%.lua)") do
+            local file = addon .. "/" .. name
+            if not listed[file] and not name:match("^Locale") and not name:match("Pack%.lua$") and not name:match("DB%.lua$")
+                and not name:match("^Data") and not name:match("^BossData") and not name:match("^QuestData") then
+                done[#done + 1] = file
+                listed[file] = true
+            end
+        end
+    end
+end
 local missing = {}
 local function Check(text, where)
     if bilingual[text] then return end

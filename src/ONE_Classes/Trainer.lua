@@ -45,13 +45,25 @@ function Trainer:WithAllFilters(fn)
     return unpack(result, 2)
 end
 
+-- Ein Angebot lesen: name, rank, kind. Forever liefert die Art („available“/„unavailable“/„used“/„header“) an
+-- ZWEITER Stelle (normales WoW: name, Rang, Art). Ohne diese Umstellung erkannte der Ratgeber nie etwas als
+-- lernbar (Spieltest 06.12.2026: „sagt, es müsse nichts gelernt werden“ bei drei lernbaren Zaubern).
+function Trainer.ServiceInfo(i)
+    local name, a, b = Call(GetTrainerServiceInfo, i)
+    if Trainer.KINDS[a] or a == "header" then
+        local rank = (type(b) == "string" and b ~= "" and not Trainer.KINDS[b] and b ~= "header") and b or nil
+        return name, rank, a
+    end
+    return name, a, b
+end
+
 -- Alle lernbaren Angebote: {index, name, rank, cost, level, kind}
 function Trainer:Services()
     return self:WithAllFilters(function()
         local list = {}
         local n = tonumber((Call(GetNumTrainerServices))) or 0
         for i = 1, math.min(n, 200) do
-            local name, rank, kind = Call(GetTrainerServiceInfo, i)
+            local name, rank, kind = Trainer.ServiceInfo(i)
             if type(name) == "string" and kind ~= "header" then
                 list[#list + 1] = {index = i, name = name, rank = rank, kind = kind,
                     cost = tonumber((Call(GetTrainerServiceCost, i))) or 0,

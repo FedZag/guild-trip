@@ -11,6 +11,11 @@ local function T(text, ...) if ONE.T then return ONE.T(text, ...) end if select(
 local Bosses = {}
 dungeons.Bosses = Bosses
 
+-- Farben aus dem Aussehen (Blizzard oder Glas)
+local function Palette()
+    local p = ONE.Themes and ONE.Themes.Current and ONE.Themes:Current()
+    return type(p) == "table" and p or {}
+end
 local QUALITY = {[0] = "9d9d9d", [1] = "ffffff", [2] = "1eff00", [3] = "0070dd", [4] = "a335ee", [5] = "ff8000"}
 local function G(name) return rawget(_G, name) end
 local function Call(fn, ...)
@@ -48,7 +53,9 @@ function Bosses:Found(key)
     if not e then return out end
     for npc, n in pairs(e.npcs) do
         if type(n) == "table" and n.boss then
-            out[#out + 1] = {npc = npc, name = type(n.name) == "string" and n.name or ("#" .. npc), items = {}, found = true}
+            -- ohne gemerkten Namen kein "#12345" (Platzhalter), sondern ein lesbarer Hinweis
+            local name = type(n.name) == "string" and n.name ~= "" and n.name or T("Unbekannter Boss")
+            out[#out + 1] = {npc = npc, name = name, items = {}, found = true}
         end
     end
     table.sort(out, function(a, b) return a.name < b.name end)
@@ -134,9 +141,11 @@ function Bosses.Item(id)
     return {id = id, name = name, link = link, quality = quality, icon = icon, kind = kind}
 end
 
+-- Name in Qualitaetsfarbe; solange der Server ihn noch nicht geschickt hat "wird geladen …"
+-- (Bosses.Item hat ihn schon angefordert, GET_ITEM_INFO_RECEIVED zeichnet die Beute neu)
 function Bosses.Colored(it)
-    local text = it.name or ("#" .. it.id)
-    return "|cff" .. (QUALITY[it.quality] or "ffffff") .. text .. "|r"
+    if not it.name then return "|cff9d9d9d" .. T("wird geladen …") .. "|r" end
+    return "|cff" .. (QUALITY[it.quality] or "ffffff") .. it.name .. "|r"
 end
 
 -- Baut Boss- und Beuteliste nebeneinander in die Dungeon-Karte (links Bosse, rechts Beute,
@@ -154,13 +163,10 @@ function Bosses:Build(card, geom)
         render = function(row, b, cells)
             local mark = Bosses:Killed(view.key, b) and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t " or ""
             cells.name:SetText(mark .. Bosses:Name(view.key, b) .. (b.rare and ("  |cff9d9d9d(" .. T("selten") .. ")|r") or ""))
-            cells.name:SetTextColor(1, .82, 0)
-            if not row.selection then
-                row.selection = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-                row.selection:SetAllPoints(row)
-                row.selection:SetColorTexture(1, .82, 0, .14)
-            end
-            if view.boss == b then row.selection:Show() else row.selection:Hide() end
+            local c = Palette().accent or {1, .82, 0}
+            cells.name:SetTextColor(c[1], c[2], c[3])
+            row.sel = row.sel or ONE.Kit:Selection(row)
+            row.sel:Set(view.boss == b)
         end,
         onClick = function(_, b) view.boss = b Bosses.ShowLoot(view) end,
         onEnter = function(row, b)
@@ -212,7 +218,8 @@ function Bosses:Build(card, geom)
                 sub = (sub ~= "" and (sub .. " · ") or "") .. "|cff80e680" .. T("bei dir %d von %d", it.found, math.max(it.found, it.looted or 0)) .. "|r"
             end
             row.sub:SetText(sub)
-            row.sub:SetTextColor(.7, .7, .7)
+            local c = Palette().soft or {.7, .7, .7}
+            row.sub:SetTextColor(c[1], c[2], c[3])
         end,
         onClick = function(_, it)
             if it.none then return end

@@ -82,7 +82,9 @@ function Bars:Plan(p, build)
             local s = p:Spell(step[1], exact)
             -- Talent-Plaetze (ab 9) erst zeigen, wenn das Talent gelernt ist
             if not step.talent or s.known then plan[#plan + 1] = {bar = bar.bar, pos = pos, slot = first + pos - 1, spellID = s.id, name = s.name,
-                icon = s.icon, known = s.known, label = step[2], ids = classes.Data.Ids(step[1]), macroSlot = s.name and macros[s.name] or nil} end
+                icon = s.icon, known = s.known, label = step[2], ids = classes.Data.Ids(step[1]), macroSlot = s.name and macros[s.name] or nil,
+                -- braucht eine andere Waffe (z. B. Dolch fuer Meucheln): bleibt auf der Leiste, Ablauf laesst es weg
+                blocked = classes.Data.WeaponBlock and classes.Data.WeaponBlock(step[1], p.weapons) or nil} end
         end
         -- Volksfaehigkeit: fester Platz 12, nur wenn bekannt
         local race = classes.Data.raceSlots and classes.Data.raceSlots[bar.bar]

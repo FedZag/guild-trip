@@ -138,7 +138,8 @@ assert(loadfile(root .. "/ONE_Classes/Gear.lua"))("ONE_Classes", c)
 assert(loadfile(root .. "/ONE_Classes/Weapons.lua"))("ONE_Classes", c)
 local G = c.Gear
 -- 1: Einhandaxt (Waffe 2/0), 2: Stangenwaffe (2/6), 3: Dolch (2/15)
-local info = {[1] = {"INVTYPE_WEAPON", 2, 0}, [2] = {"INVTYPE_2HWEAPON", 2, 6}, [3] = {"INVTYPE_WEAPON", 2, 15}}
+local info = {[1] = {"INVTYPE_WEAPON", 2, 0}, [2] = {"INVTYPE_2HWEAPON", 2, 6}, [3] = {"INVTYPE_WEAPON", 2, 15},
+    [4] = {"INVTYPE_SHIELD", 4, 6}, [5] = {"INVTYPE_RELIC", 4, 8}}
 GetItemInfoInstant = function(id) local i = info[tonumber(id)] return id, "", "", i[1], 0, i[2], i[3] end
 GetItemStats = function() return {ITEM_MOD_STRENGTH_SHORT = 3} end
 GetInventoryItemLink = function() return nil end
@@ -154,4 +155,13 @@ assert(w and w.key == "polearm", "Krieger: Stangenwaffen erst lernen")
 known[200] = true
 assert(G.WeaponToLearn("item:2", "WARRIOR") == nil, "schon gelernt: kein Hinweis")
 assert(G.WeaponToLearn("item:1", "MAGE") == nil, "kann es nie: kein Lern-Hinweis (dafuer 'nicht fuehren')")
+-- Schild nur Krieger/Paladin/Schamane (Spielbild 06.12.2026: Schurke bekam "Nimm Schweisserschild" empfohlen)
+local rdef = c.Data.classes.ROGUE
+r = G:Judge("item:4", {classFile = "ROGUE", spec = 1}, rdef, c.Data:Build(rdef, 1, "solo"))
+assert(r and r.verdict == "cannot" and r.armor == "Schild", "Schurke: kein Schild")
+assert(G:Line(r):find("Schild kann deine Klasse nicht tragen", 1, true), G:Line(r))
+assert(G.Cannot("item:4", {classFile = "WARRIOR"}) == nil, "Krieger: Schild geht")
+assert(G.Cannot("item:4", {classFile = "SHAMAN"}) == nil, "Schamane: Schild geht")
+assert(G.Cannot("item:4", {classFile = "MAGE"}), "Magier: kein Schild")
+assert(G.Cannot("item:5", {classFile = "DRUID"}) == nil and G.Cannot("item:5", {classFile = "PALADIN"}), "Goetze nur Druide")
 print("OK test_linktips_170")

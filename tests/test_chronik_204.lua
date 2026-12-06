@@ -134,7 +134,14 @@ local odd = {t = now, who = "Anna", class = "MAGE", kind = "D", a = "Kloster 50%
 local msg = C.Encode(odd)
 assert(msg and not msg:find("50% ", 1, true) and select(2, msg:gsub("|", "")) == 7, msg)
 local back = C.FromFields(C.Split(msg), 2)
-assert(back and back.a == "Kloster 50% | Bibliothek" and back.b == 1800 and back.c == nil)
+assert(back and back.a == "Kloster 50% / Bibliothek" and back.b == 1800 and back.c == nil, "| wird / (keine Farbcodes)")
+-- Haertung 0.9.7: Farb-/Bildcodes, Zeit unendlich oder in ferner Zukunft
+local evil = C.FromFields(C.Split(C.Encode({t = now, who = "Anna", kind = "D", a = "|cffff0000Rot|r|TInterface\\x:0|t", b = 60})), 2)
+assert(evil and not evil.a:find("|", 1, true), evil and evil.a)
+assert(C.FromFields({"inf", "Anna", "", "L", "30", "", ""}) == nil, "unendlich")
+assert(C.FromFields({tostring(now + 3 * 86400), "Anna", "", "L", "30", "", ""}) == nil, "Zukunft sperrt sonst den Abgleich")
+assert(C.FromFields({tostring(now + 600), "Anna", "", "L", "30", "", ""}), "kleine Uhrabweichung ok")
+assert(C.When(1e300) == "" and C.DayTitle(1e300) == "", "kaputte Zeit: kein Fehler")
 local long = {t = now, who = "Anna", class = "MAGE", kind = "D", a = string.rep("ä", 80), b = 60}
 msg = C.Encode(long)
 assert(msg and #msg <= 255, "gekuerzt")
@@ -235,11 +242,16 @@ assert(C.DayTitle(now - 86400, now):find("^Gestern"))
 assert(C.When(now - 3600, now) == "heute " .. os.date("%H:%M", now - 3600) and C.When(now + 86400, now) == "morgen " .. os.date("%H:%M", now))
 -- Seite bauen (Liste und Knoepfe als Attrappe)
 local list
-ONE.Kit = {List = function(_, _, opts) list = {opts = opts, SetItems = function(self, its) self.items = its end} return list end}
+ONE.Kit = {List = function(_, _, opts) list = {opts = opts, SetItems = function(self, its) self.items = its end} return list end,
+    page = {width = 726, height = 437, gap = 12, toolbarH = 26}, card = {pad = 16, bottom = 12},
+    Card = function(_, parent, x, y, w, h) local f = Region("Frame", parent) f.x, f.y, f.w, f.h = x, y, w, h return f end,
+    Text = function(_, parent, text) local fs = Region("FontString", parent) fs.text = text return fs end,
+    CardAction = function(_, card, text, fn) local b = Region("Button", card) b.text = text b.scripts.OnClick = fn return b end}
 ONE.Widgets = {Button = function(_, parent, text, w, h, point, x, y, fn) local b = Region("Button", parent) b.text = text b.scripts.OnClick = fn return b end}
 local refresh = C:BuildView(Region("Frame"))
 refresh()
 assert(#list.items == #C:Items(), "Ansicht zeigt die Chronik")
+assert(-C.viewLayout.top + C.viewLayout.height == 437, "Chronik-Karte endet unten an der Seite (726x437)")
 local row = Region("Button")
 row.cells = {text = Region("FontString")}
 list.opts.render(row, list.items[2], row.cells)
@@ -303,4 +315,15 @@ assert(ONE.db.guildChronicleLastSeen[key] == now)
 inGuild = false
 sent = {}
 assert(C:OnLevel(30) == nil and #sent == 0 and C:SendSync() == false)
+-- Gildenname kam erst spaeter: Abgleich fasst nach
+inGuild = true
+Run(6)
+assert(#sent == 1 and sent[1].msg:find("^S|"), "Abgleich nachgeholt")
+-- volle Liste: aelter als der aelteste Eintrag wird nicht aufgenommen
+local oldMax = C.max
+C.max = #C:List()
+local oldest = C:List()[1].t
+assert(C:Add({id = "alt-1", t = oldest - 10, who = "Alt", kind = "L", a = 10}) == false)
+assert(C:Add({id = "neu-1", t = now, who = "Neu", kind = "L", a = 10}) == true and C:List()[1].t >= oldest)
+C.max = oldMax
 print("OK test_chronik_204")

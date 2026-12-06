@@ -136,3 +136,74 @@ ONE:RegisterSlash("talentcheck", function()
     end
     DevDB().talentCheck = out
 end, "Prüfen, was Guild Trip aus dem Talentbaum liest")
+
+-- Probe (06.12.2026): Wie ist das Talentfenster von Forever aufgebaut? (fuer die Markierung „als Naechstes“)
+-- /trip talentfenster bei OFFENEM Talentfenster -> gefundenes Fenster, Knopf zum naechsten Talent, sichtbare Rahmen mit
+-- "Talent" im Namen und ihre Methoden zu Knoten/Knoepfen. Chat + GuildTripDevDB.talentFrame.
+ONE:RegisterSlash("talentfenster", function()
+    local out = {frames = {}}
+    local classes = ONE.ns and ONE.ns.classes
+    local Tal = classes and classes.Talents
+    if Tal and Tal.FindTalentUIs then
+        Tal.searchedAt, Tal.uis, Tal.uiPath = nil, nil, nil
+        local list = Tal.FindTalentUIs()
+        out.count = #list
+        out.found = #list > 0 and tostring(Tal.uiPath) or "nichts"
+        local ok, p, step, t = pcall(Tal.Next, Tal)
+        out.next = ok and t and ("%s Knoten %s, frei %s"):format(tostring(t.name), tostring(t.node), tostring(p and p.free)) or "keiner"
+        out.uis = {}
+        for _, ui in ipairs(list) do
+            local okN, name = pcall(function() return ui.GetDebugName and ui:GetDebugName() or ui:GetName() end)
+            local okV, vis = pcall(function() return ui:IsVisible() end)
+            local line = ("%s sichtbar %s"):format(tostring(okN and name), tostring(okV and vis))
+            if ok and t and t.node then
+                local okB, btn = pcall(ui.GetTalentButtonByNodeID, ui, t.node)
+                line = line .. (okB and type(btn) == "table" and (", Knopf gefunden %sx%s"):format(
+                    tostring(btn.GetWidth and btn:GetWidth()), tostring(btn.GetHeight and btn:GetHeight())) or (", kein Knopf: " .. tostring(btn)))
+            end
+            out.uis[#out.uis + 1] = line
+            ONE:Print("  " .. line)
+        end
+        local ui, btn = Tal.FindTalentUI(t and t.node)
+        out.visible = tostring(ui ~= nil)
+        out.button = btn and "ja" or "nein"
+        local okM, b = pcall(Tal.Mark, Tal)
+        out.marked = tostring(okM and b ~= nil)
+    end
+    for name, v in pairs(_G) do
+        if type(name) == "string" and type(v) == "table" and name:find("Talent", 1, true) and #out.frames < 30 then
+            local okV, vis = pcall(function() return v:IsVisible() end)
+            if okV and vis then
+                local meth = {}
+                local okI, idx = pcall(function() return getmetatable(v) and getmetatable(v).__index end)
+                local function Scan(t)
+                    if type(t) ~= "table" then return end
+                    for k, f in pairs(t) do
+                        if type(k) == "string" and type(f) == "function" and (k:find("Node") or k:find("Button")) and #meth < 15 then meth[#meth + 1] = k end
+                    end
+                end
+                Scan(v) if okI then Scan(idx) end
+                local kids = {}
+                for k, c in pairs(v) do if type(k) == "string" and type(c) == "table" and #kids < 12 then kids[#kids + 1] = k end end
+                out.frames[#out.frames + 1] = name .. " | " .. table.concat(meth, ",") .. " | Kinder: " .. table.concat(kids, ",")
+            end
+        end
+    end
+    ONE:Print(("Talentfenster-Probe: gefunden %s, sichtbar %s, Knopf %s, markiert %s"):format(tostring(out.found),
+        tostring(out.visible), tostring(out.button), tostring(out.marked)))
+    ONE:Print(("  %d sichtbare Rahmen mit „Talent“ im Namen – Ergebnis nach /reload gespeichert."):format(#out.frames))
+    DevDB().talentFrame = out
+end, "Prüfen, wie das Talentfenster aufgebaut ist (Fenster vorher öffnen)")
+
+-- Probe (06.12.2026): Welche Texte hat Guild Trip kleiner gesetzt, weil sie nicht passten? (Nutzer: „vergleich mal
+-- die beiden schriften“ – zu lange Knopftexte finden). /trip schrift -> Chat + GuildTripDevDB.fitShrunk
+ONE:RegisterSlash("schrift", function()
+    local list = {}
+    for text, info in pairs((ONE.Fit and ONE.Fit.shrunk) or {}) do
+        list[#list + 1] = ("%s  (-%d, Breite %s)"):format(text, info.by or 0, tostring(info.width and math.floor(info.width + .5)))
+    end
+    table.sort(list)
+    ONE:Print(("Schrift-Probe: %d Texte kleiner gesetzt (seit dem Laden; vorher Fenster öffnen, die du prüfen willst)."):format(#list))
+    for i = 1, math.min(#list, 15) do ONE:Print("  " .. list[i]) end
+    DevDB().fitShrunk = list
+end, "Zeigt Texte, die Guild Trip verkleinern musste")

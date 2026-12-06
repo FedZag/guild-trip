@@ -17,8 +17,8 @@ local nodes = {
     [1] = {spell = 15260, x = 9080, y = 2130, ranks = 5, max = 5, canBuy = false},
     [2] = {spell = 15270, x = 10280, y = 2130, ranks = 0, max = 5, canBuy = true},
     [3] = {spell = 15275, x = 10280, y = 2730, ranks = 2, max = 2, canBuy = false},
-    [4] = {spell = 15273, x = 9080, y = 2730, ranks = 4, max = 5, canBuy = true},
-    [5] = {spell = 14524, x = 1620, y = 2130, ranks = 0, max = 2, canBuy = true},  -- Disziplin
+    [4] = {spell = 15273, x = 9080, y = 2730, ranks = 3, max = 5, canBuy = true},
+    [5] = {spell = 14524, x = 1620, y = 2130, ranks = 2, max = 2, canBuy = false}, -- Disziplin (Schatten-Plan Schritt 1 schon gesetzt)
     [6] = {spell = 14914, x = 5020, y = 2130, ranks = 0, max = 1, canBuy = true},  -- Heilig
     [7] = {spell = 15270, x = 102800, y = 5740, ranks = 0, max = 5, canBuy = false}, -- versteckter Doppel-Knoten
 }
@@ -141,7 +141,7 @@ assert(not Tl:CanSpend(p3, s3, t3) == (t3.canBuy ~= true), "nur kaufbare Knoten"
 
 -- 5c) Ohne ConfigHasStagedChanges (wie offenbar in Forever): Rang ist sofort gestiegen -> keine Bestaetigung
 C_Traits.ConfigHasStagedChanges = nil
-nodes[4].ranks = 4
+nodes[4].ranks = 3 -- Plan will Rang 4
 free = 1
 local beforeCommits = commits
 local ok = Tl:Spend(select(3, Tl:Next()))

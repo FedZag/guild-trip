@@ -259,11 +259,22 @@ end
 function G:BuildSlider(row, w, s)
     local ui = ONE.UI
     local cvar = s[1]
+    -- im Raster der Optionen (06.12.2026): Beschriftung links, rechts Regler · Standard · Wert
+    local slider, value, stdX, stdY
     local sw = math.min(w - 110, 300)
-    ui.OptionLabel(row, T(s[2]), "GTFont_GameFontHighlight", 4, -2, sw - 60, "text")
-    local value = ui.OptionLabel(row, "", "GTFont_GameFontHighlight", sw - 56, -2, 60, "text")
-    if value.SetJustifyH then value:SetJustifyH("RIGHT") end
-    local slider = ui.OptionSlider(row, 4, -22, sw)
+    if ui.OptionSliderRow then
+        slider, value = ui.OptionSliderRow(row, w, s[2])
+        local c, valueW = row.cols, (ui.OPTION_GRID and ui.OPTION_GRID.valueW) or 48
+        local slW = math.max(60, c.controlW - valueW - 8 - 80 - 8)
+        if slider.SetWidth then slider:SetWidth(slW) end
+        stdX, stdY = c.controlX + slW + 8, -1
+    else
+        ui.OptionLabel(row, T(s[2]), "GTFont_GameFontHighlight", 4, -2, sw - 60, "text")
+        value = ui.OptionLabel(row, "", "GTFont_GameFontHighlight", sw - 56, -2, 60, "text")
+        if value.SetJustifyH then value:SetJustifyH("RIGHT") end
+        slider = ui.OptionSlider(row, 4, -22, sw)
+        stdX, stdY = sw + 16, -18
+    end
     slider:SetMinMaxValues(s[4], s[5])
     slider:SetValueStep(s[6])
     local updating
@@ -287,7 +298,7 @@ function G:BuildSlider(row, w, s)
         slider:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     end
     if ONE.Widgets and ONE.Widgets.Button then
-        ONE.Widgets:Button(row, T("Standard"), 80, 20, "TOPLEFT", sw + 16, -18, function()
+        ONE.Widgets:Button(row, T("Standard"), 80, 22, "TOPLEFT", stdX, stdY, function()
             G:Reset(cvar, false)
             if ui.Refresh then ui:Refresh() end
         end)
@@ -298,7 +309,7 @@ function G:BuildSlider(row, w, s)
         if n and slider.SetValue then slider:SetValue(n) end
         updating = nil
         value:SetText(G.Format(cvar, n))
-    end, 48
+    end, (not ui.OptionSliderRow) and 48 or nil
 end
 
 -- ===== Für deinen Rechner =====

@@ -242,6 +242,14 @@ Methods.GetLeft = function() return 400 end
 Methods.GetTop = function() return 700 end
 f.scripts.OnDragStop(f)
 assert(ONE.db.skillsWindow.pos[1] == 400 and ONE.db.skillsWindow.pos[2] == 700)
+-- Groesse aendern: Fenster bleibt an derselben Bildschirmstelle (Pruefung 06.12.)
+Methods.SetScale = function(s2, v) s2.scale = v end
+Methods.GetScale = function(s2) return s2.scale or 1 end
+S.LOOK.scale.set(1.25)
+assert(f.scale == 1.25 and f.anchor and f.anchor[4] == 320 and f.anchor[5] == 560, "Versatz umgerechnet")
+assert(ONE.db.skillsWindow.pos[1] == 320 and ONE.db.skillsWindow.pos[2] == 560)
+S.LOOK.scale.set(1)
+Methods.SetScale, Methods.GetScale = nil, nil
 S:Toggle()
 assert(not f.shown)
 
@@ -300,6 +308,12 @@ for _, t in ipairs(wg.tiles) do
     if t.name == "Streitkolben" then assert(t.rank == 45) end
 end
 assert(not (ONE.db.skillsSeen and next(ONE.db.skillsSeen) and select(2, next(ONE.db.skillsSeen))["Kochkunst"]), "Berufe nicht doppelt")
+-- dieselbe Waffe unter zwei Namen (Spielsprache gewechselt): nur einmal, hoechster Wert
+S:Seen()["Maces"] = 50
+local maces = 0
+for _, r in ipairs(S:SeenRows({})) do if r.key == "mace1" then maces = maces + 1 assert(r.rank == 50) end end
+assert(maces == 1, "Streitkolben/Maces nur einmal")
+S:Seen()["Maces"] = nil
 GetNumSkillLines, GetSkillLineInfo, GetProfessions, GetProfessionInfo = keepN, keepI, nil, nil
 
 -- 12) Randleiste (Nutzer 06.12.2026: Symbole + Mouseover, Standard links, frei verschiebbar)
@@ -360,6 +374,8 @@ S.events.scripts.OnEvent(S.events, "PLAYER_ENTERING_WORLD")
 assert(not rail.shown, "ausgeblendet bleibt nach Reload aus")
 slash.skills.fn("")
 assert(rail.shown and not ONE.db.skillsWindow.railHidden, "/trip skills holt sie zurueck")
+slash.skills.fn("zeigen") slash.skills.fn("zeigen")
+assert(rail.shown and not ONE.db.skillsWindow.railHidden, "„zeigen“ klappt nie zu (Leitfaden)")
 slash.skills.fn("rand")
 assert(ONE.db.skillsWindow.railPoint == nil and not ONE.db.skillsWindow.railHoriz and rail.anchor[1] == "TOPLEFT")
 -- nach Reload: Leiste kommt von selbst

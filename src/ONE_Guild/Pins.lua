@@ -288,7 +288,7 @@ function Pins:FocusMember(name)
     end
     local peer=self:GetPeer(name)
     if not peer then
-        self:SetStatus("Keine aktuelle Guild-Trip-Position von "..DisplayName(name).." empfangen.")
+        self:SetStatus(T("Keine aktuelle Guild-Trip-Position von %s empfangen.", DisplayName(name)))
         return false
     end
     self.selected=peer.name
@@ -297,7 +297,7 @@ function Pins:FocusMember(name)
     elseif type(ToggleWorldMap)=="function" and not (_G.WorldMapFrame and _G.WorldMapFrame:IsShown()) then
         ToggleWorldMap()
     end
-    self:SetStatus("Position von "..DisplayName(peer.name).." hervorgehoben.")
+    self:SetStatus(T("Position von %s hervorgehoben.", DisplayName(peer.name)))
     self:Refresh()
     if C_Timer and C_Timer.After then C_Timer.After(.15,function() self:Refresh() end) end
     return true

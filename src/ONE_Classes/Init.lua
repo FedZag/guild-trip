@@ -24,6 +24,14 @@ if ONE.RegisterFeature then
         get = function() return classes.Ranks:Enabled() end, set = function(on) classes.Ranks:SetEnabled(on) end})
     ONE:RegisterFeature("classes.talentHint", {module = "classes", section = "Talente", order = 31, label = "Hinweis bei freiem Talentpunkt",
         tooltip = "Chatzeile und „!“ an der Minimap, wenn ein Talentpunkt frei ist."})
+    ONE:RegisterFeature("classes.talentMark", {module = "classes", section = "Talente", order = 32, label = "Nächsten Punkt im WoW-Talentfenster markieren",
+        tooltip = "Blauer, pulsierender Rahmen um das Talent, das laut deinem Plan als Nächstes dran ist, und eine Zeile im Tooltip. Nur wenn ein Punkt frei ist. WoWs eigene Farben bleiben: Grün = möglich, Gelb = voll.",
+        get = function() local f = type(ONE.db.features) == "table" and ONE.db.features return not (f and f["classes.talentMark"] == false) end,
+        set = function(on)
+            ONE.db.features = type(ONE.db.features) == "table" and ONE.db.features or {}
+            ONE.db.features["classes.talentMark"] = on and true or false
+            pcall(classes.Talents.Mark, classes.Talents)
+        end})
     ONE:RegisterFeature("classes.gear", {module = "classes", section = "Ratgeber", order = 11, label = "Ausrüstung bewerten (Tooltip)",
         tooltip = "Zeile im Gegenstands-Tooltip: besser oder schlechter für deinen Spielstil als das, was du trägst."})
     ONE:RegisterFeature("classes.questReward", {module = "classes", section = "Ratgeber", order = 14, label = "Hinweise bei Quest-Belohnungen",
