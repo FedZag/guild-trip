@@ -11,7 +11,8 @@
 -- Ergebnis (Format wie bisher, erweitert):
 --   Data.lua  GuildTripQuestDB.q[id] = {stufe, mindeststufe, volk, klasse, vorquests(eine von), geber, abgabe, ziele,
 --                                       vorquests(alle), schliesst_aus, EP, naechste_in_kette, hoechststufe, gebiet,
---                                       beruf {skill, mindestwert} – nur wenn noetig}
+--                                       beruf {skill, mindestwert} – nur wenn noetig, Startgegenstand,
+--                                       Quest-Gegenstand (sourceItemId) – nur wenn vorhanden}
 --             GuildTripQuestDB.n[nr] = {fraktion, karte, x, y, karte, x, y, …} (nr > 0 NPC, nr < 0 Objekt,
 --                                       nr >= 9000000 Erkundungsort der Quest nr-9000000)
 --   Names_deDE.lua / Names_enUS.lua  Questtitel und NPC-/Objektnamen
@@ -268,7 +269,10 @@ for _, id in ipairs(ids) do
                 List(d[12]), List(d[16]), XP[id] or 0, d[22] or 0, d[32] or 0, d[17] or 0,
                 -- Beruf noetig (requiredSkill {Beruf, Mindestwert}), z. B. Lederverarbeitung (Spieltest 21.11.2026:
                 -- Kamari "Bestien des Donnergrats" nur fuer Lederverarbeiter)
-                type(d[18]) == "table" and tonumber(d[18][1]) and {d[18][1], d[18][2] or 1} or nil, startItem}
+                type(d[18]) == "table" and tonumber(d[18][1]) and {d[18][1], d[18][2] or 1} or nil, startItem,
+                -- Feld 17: Gegenstand, den man mit der Quest bekommt (sourceItemId, z. B. Knueppel des Vorarbeiters bei
+                -- "Faule Peons"); hat er eine Benutzen-Wirkung, zeigt der Kasten einen Knopf (Spieltest 05.12.2026)
+                tonumber(d[11]) and d[11] > 0 and d[11] or nil}
             kept = kept + 1
         else
             skipped = skipped + 1
@@ -297,9 +301,10 @@ for id in pairs(q) do qids[#qids + 1] = id end
 table.sort(qids)
 for _, id in ipairs(qids) do
     local e = q[id]
-    f:write(string.format("[%d]={%d,%d,%d,%d,%s,%s,%s,%s,%s,%s,%d,%d,%d,%d%s%s},\n", id, e[1], e[2], e[3], e[4],
+    f:write(string.format("[%d]={%d,%d,%d,%d,%s,%s,%s,%s,%s,%s,%d,%d,%d,%d%s%s%s},\n", id, e[1], e[2], e[3], e[4],
         L(e[5]), L(e[6]), L(e[7]), L(e[8]), L(e[9]), L(e[10]), e[11], e[12], e[13], e[14],
-        (e[15] or e[16]) and ("," .. L(e[15])) or "", e[16] and ("," .. e[16]) or ""))
+        (e[15] or e[16] or e[17]) and ("," .. L(e[15])) or "", (e[16] or e[17]) and ("," .. (e[16] or "false")) or "",
+        e[17] and ("," .. e[17]) or ""))
 end
 f:write("}\nD.n = {\n")
 local nids = {}

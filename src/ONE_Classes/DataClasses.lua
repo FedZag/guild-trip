@@ -226,13 +226,24 @@ hunter[3].talents = { -- Ueberleben
 }
 
 -- ===== Magier =====
+-- Hilfe-Leiste fuer alle Magier (5.12.2026, Nutzer-Abgleich): Eisruestung ab 30 statt Frostruestung,
+-- Mana-Edelstein (hoechster bekannter), Teleports der eigenen Fraktion; Magie verstaerken entfaellt (selten).
+local MAGE_HELP = {title = "Hilfe", bar = 3, slots = {
+    {1459, "Intelligenz"}, {{7302, 168}, "Rüstung"}, {6117, "Magierüstung"}, {587, "Essen"}, {5504, "Wasser"},
+    {475, "Fluch weg"}, {130, "Schweben"}, {604, "Dämpfen"}, {{10054, 10053, 3552, 759}, "Edelstein"},
+    {{3567, 3561}, "Teleport"}, {{3563, 3562}, "Teleport 2"}}}
 local MAGE_SHARED = {
     {title = "Notfall", bar = 2, slots = {
         {1953, "Blinzeln"}, {1463, "Manaschild"}, {11426, "Barriere"}, {11958, "Eisblock"}, {12051, "Mana"},
-        {2139, "Gegenzauber"}, {118, "Schaf"}}},
-    {title = "Hilfe", bar = 3, slots = {
-        {1459, "Intelligenz"}, {168, "Rüstung"}, {6117, "Magierüstung"}, {587, "Essen"}, {5504, "Wasser"},
-        {475, "Fluch weg"}, {130, "Schweben"}, {604, "Dämpfen"}, {1008, "Verstärken"}}},
+        {2139, "Gegenzauber"}, {118, "Schaf"}, {543, "Feuerschutz"}, {6143, "Frostschutz"}}},
+    MAGE_HELP,
+}
+-- Frost: Blinzeln und Gegenzauber liegen auf der Kampfleiste (Tasten), dafuer Arkane Explosion hier
+local MAGE_SHARED_FROST = {
+    {title = "Notfall", bar = 2, slots = {
+        {1463, "Manaschild"}, {11426, "Barriere"}, {11958, "Eisblock"}, {12051, "Mana"}, {118, "Schaf"},
+        {1449, "Mehrere"}, {543, "Feuerschutz"}, {6143, "Frostschutz"}}},
+    MAGE_HELP,
 }
 -- Kampfleisten je Ausrichtung (Forever-Guides Nov. 2026: Warcraft Tavern, kami-labs/Mobalytics,
 -- zusammengefasst und an unsere Plaetze angepasst; Talent-Plaetze ab Taste 9).
@@ -247,8 +258,11 @@ local MAGE_ARCANE = {{116, "Bremsen", exact = 27}, {5143, "Salve"}, {2136, "Erle
     {WAND, "Sparen"}, {1449, "Nah"}, {10, "Blizzard"}}
 local MAGE_FIRE = {{133, "Füller"}, {2136, "Sofort"}, {2948, "Versengen"}, {122, "Einfrieren"}, {5143, "Salve"},
     {WAND, "Sparen"}, {2120, "Mehrere"}, {116, "Bremsen"}}
-local MAGE_FROST = {{116, "Füller"}, {5143, "Salve"}, {122, "Einfrieren"}, {2136, "Sofort"}, {120, "Kegel"},
-    {WAND, "Sparen"}, {10, "Blizzard"}, {1449, "Mehrere"}}
+-- Frost (5.12.2026): Eislanze gleich neben Frostblitz (Taste 2, ausgegraut bis gelernt); Feuerschlag teilt
+-- sich seit 3.11. die 8 s Abklingzeit mit Eislanze (Spieldaten 71309: Kategorie 19) -> nur noch bis Eislanze.
+-- Blinzeln/Gegenzauber auf Tasten (Leiste 2 hat ohne eigene Belegung keine Tasten).
+local MAGE_FROST = {{116, "Füller"}, {1312002, "Eislanze"}, {122, "Einfrieren"}, {120, "Kegel"}, {WAND, "Sparen"},
+    {2136, "Sofort"}, {1953, "Blinzeln"}, {2139, "Gegenzauber"}, {5143, "Salve"}, {10, "Blizzard"}}
 Data.classes.MAGE = {
     name = "Magier", specs = {"Arkan", "Feuer", "Frost"}, defaultSpec = 3,
     -- Kurz: Vor- und Nachteile je Spielstil (Auswahl auf der Klassen-Seite)
@@ -266,10 +280,10 @@ Data.classes.MAGE = {
             "Vorher: Arkane Intelligenz, Frostrüstung · 9 vorab · 1 Füller · 2 sobald bereit · 3 bis 5 Versengen-Stapel · 9 bei 3x Aufwärmen · 5 bei Geschosssalve · nah: 4 und Blinzeln · Mana knapp: 6",
             {"Zauberschaden", "Intelligenz", "Willenskraft"},
             {[1] = {{11366, "Pyroschlag"}, {11113, "Druckwelle"}, {11129, "Verbrennung"}}}),
-        [3] = Build(MAGE_FROST, MAGE_SHARED,
-            "Vorher: Arkane Intelligenz, Frostrüstung · 1 Füller · 9 bei Eisige Finger oder eingefroren · 2 bei Geschosssalve · nah: 3, dann 9 · 5 nach 3 · Mana knapp: 6",
+        [3] = Build(MAGE_FROST, MAGE_SHARED_FROST,
+            "Vorher: Arkane Intelligenz, Frostrüstung (ab 30 Eisrüstung) · 1 Füller · 2 bei Eisige Finger oder eingefroren · nah: 3, dann 2 · 4 nach 3 · 9 bei Geschosssalve · weg: 7 · Zauber unterbrechen: 8 · Mana knapp: 5",
             {"Zauberschaden", "Intelligenz", "Willenskraft"},
-            {[1] = {{1312002, "Eislanze"}, {12472, "Kälte"}}}),
+            {[1] = {{12472, "Kälte"}}}),
     },
     buffs = {{ids = {1459}, also = {23028}}, {ids = {168}, also = {7302, 6117}}},
     tips = {
@@ -298,8 +312,8 @@ mage[2].situations = {
     raid = {flow = "9 vorab · 3 hält 5 Stapel · 11 bei 5 Stapeln · 9 bei 3x Aufwärmen · 2 sobald bereit · 1 Füller"},
 }
 mage[3].situations = {
-    dungeon = {flow = "Tank zieht zuerst · 1 Füller · 9 bei Eisige Finger · 7 bei 4+ Gegnern · 5 bei 3+ nah · 3 wenn es eng wird"},
-    raid = {flow = "Eisbarriere vorab · 1 Füller · 9 bei Eisige Finger · 2 bei Geschosssalve · 10 mit Abklingzeiten"},
+    dungeon = {flow = "Tank zieht zuerst · 1 Füller · 2 bei Eisige Finger · 10 bei 4+ Gegnern · 4 bei 3+ nah · 3 wenn es eng wird · 8 gegen Zauberer"},
+    raid = {flow = "Eisbarriere vorab · 1 Füller · 2 bei Eisige Finger · 9 bei Geschosssalve · 11 mit Abklingzeiten"},
 }
 -- Talentplaene Stufe 10-60 (Reihenfolge = ein Punkt je Stufe; {Talent, Zielrang}).
 -- Reihen-Freischaltung (5 Punkte je Reihe) ist eingerechnet.
@@ -544,10 +558,11 @@ druid[3].situations = {
     dungeon = {flow = "Verjüngung auf den Tank · Rasche Heilung, wenn Verjüngung drauf ist · Nachwachsen bei viel Schaden · Wildwuchs bei Gruppenschaden – heilt jetzt doppelt so stark, nur im Stehen"},
     raid = {flow = "Verjüngung verteilt halten · Wildwuchs bei Gruppenschaden, alle 6 s (nur im Stehen) · Rasche Heilung im Notfall · Schnelligkeit der Natur + Wildwuchs = sofort"},
 }
-druid[1].talents = { -- Gleichgewicht
-    {16814, 5}, {16845, 3}, {16821, 2}, {1223083, 1}, {16819, 2}, {16918, 2}, {5570, 1}, {16850, 4},
-    {408248, 3}, {17245, 2}, {16896, 5}, {24858, 1}, {1223081, 5}, {16850, 5}, {16909, 4},
-    {17063, 5}, {17069, 5},
+druid[1].talents = { -- Gleichgewicht (Baum seit Forever-Hotfix 25.11.2026: Verb. Sternenfeuer nur 2 Raenge,
+    -- Mondfuror weg, dafuer Traumzustand – hilft nur beim Anregen anderer, darum beim Leveln nicht)
+    {16814, 5}, {16845, 3}, {16821, 2}, {1223083, 1}, {16819, 2}, {16918, 2}, {5570, 1}, {16850, 2},
+    {16909, 2}, {408248, 3}, {17245, 2}, {1223081, 5}, {24858, 1}, {16909, 5}, {16880, 1}, {1223082, 2},
+    {17063, 5}, {17069, 5}, {17106, 3}, {16918, 3},
 }
 druid[2].talents = { -- Wilder Kampf (Katze und Baer)
     {16934, 5}, {16929, 3}, {16940, 2}, {1238122, 1}, {16942, 2}, {16998, 2}, {1328617, 1}, {1328613, 1},
@@ -707,10 +722,10 @@ mage[2].stages = { -- Feuer (Lernstufen aus den Spieldaten 70959: Feuerball 1, F
     {upTo = 27, flow = "Stufe 20–27 – vorher: Frostrüstung, Arkane Intelligenz · 9 vorab · 1 Füller · 2 sobald bereit · ab 25: 9 bei 3x Aufwärmen · ab 26: 3 bis 5 Versengen-Stapel · nah: 4 und Blinzeln · Mana knapp: 6"},
 }
 mage[3].stages = { -- Frost (Lernstufen aus den Spieldaten 70959: Frostblitz 4, Feuerschlag 6, Geschosse 8, Frostnova 10,
-    -- Arkane Explosion 14, Blizzard 20, Kältekegel 26; Talente laut Plan: Geschosssalve 15, Eislanze 27)
-    {upTo = 9, flow = "Stufe 1–9 – vorher: Frostrüstung, Arkane Intelligenz · vor Stufe 4 Feuerball (liegt schon auf der Leiste) · ab 4: 1 bis tot (bremst, Nahkämpfer erreichen dich kaum) · fast tot: 4 (ab 6) · ab 8: 2 bei vollem Mana · Mana knapp: 6, sobald du einen Zauberstab hast · Wasser herbeizaubern ab 4"},
-    {upTo = 19, flow = "Stufe 10–19 – vorher: Frostrüstung, Arkane Intelligenz · 1 Füller · nah: 3, zurückgehen, weiter 1 · Geschosssalve (ab 15): sofort 2 · fast tot: 4 oder 6 · mehrere nah: 3, dann 8 (ab 14) · Mana knapp: 6"},
-    {upTo = 26, flow = "Stufe 20–26 – vorher: Frostrüstung, Arkane Intelligenz · 1 Füller · Geschosssalve: sofort 2 · nah: 3, zurückgehen, weiter 1 · mehrere: 7 · ab 26: 5 nach 3 · fast tot: 4 · Mana knapp: 6"},
+    -- Arkane Explosion 14, Blinzeln 20, Blizzard 20, Gegenzauber 24, Kältekegel 26; Talente laut Plan: Geschosssalve 15, Eislanze 27)
+    {upTo = 9, flow = "Stufe 1–9 – vorher: Frostrüstung, Arkane Intelligenz · vor Stufe 4 Feuerball (liegt schon auf der Leiste) · ab 4: 1 bis tot (bremst, Nahkämpfer erreichen dich kaum) · fast tot: 6 (ab 6) · ab 8: 9 bei vollem Mana · Mana knapp: 5, sobald du einen Zauberstab hast · Wasser herbeizaubern ab 4"},
+    {upTo = 19, flow = "Stufe 10–19 – vorher: Frostrüstung, Arkane Intelligenz · 1 Füller · nah: 3, zurückgehen, weiter 1 · Geschosssalve (ab 15): sofort 9 · fast tot: 6 oder 5 · mehrere nah: 3, dann Arkane Explosion (Leiste 2) · Mana knapp: 5"},
+    {upTo = 26, flow = "Stufe 20–26 – vorher: Frostrüstung, Arkane Intelligenz · 1 Füller · Geschosssalve: sofort 9 · nah: 3, dann 6 und zurückgehen oder 7 · mehrere: 10 · ab 26: 4 nach 3 · Zauberer: 8 (ab 24) · Mana knapp: 5"},
 }
 
 warlock[1].stages = { -- Gebrechen (Lernstufen aus den Spieldaten 70959: Schattenblitz 1, Feuerbrand 1, Wichtel 1, Dämonenhaut 1,
@@ -834,7 +849,8 @@ druid[3].stages = {
 -- Platznummer in den Ablauf-Texten (Leveln/Dungeon/Raid) per slotMap umgeschrieben.
 -- Talent-Plaetze (9-11) bleiben, Zahlen wie "Stufe 20", "5 Stapel", "Leiste 2" bleiben.
 local KEY_OVERRIDE = {
-    MAGE = {[1] = {1, 2, 3, 6, 4, 5, 7, 8}},      -- Arkan: vor Stufe 20 ist Frostblitz der Hauptzauber
+    MAGE = {[1] = {1, 2, 3, 6, 4, 5, 7, 8},       -- Arkan: vor Stufe 20 ist Frostblitz der Hauptzauber
+        [3] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}},   -- Frost: Plaetze wie im Bauplan (Abgleich 5.12.2026)
     ROGUE = {[1] = {1, 6, 2, 4, 3, 7, 5, 8}, [3] = {1, 6, 3, 4, 2, 5, 7, 8}}, -- Verstohlenheit zuerst
 }
 -- Ist die Zahl an dieser Stelle ein Platz-Bezug? (nicht "Stufe 20", "5 Stapel", "3x" …)
@@ -951,4 +967,4 @@ Raid(warlock[2], {{18174, 1}, {17810, 1}, {18697, 2}, {18769, 5}, {17793, 5}, {1
 Raid(warlock[3], {{18174, 5}, {17810, 5}, {17793, 5}, {17788, 5}, {17778, 2}, {18288, 1}, {18827, 2}, {427712, 3}, {17959, 5}, {17877, 1}, {1310949, 5}, {17927, 3}, {1293817, 1}, {412751, 3}, {426316, 5}})
 Raid(shaman[1], {{16039, 5}, {16035, 5}, {16255, 5}, {16179, 5}, {16040, 2}, {16578, 3}, {16038, 3}, {1223033, 3}, {29187, 3}, {16164, 1}, {408510, 1}, {29062, 3}, {28999, 2}, {16120, 1}, {408438, 3}, {16089, 5}, {16166, 1}})
 Raid(shaman[2], {{16035, 5}, {16255, 5}, {17485, 4}, {16179, 5}, {30160, 3}, {415140, 3}, {1223033, 3}, {16266, 3}, {1223030, 1}, {16256, 5}, {17364, 1}, {16262, 2}, {16268, 1}, {30812, 2}, {1223031, 2}, {408498, 5}, {425336, 1}})
-Raid(druid[1], {{16814, 5}, {1223081, 5}, {17003, 5}, {16845, 3}, {16821, 2}, {1223082, 2}, {16819, 2}, {17069, 5}, {1223083, 1}, {5570, 1}, {16909, 5}, {16850, 5}, {16880, 1}, {408248, 3}, {16896, 5}, {24858, 1}})
+Raid(druid[1], {{16814, 5}, {1223081, 5}, {17003, 5}, {16845, 3}, {16821, 2}, {1223082, 2}, {16819, 2}, {17069, 5}, {1223083, 1}, {5570, 1}, {16909, 5}, {16850, 2}, {16880, 1}, {408248, 3}, {408258, 5}, {24858, 1}, {17106, 3}})  -- 25.11.: Traumzustand statt Mondfuror

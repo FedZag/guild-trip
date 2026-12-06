@@ -493,3 +493,6 @@ EN["Die übrigen Schritte gehen erst ab dieser Stufe – bis dahin führt dich d
 EN["Vorquest für %s – nur darauf konzentrieren?"] = "Prerequisite for %s – focus on it?"
 EN["Klicken: Die Führung zeigt nur noch die Vorquests und Dungeon-Quests dieses Dungeons, mit dem kürzesten Weg. Rechtsklick: nicht mehr fragen."] = "Click: the guide only shows the prerequisite and dungeon quests of this dungeon, by the shortest way. Right-click: don't ask again."
 EN["(zu hoch)"] = "(too high)"
+EN["Quest-Gegenstand"] = "Quest item"
+EN["Für: %s"] = "For: %s"
+EN["Klicken: Gegenstand benutzen"] = "Click: use item"

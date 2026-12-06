@@ -792,6 +792,12 @@ EN["Willkommen, %s!"] = "Welcome, %s!"
 EN["Willkommen zurück, %s!"] = "Welcome back, %s!"
 EN["Begrüßung mit Klassen-Melodie abspielen"] = "Play the greeting with class melody"
 
+-- Neu in 0.9.4
+EN["Neu: Ablauf-Leiste – dein Kampfablauf als Symbole samt Taste, frei verschiebbar, passend zu Stufe, Spielstil und Situation (einschalten unter Optionen › Klasse › Leisten)"] = "New: rotation bar – your combat rotation as icons with their keys, movable, matching your level, play style and situation (turn on under Options › Class › Bars)"
+EN["Klassen an Forever 1.60.1.71309 angepasst: neue Gleichgewicht-Talentpläne, Frost-Magier mit Eislanze auf Taste 2, Feuer- und Frostzauberschutz für alle Magier"] = "Classes updated for Forever 1.60.1.71309: new Balance talent plans, Frost Mage with Ice Lance on key 2, Fire and Frost Ward for all Mages"
+EN["Quest-Kasten: Knopf zum Benutzen des Quest-Gegenstands; eine angefangene Quest bleibt oben, bis ihr Ziel erledigt ist"] = "Quest box: button to use the quest item; a started quest stays on top until its goal is done"
+EN["Belohnungsfenster: sofort nutzbare Waffe vor einer, die man erst lernen muss"] = "Reward window: a weapon you can use right away is recommended before one you still have to learn"
+EN["Lange Auswahllisten (z. B. alle Personen bei Berufen) blättern mit dem Mausrad"] = "Long selection lists (e.g. all people in Professions) scroll with the mouse wheel"
 -- Neu in 0.9.3
 EN["Begrüßung beim Einloggen: eine eigene, kurze Melodie zu deiner Klasse und „Willkommen zurück, Name!“ in Klassenfarbe (abschaltbar unter Optionen › Klänge, /trip begruessung zum Probehören)"] = "Greeting at login: a short melody of its own for your class and “Welcome back, name!” in your class colour (can be turned off under Options › Sounds, /trip begruessung to listen)"
 EN["Rückmeldung aus dem Spiel: /trip feedback schickt Fehler, Wünsche und Ideen direkt an den Entwickler (in dessen Gilde)"] = "Feedback from the game: /trip feedback sends bugs, wishes and ideas straight to the developer (in the developer's guild)"

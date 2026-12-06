@@ -67,6 +67,13 @@ for i = 1, 3 do
     local b = FS()
     b.Name = FS()
     b.Name:SetPoint("LEFT", "NameFrame", "LEFT", 15, 0)
+    -- Blizzard: Namensfeld so hoch wie der Knopf, mittig ausgerichtet
+    b.Name.jv, b.Name.h = "MIDDLE", 38
+    function b.Name:GetJustifyV() return self.jv end
+    function b.Name:SetJustifyV(v) self.jv = v end
+    function b.Name:GetHeight() return self.h end
+    function b.Name:SetHeight(h) self.h = h end
+    function b.Name:GetFont() return "Fonts\\FRIZQT__.TTF", 12 end
     b.Icon = FS()
     function b:CreateFontString() return FS() end
     function b:CreateTexture() return FS() end
@@ -118,9 +125,13 @@ assert(buttons[2].pts[1][2] == buttons[1] and buttons[2].pts[1][5] == 0, "angeha
 assert(buttons[2].Name.lines == 1, "Name einzeilig")
 assert(buttons[2].oneCheck and buttons[2].oneCheck.shown, "Haken an der Empfehlung")
 assert(buttons[3].oneCoin and buttons[3].oneCoin.shown, "Muenze an der Gold-Belohnung")
-assert(buttons[1].oneTag.color and buttons[1].oneTag.color < .3, "Zeile dunkel auf Pergament")
+-- Spielbild 05.12.2026: Zeile rutschte unter den Knopf aufs Pergament -> Name oben, Zeile fest darunter im Knopf, hell
+assert(buttons[1].oneTag.color and buttons[1].oneTag.color > .7, "Zeile hell im dunklen Namensfeld")
+assert(buttons[2].Name.jv == "TOP" and buttons[2].Name.h == 14, "Name oben, eine Zeile hoch")
+local tp = buttons[2].oneTag.pts[1]
+assert(tp[1] == "TOPLEFT" and tp[2] == buttons[2].Name and tp[3] == "TOPLEFT" and tp[5] == -15, "Zeile fest unter dem Namen")
 local short = buttons[1].oneTag.text
-assert(not short:find("Schlechter", 1, true) and short:find("50c", 1, true) and short:find("9b1c1c", 1, true), short)
+assert(not short:find("Schlechter", 1, true) and short:find("50c", 1, true) and short:find("ff6060", 1, true), short)
 -- Blizzard baut neu auf (setzt Text/Hoehe zurueck) -> nichts doppelt, Hoehe nicht zweimal abgezogen
 ct.text, ct.h, rf.h = "Wählt eine Belohnung:", 12, 100
 buttons[1].pts = {{"TOPLEFT", rf, "TOPLEFT", 0, -30}}
@@ -131,6 +142,7 @@ QR:Restore()
 assert(ct.text == "Wählt eine Belohnung:" and ct.h == 12 and rf.h == 100, "Restore: " .. rf.h)
 assert(buttons[1].pts[1][5] == -30, "Knopf zurueck")
 assert(buttons[2].Name.pts[1][2] == "NameFrame" and buttons[2].Name.lines == 2 and not buttons[2].oneTag.shown)
+assert(buttons[2].Name.jv == "MIDDLE" and buttons[2].Name.h == 38, "Restore: Blizzards Ausrichtung und Hoehe")
 assert(not buttons[2].oneCheck.shown and not buttons[3].oneCoin.shown)
 assert(not chose, "waehlt nie selbst")
 -- abgeschaltet: nichts
@@ -156,4 +168,21 @@ QR.open = nil
 hooked(nil, QuestFrameRewardPanel)
 assert(applied == 1, "nur Abgabe-Fenster: " .. applied)
 QR.Apply = realApply
+-- Spielbild 05.12.2026: "pro Sek.." – kein doppelter Punkt vor dem Waffenmeister-Hinweis
+local mr = c.Gear.MainReason
+c.Gear.MainReason = function() return "+1.2 Waffenschaden pro Sek." end
+local s2 = QR.Summary({best = 1, list = {{name = "Primitive Keule", r = {verdict = "better"}, learn = {name = "Einhandstreitkolben"}}}})
+assert(s2:find("pro Sek. Einhandstreitkolben musst du erst", 1, true) and not s2:find("..", 1, true), s2)
+c.Gear.MainReason = mr
+-- Nutzer 05.12.2026: sofort nutzbare Waffe vor einer, die man erst lernen muss
+local judge, wtl = c.Gear.Judge, c.Gear.WeaponToLearn
+c.Gear.Judge = function(_, link) return {verdict = "better", diff = link == "item:2" and 5 or 1} end
+c.Gear.WeaponToLearn = function(link) if link == "item:2" then return {name = "Einhandstreitkolben"} end end
+local ev3 = QR.Evaluate({{link = "item:2", name = "Keule"}, {link = "item:3", name = "Dolch"}}, p, def, build)
+assert(ev3.best == 2, "nutzbarer Dolch vor der Keule zum Lernen")
+assert(QR.Tag(ev3.list[1], false, false):find("Erst lernen", 1, true), "Keule: erst lernen")
+c.Gear.Judge = function(_, link) return link == "item:2" and {verdict = "better", diff = 5} or {verdict = "cannot"} end
+local ev4 = QR.Evaluate({{link = "item:2", name = "Keule"}, {link = "item:4", name = "Platte"}}, p, def, build)
+assert(ev4.best == 1 and QR.Summary(ev4):find("erst beim Waffenmeister lernen", 1, true), "nur die Lern-Waffe besser: trotzdem mit Hinweis")
+c.Gear.Judge, c.Gear.WeaponToLearn = judge, wtl
 print("OK test_questreward_185")

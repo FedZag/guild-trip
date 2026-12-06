@@ -281,47 +281,93 @@ function Glass:OpenMenu(owner, list, CurrentText, Select, width)
     end
     local current = CurrentText()
     local rowH = 20
-    for i, o in ipairs(list) do
-        local r = m.rows[i]
-        if not r then
-            r = CreateFrame("Button", nil, m)
-            r.sel = self:Surface(r, "select")
-            r.text = r:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
-            r.text:SetPoint("LEFT", r, "LEFT", 22, 0)
-            r.text:SetPoint("RIGHT", r, "RIGHT", -8, 0)
-            r.text:SetJustifyH("LEFT")
-            r.mark = r:CreateTexture(nil, "OVERLAY")
-            r.mark:SetTexture(self.tex.circle)
-            r.mark:SetSize(6, 6)
-            r.mark:SetPoint("LEFT", r, "LEFT", 9, 0)
-            r:SetScript("OnEnter", function(self2)
-                self2.sel.hover = true Glass:Paint(self2.sel)
-                if self2.tip and GameTooltip then
-                    GameTooltip:SetOwner(self2, "ANCHOR_RIGHT")
-                    GameTooltip:SetText(self2.label or "", 1, .82, 0)
-                    GameTooltip:AddLine(self2.tip, 1, 1, 1, true)
-                    GameTooltip:Show()
-                end
-            end)
-            r:SetScript("OnLeave", function(self2) self2.sel.hover = false Glass:Paint(self2.sel) if GameTooltip then GameTooltip:Hide() end end)
-            m.rows[i] = r
-        end
-        r:ClearAllPoints()
-        r:SetPoint("TOPLEFT", m, "TOPLEFT", 6, -6 - (i - 1) * rowH)
-        r:SetSize(width - 12, rowH)
-        r.label, r.tip = o.text, o.tooltip
-        r.text:SetText(o.text)
-        local on = o.text == current
-        r.sel.on = on
-        Glass:Paint(r.sel)
-        local g = Glass:Palette().glow
-        r.mark:SetVertexColor(g[1], g[2], g[3], 1)
-        if on then r.mark:Show() else r.mark:Hide() end
-        r:SetScript("OnClick", function() Glass:CloseMenu() Select(o.value) end)
-        r:Show()
+    -- Lange Listen (z. B. alle Gildenmitglieder): nur so viele Zeilen wie auf den
+    -- Bildschirm passen, Mausrad blaettert, schmaler Balken rechts zeigt die Stelle.
+    local screenH = (UIParent and UIParent.GetHeight and UIParent:GetHeight()) or 768
+    local maxRows = math.max(5, math.min(#list, math.floor((screenH * 0.6 - 12) / rowH)))
+    local shown = math.min(#list, maxRows)
+    local scroll = #list > shown
+    if not m.bar then
+        m.bar = m:CreateTexture(nil, "OVERLAY")
+        m.bar:SetTexture("Interface\\Buttons\\WHITE8X8")
+        m.bar:SetWidth(3)
     end
-    for i = #list + 1, #m.rows do m.rows[i]:Hide() end
-    m:SetSize(width, 12 + #list * rowH)
+    local function Row(i)
+        local r = m.rows[i]
+        if r then return r end
+        r = CreateFrame("Button", nil, m)
+        r.sel = self:Surface(r, "select")
+        r.text = r:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
+        r.text:SetPoint("LEFT", r, "LEFT", 22, 0)
+        r.text:SetPoint("RIGHT", r, "RIGHT", -8, 0)
+        r.text:SetJustifyH("LEFT")
+        r.mark = r:CreateTexture(nil, "OVERLAY")
+        r.mark:SetTexture(self.tex.circle)
+        r.mark:SetSize(6, 6)
+        r.mark:SetPoint("LEFT", r, "LEFT", 9, 0)
+        r:SetScript("OnEnter", function(self2)
+            self2.sel.hover = true Glass:Paint(self2.sel)
+            if self2.tip and GameTooltip then
+                GameTooltip:SetOwner(self2, "ANCHOR_RIGHT")
+                GameTooltip:SetText(self2.label or "", 1, .82, 0)
+                GameTooltip:AddLine(self2.tip, 1, 1, 1, true)
+                GameTooltip:Show()
+            end
+        end)
+        r:SetScript("OnLeave", function(self2) self2.sel.hover = false Glass:Paint(self2.sel) if GameTooltip then GameTooltip:Hide() end end)
+        if r.EnableMouseWheel then r:EnableMouseWheel(true) end
+        r:SetScript("OnMouseWheel", function(_, delta) if m.Wheel then m.Wheel(delta) end end)
+        m.rows[i] = r
+        return r
+    end
+    local offset = 0
+    local function Fill()
+        local g = Glass:Palette().glow
+        for i = 1, shown do
+            local o = list[offset + i]
+            local r = Row(i)
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", m, "TOPLEFT", 6, -6 - (i - 1) * rowH)
+            r:SetSize(width - 12 - (scroll and 6 or 0), rowH)
+            r.label, r.tip = o.text, o.tooltip
+            r.text:SetText(o.text)
+            local on = o.text == current
+            r.sel.on = on
+            Glass:Paint(r.sel)
+            r.mark:SetVertexColor(g[1], g[2], g[3], 1)
+            if on then r.mark:Show() else r.mark:Hide() end
+            r:SetScript("OnClick", function() Glass:CloseMenu() Select(o.value) end)
+            r:Show()
+        end
+        if scroll then
+            local trackH = shown * rowH
+            local thumbH = math.max(16, trackH * shown / #list)
+            local pos = (trackH - thumbH) * offset / (#list - shown)
+            m.bar:ClearAllPoints()
+            m.bar:SetPoint("TOPRIGHT", m, "TOPRIGHT", -5, -6 - pos)
+            m.bar:SetHeight(thumbH)
+            m.bar:SetVertexColor(g[1], g[2], g[3], .7)
+            m.bar:Show()
+        else
+            m.bar:Hide()
+        end
+    end
+    m.Wheel = function(delta)
+        local maxOff = #list - shown
+        local new = math.max(0, math.min(maxOff, offset - delta * 3))
+        if new ~= offset then offset = new Fill() end
+    end
+    if m.EnableMouseWheel then m:EnableMouseWheel(true) end
+    m:SetScript("OnMouseWheel", function(_, delta) m.Wheel(delta) end)
+    -- aktuelle Auswahl gleich sichtbar machen
+    if scroll then
+        for i, o in ipairs(list) do
+            if o.text == current then offset = math.max(0, math.min(#list - shown, i - math.floor(shown / 2))) break end
+        end
+    end
+    Fill()
+    for i = shown + 1, #m.rows do m.rows[i]:Hide() end
+    m:SetSize(width, 12 + shown * rowH)
     m:ClearAllPoints()
     m:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, -2)
     m.catcher:Show()

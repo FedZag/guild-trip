@@ -47,8 +47,10 @@ function QR.Evaluate(choices, p, def, build)
         if e.sell > bestGold then bestGold, out.gold = e.sell, i end
         local v = e.r and e.r.verdict
         if v == "better" or v == "new" then
-            -- frei gebliebener Platz zaehlt voll, sonst der Gewinn gegenueber dem Getragenen
-            local score = (v == "new" and 1000 or 0) + (e.r.diff or 0)
+            -- frei gebliebener Platz zaehlt voll, sonst der Gewinn gegenueber dem Getragenen. Waffen, die du erst
+            -- beim Waffenmeister lernen musst, nur wenn nichts sofort Nutzbares besser ist (Nutzer 05.12.2026: mit
+            -- Fertigkeit 1 verfehlt man anfangs staendig – die sofort nutzbare Waffe geht vor)
+            local score = (v == "new" and 1000 or 0) + (e.r.diff or 0) - (e.learn and 100000 or 0)
             if not bestScore or score > bestScore then bestScore, out.best = score, i end
         end
         out.list[i] = e
@@ -62,11 +64,17 @@ end
 -- dunkle Farben fuer das helle Pergament (Spielbild 02.12.: helles Gelb/Gruen schlecht lesbar)
 local C = {green = "1f6b1f", red = "9b1c1c", grey = "5c4c3c", gold = "7a5200"}
 QR.COLORS = C
-local VERDICT_COLOR = {better = C.green, new = C.green, worse = C.red, same = C.grey, cannot = C.grey}
+-- die Zeile unter dem Namen steht IM dunklen Namensfeld des Knopfs (Spielbild 05.12.2026: sie rutschte unter den
+-- Knopf auf das Pergament und ueber die naechste Reihe) – dort helle Farben wie Blizzards Namen
+local L = {green = "40ff40", red = "ff6060", grey = "c8c8c8", gold = "ffd100"}
+QR.TAG_COLORS = L
 function QR.Tag(e, isBest, isGold)
+    local C = L
+    local VERDICT_COLOR = {better = C.green, new = C.green, worse = C.red, same = C.grey, cannot = C.grey}
     local v = e.r and e.r.verdict
     local text
     if isBest then text = "|cff" .. C.green .. T("Nimm das") .. "|r"
+    elseif (v == "better" or v == "new") and e.learn then text = "|cff" .. C.gold .. T("Erst lernen") .. "|r"
     elseif v == "better" or v == "new" then text = "|cff" .. C.green .. T("Besser für dich") .. "|r"
     elseif v == "worse" then text = "|cff" .. C.red .. T("Schlechter") .. "|r"
     elseif v == "same" then text = "|cff" .. C.grey .. T("Etwa gleich") .. "|r"
@@ -100,7 +108,8 @@ function QR.Summary(ev)
             or T("Guild Trip: Nimm %s – besser für dich", best.name or "?")
         if why then text = text .. ": " .. why end
         if best.r.partnerName then text = text .. " " .. T("(zusammen mit %s aus deiner Tasche)", best.r.partnerName) end
-        if best.learn then text = text .. ". " .. T("%s musst du erst beim Waffenmeister lernen", T(best.learn.name)) end
+        -- "pro Sek." endet schon mit Punkt: keinen zweiten anhaengen (Spielbild 05.12.2026 "Sek..")
+        if best.learn then text = text:gsub("%.$", "") .. ". " .. T("%s musst du erst beim Waffenmeister lernen", T(best.learn.name)) end
         lines[1] = "|cff" .. C.green .. text .. "|r"
         if gold and ev.gold ~= ev.best then
             lines[2] = "|cff" .. C.grey .. T("Am meisten Gold: %s (%s)", gold.name or "?", QR.Money(gold.sell)
@@ -146,6 +155,8 @@ function QR:Restore()
             b.Name:ClearAllPoints()
             for _, pt in ipairs(b.oneName.points) do b.Name:SetPoint(unpack(pt)) end
             if b.Name.SetMaxLines and b.oneName.lines then b.Name:SetMaxLines(b.oneName.lines) end
+            if b.Name.SetJustifyV and b.oneName.jv then b.Name:SetJustifyV(b.oneName.jv) end
+            if b.Name.SetHeight and b.oneName.h then b.Name:SetHeight(b.oneName.h) end
             b.oneName = nil
         end
     end
@@ -186,14 +197,15 @@ function QR:Decorate(b, tag, isGold, short, isBest)
         b.Name = b.Name or name
         local pts = {}
         for k = 1, (name.GetNumPoints and name:GetNumPoints() or 0) do pts[k] = {name:GetPoint(k)} end
-        b.oneName = {points = pts, lines = name.GetMaxLines and name:GetMaxLines() or nil}
+        b.oneName = {points = pts, lines = name.GetMaxLines and name:GetMaxLines() or nil,
+            jv = name.GetJustifyV and name:GetJustifyV() or nil, h = name.GetHeight and name:GetHeight() or nil}
     end
     if not b.oneTag then
         b.oneTag = b:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
         b.oneTag:SetJustifyH("LEFT")
-        -- dunkel auf Pergament, ohne Schatten
-        if b.oneTag.SetTextColor then b.oneTag:SetTextColor(.18, .12, .06) end
-        if b.oneTag.SetShadowColor then b.oneTag:SetShadowColor(0, 0, 0, 0) end
+        -- hell im dunklen Namensfeld, mit Schatten wie Blizzards Namen
+        if b.oneTag.SetTextColor then b.oneTag:SetTextColor(.9, .9, .9) end
+        if b.oneTag.SetShadowColor then b.oneTag:SetShadowColor(0, 0, 0, 1) end
         if ONE.Fit and ONE.Fit.Line then pcall(ONE.Fit.Line, ONE.Fit, b.oneTag)
         elseif b.oneTag.SetMaxLines then b.oneTag:SetMaxLines(1) end
     end
@@ -204,8 +216,14 @@ function QR:Decorate(b, tag, isGold, short, isBest)
         if icon then name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, -2) else name:SetPoint("TOPLEFT", b, "TOPLEFT", 48, -2) end
         name:SetPoint("RIGHT", b, "RIGHT", -4, 0)
         if name.SetMaxLines then name:SetMaxLines(1) end
+        -- Blizzards Namensfeld ist so hoch wie der Knopf und mittig ausgerichtet: oben ausrichten und auf eine
+        -- Zeile kuerzen, sonst haengt unsere Zeile unter dem Knopf (Spielbild 05.12.2026)
+        local size = name.GetFont and select(2, name:GetFont()) or nil
+        size = tonumber(size) or 12
+        if name.SetJustifyV then name:SetJustifyV("TOP") end
+        if name.SetHeight then name:SetHeight(size + 2) end
         b.oneTag:ClearAllPoints()
-        b.oneTag:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -3)
+        b.oneTag:SetPoint("TOPLEFT", name, "TOPLEFT", 0, -(size + 3))
         b.oneTag:SetPoint("RIGHT", b, "RIGHT", -4, 0)
     else
         b.oneTag:ClearAllPoints()

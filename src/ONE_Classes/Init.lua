@@ -8,6 +8,9 @@ if ONE.RegisterFeature then
     ONE:RegisterFeature("classes.buffs", {module = "classes", section = "Leisten", order = 20, label = "Buff-Erinnerung über den Leisten",
         tooltip = "Zeigt außerhalb des Kampfes über deinen Leisten, welche Buffs fehlen oder bald auslaufen – Buffs von anderen Spielern zählen mit. Klick auf ein Symbol wirkt den Buff. Alt + Ziehen verschiebt die Zeile.",
         get = function() return classes.Buffs:Enabled() end, set = function(on) classes.Buffs:SetEnabled(on) end})
+    ONE:RegisterFeature("classes.rotation", {module = "classes", section = "Leisten", order = 19, label = "Ablauf-Leiste (Kampfablauf als Symbole)",
+        tooltip = "Kleine Leiste mit deinem Kampfablauf als Symbole samt Taste – passend zu Stufe, Spielstil und Situation (beim Druiden zur Gestalt). Frei verschiebbar (ziehen), Rechtsklick: nur im Kampf zeigen, Position sperren, Aussehen und Größe.",
+        get = function() return classes.Rotation:Enabled() end, set = function(on) classes.Rotation:SetEnabled(on) end})
     ONE:RegisterFeature("classes.nearby", {module = "classes", section = "Leisten", order = 22, label = "Spieler in der Nähe buffen",
         tooltip = "Kleines Fenster mit allen Spielern in Reichweite, denen einer deiner Buffs fehlt – Gruppe, Gilde, Freunde und Fremde. Ein Klick auf einen Namen wirkt den Buff im passenden Rang für die Stufe – sobald er sitzt, verschwindet der Spieler aus der Liste (Rechtsklick / Umschalt + Linksklick: weitere Buffs). Nur außerhalb des Kampfes.",
         get = function() return classes.Nearby:Enabled() end, set = function(on) classes.Nearby:SetEnabled(on) end})
@@ -41,6 +44,7 @@ ONE:RegisterModule("classes", {
             ONE.Watch(classes.Ranks, "OnSpellsChanged", "Klasse: Leisten-Ränge")
             ONE.Watch(classes.Ranks, "OnCombatEnded", "Klasse: Leisten nach Kampf")
             ONE.Watch(classes.Buffs, "Update", "Klasse: Buff-Erinnerung")
+            ONE.Watch(classes.Rotation, "Update", "Klasse: Ablauf-Leiste")
             ONE.Watch(classes.Nearby, "Update", "Klasse: In der Nähe")
             ONE.Watch(classes.Talents, "Check", "Klasse: Talente")
             ONE.Watch(classes.Page, "Refresh", "Klasse: Seite")
@@ -51,6 +55,7 @@ ONE:RegisterModule("classes", {
         classes.Page:Register()
         classes.Share:Initialize()
         classes.Buffs:Initialize()
+        classes.Rotation:Initialize()
         classes.Nearby:Initialize()
         if classes.Thanks then classes.Thanks:Initialize() end
         classes.Talents:Initialize()

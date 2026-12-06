@@ -17,6 +17,7 @@ W.MOVE = 500      -- weiter gelaufen (Yards) zwischen zwei Fortschritten: Abschn
 W.GAP = 600       -- laenger (Sekunden) nichts weitergekommen: Pause, zaehlt nicht
 W.MIN_SHARE = .3  -- so viel der Ziele muss gemessen sein, sonst keine Hochrechnung
 W.KEEP = 5        -- Mittel ueber hoechstens so viele Messungen (neue zaehlen mehr)
+W.STICK = 900     -- so lange (Sekunden) nach dem letzten Fortschritt gilt eine Quest als "gerade dran"
 
 local function Call(fn, ...)
     if type(fn) ~= "function" then return nil end
@@ -93,6 +94,23 @@ function W:Observe(quests, now, pos)
         for _, p in ipairs(progressed) do p.r.sec, p.r.units = p.r.sec + share, p.r.units + p.d end
     end
     if #progressed > 0 and pos then run.last = {t = now, c = pos[1], x = pos[2], y = pos[3]} end
+    -- woran du gerade arbeitest (Kasten bleibt bei dieser Quest, Nutzer 05.12.2026): die zuletzt
+    -- weitergekommene; bringt ein Kill mehrere weiter, bleibt die bisherige
+    if #progressed > 0 then
+        local keep = false
+        for _, q in ipairs(quests) do
+            local r = run.q[q.id]
+            if run.cur and run.cur.id == q.id and r and r.have > 0 then
+                for _, p in ipairs(progressed) do if p.r == r then keep = true end end
+            end
+        end
+        if not keep then
+            for _, q in ipairs(quests) do
+                if run.q[q.id] == progressed[1].r then run.cur = {id = q.id} break end
+            end
+        end
+        run.cur.t = now
+    end
     -- erfuellt: hochrechnen und merken
     local saved = {}
     for _, id in ipairs(finishedNow) do
@@ -106,6 +124,17 @@ function W:Observe(quests, now, pos)
     -- nicht mehr im Log (abgegeben/abgebrochen): vergessen
     for id in pairs(run.q) do if not seen[id] then run.q[id] = nil end end
     return saved
+end
+
+-- Quest, an der du gerade arbeitest: zuletzt weitergekommen, noch im Log, noch nicht erfuellt, nicht zu lange her
+function W:Current(now)
+    local run = self:Running()
+    local cur = run.cur
+    if not (type(cur) == "table" and cur.id and cur.t) then return nil end
+    local r = type(run.q) == "table" and run.q[cur.id]
+    if not r or r.need <= 0 or r.have >= r.need then return nil end
+    if now and (now - cur.t > self.STICK or now < cur.t) then return nil end
+    return cur.id
 end
 
 function W:Save(id, minutes)

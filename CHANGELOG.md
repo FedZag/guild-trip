@@ -4,6 +4,34 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
+## 0.9.4-alpha (gebaut 06.12.2026)
+
+```
+## 0.9.4-alpha
+
+**English**
+- New: rotation bar – a small, movable bar showing your combat rotation as icons with their keys, matching your level, play style and situation (druids: your current form). Off by default; turn it on under Options › Class › Bars. Right-click for “show only in combat”, lock position, appearance and size.
+- Classes updated for WoW Forever build 1.60.1.71309 (patch notes up to 4 Dec):
+  - Balance Druid: talent plans rebuilt for the 25 Nov tree (Improved Starfire 2 ranks, Moonfury replaced by Dreamstate).
+  - Frost Mage: Ice Lance moved to key 2 right after Frostbolt; Fire Blast shares its 8 s cooldown, so it is only for the levels before Ice Lance. Blink and Counterspell now on keys 7 and 8, Arcane Explosion on bar 2.
+  - All Mages: Fire Ward and Frost Ward on bar 2; Ice Armor from 30, Mana Gem and faction teleports on bar 3.
+- Quest box: button to use the quest item (e.g. Lazy Peons); a started quest stays on top until its goal is done.
+- Reward window: usable weapon recommended before one you still have to learn; cleaner line under the name.
+- Long selection lists (e.g. all people in Professions) scroll with the mouse wheel.
+
+**Deutsch**
+- Neu: Ablauf-Leiste – kleine, frei verschiebbare Leiste mit deinem Kampfablauf als Symbole samt Taste, passend zu Stufe, Spielstil und Situation (Druide: zur aktuellen Gestalt). Standardmäßig aus; einschalten unter Optionen › Klasse › Leisten. Rechtsklick: nur im Kampf zeigen, Position sperren, Aussehen und Größe.
+- Klassen an WoW Forever 1.60.1.71309 angepasst (Patch-Notes bis 4.12.):
+  - Gleichgewicht-Druide: Talentpläne für den neuen Baum vom 25.11. (Verb. Sternenfeuer nur 2 Ränge, Mondfuror durch Traumzustand ersetzt).
+  - Frost-Magier: Eislanze auf Taste 2 direkt neben Frostblitz; Feuerschlag teilt sich die 8 s Abklingzeit und ist nur noch für die Stufen vor Eislanze. Blinzeln und Gegenzauber auf Taste 7 und 8, Arkane Explosion auf Leiste 2.
+  - Alle Magier: Feuer- und Frostzauberschutz auf Leiste 2; Eisrüstung ab 30, Mana-Edelstein und Teleports der eigenen Fraktion auf Leiste 3.
+- Quest-Kasten: Knopf zum Benutzen des Quest-Gegenstands (z. B. Faule Peons); eine angefangene Quest bleibt oben, bis ihr Ziel erledigt ist.
+- Belohnungsfenster: sofort nutzbare Waffe vor einer, die man erst lernen muss; saubere Zeile unter dem Namen.
+- Lange Auswahllisten (z. B. alle Personen bei Berufen) blättern mit dem Mausrad.
+```
+
+---
+
 ## 0.9.3-alpha (gebaut 04.12.2026)
 
 ```

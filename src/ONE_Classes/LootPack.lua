@@ -12,6 +12,15 @@ classes.LootPack = {
             c4030 = {count = 2, kind = "rare", mapID = 1442, name = "Rachsüchtiges Urtum", x = 0.365, y = 0.7},
         },
     },
+    [10604] = {
+        ilvl = 44,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c687 = {count = 1, kind = "normal", mapID = 1434, name = "Dschungelpirscher", x = 0.266, y = 0.498},
+        },
+    },
     [11152] = {
         ilvl = 29,
         minLevel = 0,
@@ -85,6 +94,14 @@ classes.LootPack = {
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {
             c2260 = {count = 1, kind = "normal", mapID = 1424, name = "Schurke des Syndikats", x = 0.657, y = 0.498},
+            c2345 = {
+                count = 1,
+                kind = "elite",
+                mapID = 1424,
+                name = "Scharfschütze von Dun Garok",
+                x = 0.705,
+                y = 0.713,
+            },
             c3263 = {
                 count = 1,
                 kind = "normal",
@@ -105,6 +122,7 @@ classes.LootPack = {
         sources = {
             c11915 = {count = 1, kind = "normal", mapID = 1442, name = "Felsbewahrer der Gogger", x = 0.604, y = 0.907},
             c1955 = {count = 2, kind = "normal", mapID = 1421, name = "Seekrabbler", x = 0.767, y = 0.261},
+            c250484 = {count = 2, instance = "Ruinen von Lordaeron"},
             c3278 = {
                 count = 1,
                 kind = "normal",
@@ -123,6 +141,7 @@ classes.LootPack = {
             },
             c3637 = {count = 1, instance = "Höhlen des Wehklagens"},
             c3840 = {count = 1, instance = "Höhlen des Wehklagens"},
+            o1731 = {count = 1, kind = "object", mapID = 1411, x = 0.512, y = 0.107},
         },
     },
     [12989] = {
@@ -208,6 +227,15 @@ classes.LootPack = {
             },
         },
     },
+    [14168] = {
+        ilvl = 20,
+        minLevel = 15,
+        q = 2,
+        slot = "INVTYPE_HAND",
+        sources = {
+            c2261 = {count = 1, kind = "normal", mapID = 1424, name = "Wachmann des Syndikats", x = 0.809, y = 0.451},
+        },
+    },
     [14179] = {
         ilvl = 24,
         minLevel = 19,
@@ -248,6 +276,15 @@ classes.LootPack = {
                 x = 0.618,
                 y = 0.538,
             },
+        },
+    },
+    [14379] = {
+        ilvl = 29,
+        minLevel = 24,
+        q = 2,
+        slot = "INVTYPE_LEGS",
+        sources = {
+            c11697 = {count = 1, kind = "normal", mapID = 1440, name = "Mannorocpeitscherin", x = 0.814, y = 0.674},
         },
     },
     [14567] = {
@@ -388,6 +425,7 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_WEAPON",
         sources = {
+            c1782 = {count = 1, kind = "normal", mapID = 1421, name = "Moonrage-Dunkelseele", x = 0.574, y = 0.451},
             c3256 = {count = 1, kind = "normal", mapID = 1413, name = "Bluthornsensenklaue", x = 0.459, y = 0.148},
             c3381 = {
                 count = 1,
@@ -538,6 +576,24 @@ classes.LootPack = {
             },
         },
     },
+    [15517] = {
+        ilvl = 25,
+        minLevel = 20,
+        q = 2,
+        slot = "INVTYPE_WRIST",
+        sources = {
+            c3925 = {count = 1, kind = "normal", mapID = 1440, name = "Rächer der Distelfelle", x = 0.319, y = 0.384},
+        },
+    },
+    [15519] = {
+        ilvl = 23,
+        minLevel = 18,
+        q = 2,
+        slot = "INVTYPE_CLOAK",
+        sources = {
+            c3925 = {count = 1, kind = "normal", mapID = 1440, name = "Rächer der Distelfelle", x = 0.319, y = 0.394},
+        },
+    },
     [15894] = {
         ilvl = 25,
         minLevel = 20,
@@ -575,7 +631,7 @@ classes.LootPack = {
         minLevel = 23,
         q = 2,
         slot = "INVTYPE_NON_EQUIP_IGNORE",
-        sources = {c12759 = {count = 1, kind = "normal", mapID = 1440, name = "Tideress", x = 0.485, y = 0.695}},
+        sources = {c12759 = {count = 1, kind = "normal", mapID = 1440, name = "Tideress", x = 0.524, y = 0.715}},
     },
     [2073] = {
         ilvl = 15,
@@ -609,6 +665,8 @@ classes.LootPack = {
         slot = "INVTYPE_WEAPON",
         sources = {
             c1956 = {count = 1, kind = "normal", mapID = 1421, name = "Alter Seekrabbler", x = 0.772, y = 0.212},
+            c250630 = {count = 1, instance = "Ruinen von Lordaeron"},
+            c250650 = {count = 1, instance = "Ruinen von Lordaeron"},
             c3633 = {count = 1, kind = "elite", mapID = 1414, name = "Deviattöter", x = 0.528, y = 0.548},
             c4007 = {count = 1, kind = "normal", mapID = 1442, name = "Kluftmoosgiftspucker", x = 0.618, y = 0.641},
         },
@@ -625,7 +683,10 @@ classes.LootPack = {
         minLevel = 10,
         q = 2,
         slot = "INVTYPE_NON_EQUIP_IGNORE",
-        sources = {c1953 = {count = 1, kind = "normal", mapID = 1421, name = "Seeschleicher", x = 0.727, y = 0.361}},
+        sources = {
+            c1953 = {count = 1, kind = "normal", mapID = 1421, name = "Seeschleicher", x = 0.727, y = 0.361},
+            c256040 = {count = 1, instance = "Ruinen von Lordaeron"},
+        },
     },
     [248703] = {
         ilvl = 1,
@@ -644,6 +705,8 @@ classes.LootPack = {
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {
             c2260 = {count = 1, kind = "normal", mapID = 1424, name = "Schurke des Syndikats", x = 0.82, y = 0.436},
+            c2266 = {count = 1, kind = "normal", mapID = 1424, name = "Bauer von Hillsbrad", x = 0.334, y = 0.361},
+            c657 = {count = 1, instance = "Todesminen"},
         },
     },
     [248705] = {
@@ -677,6 +740,7 @@ classes.LootPack = {
         sources = {
             o1619 = {count = 1, instance = "Höhlen des Wehklagens", kind = "object"},
             o1622 = {count = 1, kind = "object", mapID = 1441, x = 0.42, y = 0.37},
+            o1624 = {count = 1, kind = "object", mapID = 1442, x = 0.525, y = 0.62},
             o3727 = {count = 1, kind = "object", mapID = 1413, x = 0.452, y = 0.642},
         },
     },
@@ -987,6 +1051,15 @@ classes.LootPack = {
         slot = "INVTYPE_RANGEDRIGHT",
         sources = {c657 = {count = 1, instance = "Todesminen"}},
     },
+    [3067] = {
+        ilvl = 26,
+        minLevel = 21,
+        q = 2,
+        slot = "INVTYPE_LEGS",
+        sources = {
+            c2348 = {count = 1, kind = "normal", mapID = 1424, name = "Alter Mooskrabbler", x = 0.578, y = 0.612},
+        },
+    },
     [3184] = {
         ilvl = 20,
         minLevel = 15,
@@ -1023,6 +1096,7 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_2HWEAPON",
         sources = {
+            c250627 = {count = 1, instance = "Ruinen von Lordaeron"},
             c4005 = {count = 1, kind = "normal", mapID = 1442, name = "Kluftmooskrabbler", x = 0.602, y = 0.761},
         },
     },
@@ -1041,6 +1115,13 @@ classes.LootPack = {
                 y = 0.774,
             },
         },
+    },
+    [3203] = {
+        ilvl = 28,
+        minLevel = 23,
+        q = 3,
+        slot = "INVTYPE_2HWEAPON",
+        sources = {c14275 = {count = 1, kind = "rare", mapID = 1424, name = "Tamra Sturmlanze", x = 0.706, y = 0.76}},
     },
     [3205] = {
         ilvl = 17,
@@ -1066,6 +1147,15 @@ classes.LootPack = {
                 y = 0.721,
             },
             c647 = {count = 1, instance = "Todesminen"},
+        },
+    },
+    [3212] = {
+        ilvl = 26,
+        minLevel = 21,
+        q = 2,
+        slot = "INVTYPE_WRIST",
+        sources = {
+            c2384 = {count = 1, kind = "normal", mapID = 1424, name = "Verhungernder Berglöwe", x = 0.532, y = 0.405},
         },
     },
     [3291] = {
@@ -1134,6 +1224,13 @@ classes.LootPack = {
                 y = 0.857,
             },
         },
+    },
+    [3577] = {
+        ilvl = 30,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {o2852 = {count = 1, kind = "object", mapID = 1424, x = 0.647, y = 0.617}},
     },
     [3611] = {
         ilvl = 29,
@@ -1213,7 +1310,7 @@ classes.LootPack = {
                 mapID = 1413,
                 name = "Marinesoldat von Theramore",
                 x = 0.615,
-                y = 0.538,
+                y = 0.537,
             },
         },
     },
@@ -1281,6 +1378,9 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_2HWEAPON",
         sources = {
+            c1779 = {count = 1, kind = "normal", mapID = 1421, name = "Moonrage-Nimmersatt", x = 0.507, y = 0.149},
+            c1797 = {count = 1, kind = "normal", mapID = 1421, name = "Ergrauter Riesenbär", x = 0.549, y = 0.645},
+            c1893 = {count = 1, kind = "elite", mapID = 1421, name = "Moonrage-Wachposten", x = 0.462, y = 0.741},
             c3198 = {
                 count = 1,
                 kind = "normal",
@@ -1374,6 +1474,14 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {
+            c254560 = {
+                count = 1,
+                kind = "normal",
+                mapID = 2548,
+                name = "Twilight-Schattenbeschwörerin",
+                x = 0.437,
+                y = 0.482,
+            },
             c2762 = {count = 1, kind = "normal", mapID = 1417, name = "Donnernder Verbannter", x = 0.539, y = 0.512},
         },
     },
@@ -1434,7 +1542,7 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_RANGEDRIGHT",
         sources = {
-            c3631 = {count = 1, kind = "elite", mapID = 1414, name = "Deviatdornenpeitscher", x = 0.524, y = 0.545},
+            c3631 = {count = 1, kind = "elite", mapID = 1414, name = "Deviatdornenpeitscher", x = 0.523, y = 0.545},
         },
     },
     [5498] = {
@@ -1452,6 +1560,7 @@ classes.LootPack = {
                 y = 0.559,
             },
             c3386 = {count = 1, kind = "normal", mapID = 1413, name = "Bewahrerin von Theramore", x = 0.618, y = 0.537},
+            o106318 = {count = 1, kind = "object", mapID = 1411, x = 0.684, y = 0.714},
         },
     },
     [6266] = {
@@ -1478,6 +1587,15 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {o75293 = {count = 1, instance = "Ruinen von Lordaeron", kind = "object"}},
+    },
+    [6454] = {
+        ilvl = 26,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c2266 = {count = 1, kind = "normal", mapID = 1424, name = "Bauer von Hillsbrad", x = 0.32, y = 0.358},
+        },
     },
     [6461] = {
         ilvl = 25,
@@ -1523,7 +1641,10 @@ classes.LootPack = {
         minLevel = 12,
         q = 2,
         slot = "INVTYPE_FEET",
-        sources = {o75293 = {count = 1, instance = "Höhlen des Wehklagens", kind = "object"}},
+        sources = {
+            c256040 = {count = 2, instance = "Ruinen von Lordaeron"},
+            o75293 = {count = 1, instance = "Höhlen des Wehklagens", kind = "object"},
+        },
     },
     [6553] = {
         ilvl = 18,
@@ -1593,6 +1714,22 @@ classes.LootPack = {
             c2054 = {count = 1, kind = "normal", mapID = 1421, name = "Kränklicher Flüchtling", x = 0.457, y = 0.868},
         },
     },
+    [6594] = {
+        ilvl = 28,
+        minLevel = 23,
+        q = 2,
+        slot = "INVTYPE_WAIST",
+        sources = {
+            c2344 = {
+                count = 1,
+                kind = "elite",
+                mapID = 1424,
+                name = "Gebirgsjäger von Dun Garok",
+                x = 0.731,
+                y = 0.643,
+            },
+        },
+    },
     [6613] = {
         ilvl = 28,
         minLevel = 23,
@@ -1639,6 +1776,13 @@ classes.LootPack = {
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {c3239 = {count = 1, kind = "normal", mapID = 1413, name = "Donnerkopf", x = 0.455, y = 0.674}},
     },
+    [727] = {
+        ilvl = 10,
+        minLevel = 5,
+        q = 2,
+        slot = "INVTYPE_WEAPON",
+        sources = {o106318 = {count = 1, kind = "object", mapID = 1411, x = 0.578, y = 0.587}},
+    },
     [7368] = {
         ilvl = 34,
         minLevel = 29,
@@ -1664,12 +1808,32 @@ classes.LootPack = {
             },
         },
     },
+    [7472] = {
+        ilvl = 41,
+        minLevel = 36,
+        q = 2,
+        slot = "INVTYPE_FEET",
+        sources = {
+            c256952 = {count = 1, kind = "normal", mapID = 2548, name = "Twilight-Räuber", x = 0.487, y = 0.498},
+        },
+    },
+    [7476] = {
+        ilvl = 40,
+        minLevel = 35,
+        q = 2,
+        slot = "INVTYPE_WAIST",
+        sources = {
+            c1557 = {count = 1, kind = "normal", mapID = 1434, name = "Alter Nebeltalgorilla", x = 0.337, y = 0.663},
+        },
+    },
     [774] = {
         ilvl = 7,
         minLevel = 0,
         q = 2,
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {
+            c266849 = {count = 1, kind = "normal", mapID = 1411, name = "Kammschattenlauerer", x = 0.521, y = 0.603},
+            c3128 = {count = 1, kind = "normal", mapID = 1411, name = "Matrosin von Kul Tiras", x = 0.559, y = 0.593},
             c3197 = {
                 count = 1,
                 kind = "normal",
@@ -1689,6 +1853,15 @@ classes.LootPack = {
         slot = "INVTYPE_WEAPONMAINHAND",
         sources = {
             c2053 = {count = 1, kind = "normal", mapID = 1421, name = "Hagerer Flüchtling", x = 0.456, y = 0.826},
+        },
+    },
+    [7909] = {
+        ilvl = 45,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c2735 = {count = 3, kind = "normal", mapID = 1418, name = "Kleiner Felselementar", x = 0.2, y = 0.426},
         },
     },
     [8178] = {
@@ -1713,6 +1886,7 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {
+            c1731 = {count = 1, instance = "Todesminen"},
             c1891 = {count = 1, kind = "elite", mapID = 1421, name = "Pyrewood-Behüter", x = 0.468, y = 0.729},
             c3130 = {count = 1, kind = "normal", mapID = 1411, name = "Donnerechse", x = 0.392, y = 0.291},
             c3197 = {
@@ -1733,6 +1907,7 @@ classes.LootPack = {
             },
             c3631 = {count = 1, kind = "elite", mapID = 1414, name = "Deviatdornenpeitscher", x = 0.528, y = 0.546},
             c3632 = {count = 1, kind = "elite", mapID = 1414, name = "Deviatkrabbler", x = 0.521, y = 0.55},
+            o1731 = {count = 1, kind = "object", mapID = 1411, x = 0.48, y = 0.797},
         },
     },
     [8180] = {
@@ -1849,6 +2024,15 @@ classes.LootPack = {
                 x = 0.225,
                 y = 0.084,
             },
+        },
+    },
+    [9880] = {
+        ilvl = 40,
+        minLevel = 35,
+        q = 2,
+        slot = "INVTYPE_HAND",
+        sources = {
+            c256952 = {count = 1, kind = "normal", mapID = 2548, name = "Twilight-Räuberin", x = 0.426, y = 0.458},
         },
     },
 }

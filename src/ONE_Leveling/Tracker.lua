@@ -262,6 +262,8 @@ function Tr:SavePos()
     if not (l and t) then return end
     local scale = f:GetScale() or 1
     G:DB().trackerPos = {left = l * scale, top = t * scale}
+    -- Quest-Gegenstand-Knoepfe mitnehmen
+    if self.itemList and self.PlaceItems then self:PlaceItems(self.itemList) end
 end
 
 -- Schriftgroesse (ganzer Kasten wird skaliert, die Lage bleibt)
@@ -1464,12 +1466,131 @@ function Tr:Hit(i, r, st, y, W)
     b:Show()
 end
 
+-- ===== Quest-Gegenstand benutzen (Spieltest 05.12.2026: "da fehlt der button um die peons aufzuwecken") =====
+-- Quests, die einen Gegenstand zum Benutzen mitgeben (Faule Peons: Knueppel des Vorarbeiters), bekommen neben
+-- ihrer Zeile im Kasten einen Knopf mit dem Gegenstand. Woher: WoWs eigener Quest-Gegenstand im Questlog, sonst
+-- der Startgegenstand aus der Questdatenbank (Questie-Feld sourceItemId), wenn er in der Tasche liegt und eine
+-- Benutzen-Wirkung hat. Blizzard-Knopf (SecureActionButtonTemplate): du klickst selbst, also erlaubt; im Kampf
+-- bleibt er wie er ist (WoW verbietet dort Aendern/Verschieben), nach dem Kampf wird nachgezogen.
+Tr.ITEM_MAX, Tr.ITEM_SIZE = 3, 28
+local function InCombat() return type(InCombatLockdown) == "function" and InCombatLockdown() == true end
+local function HasUse(item)
+    local CI = rawget(_G, "C_Item")
+    local fn = (CI and type(CI.GetItemSpell) == "function" and CI.GetItemSpell) or rawget(_G, "GetItemSpell")
+    if type(fn) ~= "function" then return true end
+    local ok, name = pcall(fn, item)
+    return ok and name ~= nil
+end
+local function ItemCount(item)
+    local H = lev.Hearth
+    if H and H.ItemCount then return H.ItemCount(item) or 0 end
+    local fn = rawget(_G, "GetItemCount")
+    local ok, n = pcall(fn or function() return 0 end, item)
+    return ok and tonumber(n) or 0
+end
+function Tr.QuestItem(id)
+    if not id then return nil end
+    local idx = Tr.LogIndex(id)
+    if not idx or Complete(id) then return nil end
+    local special = rawget(_G, "GetQuestLogSpecialItemInfo")
+    if type(special) == "function" then
+        local ok, link = pcall(special, idx)
+        local item = ok and type(link) == "string" and tonumber(link:match("item:(%d+)"))
+        if item then return item end
+    end
+    local Q = rawget(_G, "GuildTripQuestDB")
+    local q = Q and Q.q and Q.q[id]
+    local item = q and tonumber(q[17])
+    if item and ItemCount(item) > 0 and HasUse(item) then return item end
+    return nil
+end
+-- erste Quest einer Zeile, die einen Gegenstand braucht
+function Tr.RowItem(r)
+    if not r.nav or not (r.kind == "now" or r.kind == "obj2") then return nil end
+    for _, id in ipairs(Tr.QuestIDs(r.nav)) do
+        local item = Tr.QuestItem(id)
+        if item then return item, id end
+    end
+    return nil
+end
+
+function Tr:ItemButton(i)
+    self.items = self.items or {}
+    if self.items[i] then return self.items[i] end
+    if InCombat() then return nil end
+    local ok, b = pcall(CreateFrame, "Button", "GuildTripQuestItem" .. i, UIParent, "SecureActionButtonTemplate")
+    if not ok or not b then return nil end
+    b:SetSize(Tr.ITEM_SIZE, Tr.ITEM_SIZE)
+    if b.SetFrameStrata then b:SetFrameStrata("MEDIUM") end
+    if b.RegisterForClicks then b:RegisterForClicks("AnyUp", "AnyDown") end
+    b.tex = b:CreateTexture(nil, "ARTWORK")
+    b.tex:SetAllPoints(b)
+    if b.tex.SetTexCoord then b.tex:SetTexCoord(.07, .93, .07, .93) end
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints(b)
+    if hl.SetTexture then hl:SetTexture("Interface\\Buttons\\ButtonHilight-Square") end
+    if hl.SetBlendMode then hl:SetBlendMode("ADD") end
+    b.count = b:CreateFontString(nil, "OVERLAY", "GTFont_NumberFontNormalSmall")
+    b.count:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
+    b:SetScript("OnEnter", function(self)
+        if not GameTooltip or not self.itemID then return end
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        if not pcall(GameTooltip.SetItemByID, GameTooltip, self.itemID) then GameTooltip:SetText(T("Quest-Gegenstand")) end
+        if self.qid then GameTooltip:AddLine(T("Für: %s", G.Title(self.qid)), 1, .82, 0) end
+        GameTooltip:AddLine(T("Klicken: Gegenstand benutzen"), .6, .6, .6)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    b:Hide()
+    self.items[i] = b
+    return b
+end
+
+-- Knoepfe an die Zeilen haengen: links ausserhalb des Kastens, am linken Bildschirmrand rechts daneben
+function Tr:PlaceItems(list)
+    self.itemList = list
+    if InCombat() then self.itemsDirty = true return end
+    self.itemsDirty = nil
+    local f = self.frame
+    local shown = f and f.IsShown and f:IsShown()
+    local left, top = f and f.GetLeft and f:GetLeft(), f and f.GetTop and f:GetTop()
+    local fs = (f and f.GetEffectiveScale and f:GetEffectiveScale()) or 1
+    local us = (UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
+    local k = fs / us
+    for i = 1, Tr.ITEM_MAX do
+        local e = shown and left and top and list[i]
+        local b = (e or (self.items and self.items[i])) and self:ItemButton(i)
+        if b then
+            if e then
+                b.itemID, b.qid = e.item, e.qid
+                b:SetAttribute("type", "item")
+                b:SetAttribute("item", "item:" .. e.item)
+                local CI = rawget(_G, "C_Item")
+                local icon = CI and type(CI.GetItemIconByID) == "function" and select(2, pcall(CI.GetItemIconByID, e.item))
+                if b.tex.SetTexture then b.tex:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark") end
+                local n = ItemCount(e.item)
+                b.count:SetText(n > 1 and n or "")
+                local x = (left - Tr.ITEM_SIZE / k - 4) * k
+                if x < 0 then x = ((f.GetRight and f:GetRight() or left) + 4) * k end
+                b:ClearAllPoints()
+                b:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, (top + e.y) * k)
+                b:SetScale(1)
+                b:Show()
+            else
+                b.itemID, b.qid = nil, nil
+                b:Hide()
+            end
+        end
+    end
+end
+
 function Tr:Update(plan, resizing)
     local f = self:Create()
     self:ApplyReplace()
     if not self:Enabled() or not plan then
         self.step = nil
         f:Hide()
+        self:PlaceItems({})
         return
     end
     self.step, self.stepPlan = plan.steps[1], plan
@@ -1496,6 +1617,7 @@ function Tr:Update(plan, resizing)
     end
     local y = -24
     local blocks, lastBlock = {}, nil
+    local items, itemSeen = {}, {}
     self.etaLine, self.etaNarrow = nil, nil
     for i, r in ipairs(rows) do
         local fs = self:Line(i)
@@ -1535,6 +1657,11 @@ function Tr:Update(plan, resizing)
             blocks[#blocks].bottom = y - st[5]
         else lastBlock = nil end
         if r.kind == "eta" then self.etaLine, self.etaNarrow = i, r.narrow and r.text or nil end
+        local item, qid = Tr.RowItem(r)
+        if item and not itemSeen[item] and #items < Tr.ITEM_MAX then
+            itemSeen[item] = true
+            items[#items + 1] = {item = item, qid = qid, y = y + 2}
+        end
         y = y - st[5]
     end
     self:Blocks(blocks)
@@ -1550,6 +1677,7 @@ function Tr:Update(plan, resizing)
     f:Show()
     self:Distance()
     self:StrokeAll()
+    self:PlaceItems(items)
 end
 
 -- ===== WoW-Questliste ersetzen =====
@@ -1582,14 +1710,15 @@ function Tr:Initialize()
     G:OnChange(function(plan) Tr:Update(plan) end)
     -- Fortschritt (Ziele) ohne Neuplanung auffrischen; nach dem Kampf ggf. WoW-Liste umhaengen
     local ev = CreateFrame("Frame")
-    for _, e in ipairs({"QUEST_LOG_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD"}) do pcall(ev.RegisterEvent, ev, e) end
+    for _, e in ipairs({"QUEST_LOG_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "BAG_UPDATE_DELAYED"}) do pcall(ev.RegisterEvent, ev, e) end
     -- WoW meldet QUEST_LOG_UPDATE oft mehrmals hintereinander (jeder Questgegner): einmal je Schwung neu aufbauen
     -- (Leistung, 28.11.2026)
     local pending = false
     local function Run() pending = false if G.plan then Tr:Update(G.plan) end end
     ev:SetScript("OnEvent", function(_, event)
         if (event == "PLAYER_REGEN_ENABLED" and Tr.wantReplace) or event == "PLAYER_ENTERING_WORLD" then Tr.wantReplace = nil Tr:ApplyReplace() end
-        if event ~= "QUEST_LOG_UPDATE" or not (C_Timer and C_Timer.After) then return Run() end
+        -- Quest-Gegenstand kommt in die Tasche / Kampf vorbei: Knoepfe nachziehen
+        if (event ~= "QUEST_LOG_UPDATE" and event ~= "BAG_UPDATE_DELAYED") or not (C_Timer and C_Timer.After) then return Run() end
         if pending then return end
         pending = true
         C_Timer.After(.2, Run)

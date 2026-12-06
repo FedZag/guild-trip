@@ -13,7 +13,8 @@ local Parse = c.Page.ParseStep
 
 local expected = {"PRIEST", "WARRIOR", "ROGUE", "HUNTER", "MAGE", "WARLOCK", "PALADIN", "SHAMAN", "DRUID"}
 -- je Leiste feste Plaetze + hoechstens 3 Talent-Plaetze (nur sichtbar, wenn gelernt)
-local maxSlots = {[1] = 8, [2] = 8, [3] = 9}
+-- 5.12.2026: Karten verkleinern die Symbole selbst; Grenze ist Platz 12 (Volk), darum bis 11 feste Plaetze
+local maxSlots = {[1] = 11, [2] = 11, [3] = 11}
 local maxTalent = 3
 local count = 0
 for _, classFile in ipairs(expected) do
@@ -71,7 +72,9 @@ do
     local bars = c.Data.classes.MAGE.build[3].bars
     local n = 0
     for _, step in ipairs(bars[1].slots) do if step.talent then n = n + 1 end end
-    assert(n == 2 and #bars[1].slots == 10, "Frost: Eislanze und Kaelteeinbruch als Talent-Plaetze 9 und 10")
+    -- 5.12.2026: Eislanze fest auf Taste 2 (ausgegraut bis gelernt), Kaelteeinbruch als Talent-Platz 11
+    assert(n == 1 and #bars[1].slots == 11, "Frost: Kaelteeinbruch als Talent-Platz 11")
+    assert(bars[1].slots[2][1] == 1312002 and bars[1].slots[7][1] == 1953 and bars[1].slots[8][1] == 2139, "Frost: Eislanze 2, Blinzeln 7, Gegenzauber 8")
 end
 print("OK: Talent-Plaetze")
 

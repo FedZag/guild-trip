@@ -10,6 +10,13 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["0.9.4-alpha"] = {
+        "Neu: Ablauf-Leiste – dein Kampfablauf als Symbole samt Taste, frei verschiebbar, passend zu Stufe, Spielstil und Situation (einschalten unter Optionen › Klasse › Leisten)",
+        "Klassen an Forever 1.60.1.71309 angepasst: neue Gleichgewicht-Talentpläne, Frost-Magier mit Eislanze auf Taste 2, Feuer- und Frostzauberschutz für alle Magier",
+        "Quest-Kasten: Knopf zum Benutzen des Quest-Gegenstands; eine angefangene Quest bleibt oben, bis ihr Ziel erledigt ist",
+        "Belohnungsfenster: sofort nutzbare Waffe vor einer, die man erst lernen muss",
+        "Lange Auswahllisten (z. B. alle Personen bei Berufen) blättern mit dem Mausrad",
+    },
     ["0.9.3-alpha"] = {
         "Begrüßung beim Einloggen: eine eigene, kurze Melodie zu deiner Klasse und „Willkommen zurück, Name!“ in Klassenfarbe (abschaltbar unter Optionen › Klänge, /trip begruessung zum Probehören)",
         "Rückmeldung aus dem Spiel: /trip feedback schickt Fehler, Wünsche und Ideen direkt an den Entwickler (in dessen Gilde)",

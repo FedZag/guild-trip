@@ -381,7 +381,12 @@ function Kit:Dropdown(parent, opts)
         frame:SetPoint(opts.point or "TOPLEFT", parent, opts.point or "TOPLEFT", opts.x or 0, opts.y or 0)
         frame:SetWidth(width)
         frame:SetupMenu(function(_, root)
-            for _, o in ipairs(Options()) do
+            local all = Options()
+            -- lange Listen blaettern statt ueber den Bildschirm hinaus
+            if #all > 20 and type(root.SetScrollMode) == "function" then
+                pcall(root.SetScrollMode, root, 20 * 20)
+            end
+            for _, o in ipairs(all) do
                 local value = Wrap(o.value)
                 local item = root:CreateRadio(o.text, function(v) return Wrap(opts.get()) == v end,
                     function(v) dd:Select(v) end, value)

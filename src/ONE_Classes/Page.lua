@@ -150,7 +150,7 @@ function Page:Build(panel)
     self.specPick = ONE.Kit:Dropdown(content, {point = "TOPRIGHT", x = -4, y = -6, width = 186,
         options = function() return Page:SpecOptions() end,
         get = function() return Store().spec end, set = function(v) Store().spec = v end,
-        onChange = function() Page:Refresh() end})
+        onChange = function() Page:Refresh() if classes.Rotation then classes.Rotation:Update() end end})
 
 
     -- Links: drei Leisten
@@ -847,7 +847,7 @@ function Page:Register()
     end
     -- Optionen › Klasse (Spielstil waehlt man auf der Klassen-Seite; Buffs/Leisten sind Funktionen in Init.lua)
     if ONE.UI.AddSetting then
-        local function Changed() if Page.content then Page:Refresh() end end
+        local function Changed() if Page.content then Page:Refresh() end if classes.Rotation then classes.Rotation:Update() end end
         ONE.UI:AddSetting({id = "classSituation", category = "classes", section = "Ratgeber", order = 10, kind = "dropdown", width = 220,
             label = "Situation",
             options = function()

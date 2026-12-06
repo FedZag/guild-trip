@@ -434,6 +434,7 @@ function G:Context()
         speed = G.Speed(class),
         measured = lev.XPLog and lev.XPLog:Measured() or nil,
         workMinutes = lev.WorkLog and lev.WorkLog:Measured() or nil,
+        workOn = self:WorkOn(),
         recFirst = function(key) return self:RecChoice(key) == "now" end,
         catalog = G.Catalog,
         entrance = function(key)
@@ -943,6 +944,27 @@ function G:ReplanAsync(follow)
     f:SetScript("OnUpdate", Step)
     Step()
 end
+-- Angefangene Quest bleibt oben (Nutzer 05.12.2026: "wenn ich eine quest anfange ... und bin mittendrin, warum
+-- steht dann ploetzlich oben 'vereitelung der ...' das lenkt ab"). Der Stuetzpunkt ordnet bei jeder Neuplanung vom
+-- Standort aus neu – beim Herumlaufen zum Sammeln rueckte so eine andere Quest nach vorn. Gerade dran ist:
+-- 1) die zuletzt weitergekommene Quest (WorkLog, du selbst hast gewechselt), sonst
+-- 2) die Quest, die schon oben steht, wenn sie angefangen ist. Nie eine erfuellte oder nicht mehr im Log.
+function G:WorkOn()
+    local W = lev.WorkLog
+    local id = W and W.Current and W:Current(Try(rawget(_G, "GetTime")))
+    if id then return id end
+    local s1 = self.plan and self.plan.steps and self.plan.steps[1]
+    if not (s1 and s1.kind == "obj" and W and W.Progress) then return nil end
+    for _, a in ipairs(s1.actions or {}) do
+        local list = a.id and Try(C_QuestLog and C_QuestLog.GetQuestObjectives, a.id)
+        if type(list) == "table" then
+            local have, need = W.Progress(list)
+            if need > 0 and have > 0 and have < need then return a.id end
+        end
+    end
+    return nil
+end
+
 function G:Replan(follow)
     local t0, tm = Clock(), {}
     -- jede Neuplanung hat eine Nummer: lief waehrend einer Neuplanung in Haeppchen schon eine neuere, gilt die neuere

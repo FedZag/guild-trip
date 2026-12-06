@@ -126,6 +126,24 @@ assert(m and m.shown and #m.rows == 2, "Menue offen")
 assert(not m.rows[1].mark.shown and m.rows[2].mark.shown, "aktuelle Wahl markiert")
 m.rows[1].scripts.OnClick()
 assert(chosen == "a" and not m.shown, "Klick waehlt und schliesst")
+-- lange Liste (alle Gildenmitglieder): blaetterbar, nicht ueber den Bildschirm hinaus
+function UIParent:GetHeight() return 768 end
+local long = {}
+for i = 1, 80 do long[i] = {value = i, text = "Person " .. i} end
+local btn2 = Glass:Dropdown(UIParent, {width = 200}, function() return long end, function() return "Person 1" end, function(v) chosen = v end)
+btn2.scripts.OnClick(btn2)
+local vis = 0
+for _, r in ipairs(m.rows) do if r.shown then vis = vis + 1 end end
+assert(vis < 80 and vis >= 5, "nur sichtbare Zeilen: " .. vis)
+assert(m.rows[1].label == "Person 1" and m.bar.shown, "oben + Balken")
+for _ = 1, 100 do m.scripts.OnMouseWheel(m, -1) end
+assert(m.rows[vis].label == "Person 80", "ganz unten: " .. tostring(m.rows[vis].label))
+m.rows[vis].scripts.OnClick()
+assert(chosen == 80 and not m.shown, "Wahl aus geblaettertem Teil")
+-- kurze Liste danach: kein Balken, alte Zeilen versteckt
+btn.scripts.OnClick(btn)
+assert(not m.bar.shown and m.rows[3] and not m.rows[3].shown, "kurz: kein Balken")
+Glass:CloseMenu()
 -- runde Symbole: Ring in Leuchtfarbe, nur einmal; im Blizzard-Look nichts
 local row = Region("Button")
 local ic = row:CreateTexture()

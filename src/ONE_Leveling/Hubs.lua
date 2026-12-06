@@ -166,6 +166,23 @@ end
 -- ===== Reihenfolge: kuerzester Weg mit Bedingungen =====
 -- stops = {{key, w = {c, x, y}, pre = {key, …}}}; Start = start (Welt). Offener Weg (Ende egal).
 -- Topologisch einfuegen (billigste Stelle), dann einzelne Halte und Paare verschieben, solange es kuerzer wird.
+-- Angefangene Quest bleibt oben (Nutzer 05.12.2026, Guide G:WorkOn): ihr Ziel-Halt kommt an den Anfang, der Rest
+-- bleibt in seiner Reihenfolge. Nicht bei "Spaeter" und nicht, wenn der Halt noch auf einen anderen warten muss.
+function H.KeepWork(path, id, later)
+    if not id or (later and (later[id] or 0) > 0) then return false end
+    for i, s in ipairs(path) do
+        if s.key == "obj:" .. id then
+            if i == 1 then return false end
+            local before = {}
+            for k = 1, i - 1 do before[path[k].key] = true end
+            for _, p in ipairs(s.pre or {}) do if before[p] then return false end end
+            table.insert(path, 1, table.remove(path, i))
+            return true
+        end
+    end
+    return false
+end
+
 function H.Order2(stops, start)
     local byKey, succ, indeg = {}, {}, {}
     for _, s in ipairs(stops) do byKey[s.key] = s succ[s.key] = {} indeg[s.key] = 0 end
@@ -812,6 +829,7 @@ function H.Decide(ctx, state, later)
         if s.id and (later[s.id] or 0) == 1 and s.kind ~= "accept" then table.insert(tail, 1, table.remove(path, i)) end
     end
     for _, s in ipairs(tail) do path[#path + 1] = s end
+    H.KeepWork(path, ctx.workOn, later)
     for i, s in ipairs(path) do
         res.follow[s.key] = i
         res.loops[s.key] = state.round or 1
@@ -1006,6 +1024,7 @@ function H.Focus(ctx, focus)
         s.pre = keep
     end
     local path = #stops > 0 and H.Order2(stops, here or stops[1].w) or {}
+    H.KeepWork(path, ctx.workOn)
     for i, s in ipairs(path) do
         res.follow[s.key] = i
         res.loops[s.key] = 1
