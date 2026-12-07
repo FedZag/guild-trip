@@ -777,6 +777,7 @@ EN["Talente: Das nächste Talent deines Plans leuchtet blau im WoW-Talentfenster
 EN["Neue Ausrüstungs-Seite wie das Charakterfenster, mit „Wohin lohnt es sich?“"] = "New gear page like the character window, with “Where is it worth going?”"
 EN["Quest-Führung: nimmt am Stützpunkt alle Quests an, fertige Abgaben vor Ort kommen zuerst"] = "Quest guide: accepts every quest at a hub, ready turn-ins right where you stand come first"
 EN["Neu: Leitfaden „Was Guild Trip kann“ (Minimap-Menü oder /trip leitfaden)"] = "New: guide “What Guild Trip can do” (minimap menu or /trip guide)"
+EN["Berufe: Rezepte vom Winterhauchfest zeigen ihr Minimap-Symbol nur noch, solange das Fest läuft"] = "Professions: Winter Veil recipes show their minimap icon only while the feast is on"
 EN["Guild Trip 1.0 – raus aus der Alpha. Danke an alle, die getestet und Rückmeldung gegeben haben!"] = "Guild Trip 1.0 – out of alpha. Thanks to everyone who tested and sent feedback!"
 EN["Quest-Führung: Nach dem Abgeben oder Annehmen springen Kasten und Navi-Pfeil sofort zum nächsten Schritt; am Questgeber bleibt der Pfeil stehen"] = "Quest guide: after turning in or accepting, the quest box and the guide arrow move on right away; at a quest giver the arrow stays"
 EN["Ausrüstungs-Ratgeber: „Chance bei Treffer“-Effekte von Waffen zählen jetzt mit"] = "Gear advice: “Chance on hit” effects of weapons now count"

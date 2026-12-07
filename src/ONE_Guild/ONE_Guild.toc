@@ -3,7 +3,7 @@
 ## Notes: Gilden- und Kalender-Modul für Guild Trip
 ## Author: Guild Trip
 ## X-License: GPL-3.0-or-later
-## Version: 1.0.0
+## Version: 1.0.1
 ## Dependencies: ONE_Core
 
 Locale_enUS.lua

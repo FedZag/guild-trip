@@ -4,6 +4,20 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
+## 1.0.1 (gebaut 07.12.2026, Release-Typ: release)
+
+```
+## 1.0.1
+
+**English**
+- Professions: recipes sold only during the Feast of Winter Veil (Gingerbread Cookie, Egg Nog) now show their minimap icon and popup only while the feast is on (WoW calendar, otherwise December 15 to January 2). "You are missing" always lists them, marked "only during Feast of Winter Veil" or "on now".
+
+**Deutsch**
+- Berufe: Rezepte, die es nur zum Winterhauchfest gibt (Lebkuchen, Eierpunsch), zeigen Minimap-Symbol und Hinweis-Fenster nur noch, solange das Fest läuft (laut WoW-Kalender, sonst 15.12. bis 2.1.). Unter „Fehlt dir“ stehen sie immer, mit „nur zum Winterhauchfest“ bzw. „läuft gerade“.
+```
+
+---
+
 ## 1.0.0 (gebaut 07.12.2026, Release-Typ: release)
 
 ```

@@ -87,6 +87,58 @@ end
 
 -- Quellen eines Rezepts: {{kind = "vendor", npc, name, map, x, y, limited, seen}, {kind = "drop", npc, chance, …},
 --   {kind = "world"}, {kind = "chest"}}; Haendler der eigenen Fraktion zuerst, im Spiel gesehene vor Grundliste
+-- Haendler, die nur waehrend eines Festes da sind (Spielermeldung 07.12.2026: „sind manche rezepte, die auf der
+-- minimap angezeigt werden saisonal?“ – Lebkuchen/Eierpunsch, Kochen ab 1, zeigten das ganze Jahr ein Symbol bei den
+-- Winterhauch-Haendlern). Symbol und Hinweis nur, solange das Fest laeuft (Nutzer: „zum fest selbst koennen sie ja
+-- angezeigt werden“); in „Fehlt dir“ immer, mit Fest-Namen.
+F.SEASONAL = {[13420] = "Winterhauchfest", [13429] = "Winterhauchfest", [13432] = "Winterhauchfest",
+    [13433] = "Winterhauchfest", [13435] = "Winterhauchfest"}
+-- Erkennung: 1) WoW-Kalender (Feiertag heute, Titel enthaelt ein Muster) – sobald der Kalender in diesem Monat
+-- ueberhaupt Feiertage liefert, gilt nur er; 2) sonst die ueblichen Festtage (Monat, Tag) von–bis.
+F.FESTS = {Winterhauchfest = {pat = {"winterhauch", "winter veil"}, from = {12, 15}, to = {1, 2}}}
+F.FEST_CACHE = 300
+local function InWindow(f, month, day)
+    local v, a, b = month * 100 + day, f.from[1] * 100 + f.from[2], f.to[1] * 100 + f.to[2]
+    if a <= b then return v >= a and v <= b end
+    return v >= a or v <= b
+end
+function F.FestFromCalendar(f, today)
+    local C = rawget(_G, "C_Calendar")
+    if not (C and C.GetMonthInfo and C.GetNumDayEvents and C.GetDayEvent) then return nil end
+    local info = Call(C.GetMonthInfo, 0)
+    if type(info) ~= "table" or info.month ~= today.month or info.year ~= today.year then return nil end
+    local anyHoliday, active = false, false
+    for day = 1, tonumber(info.numDays) or 31 do
+        for i = 1, tonumber((Call(C.GetNumDayEvents, 0, day))) or 0 do
+            local e = Call(C.GetDayEvent, 0, day, i)
+            if type(e) == "table" and e.calendarType == "HOLIDAY" and type(e.title) == "string" then
+                anyHoliday = true
+                if day == today.day then
+                    local title = e.title:lower()
+                    for _, pat in ipairs(f.pat) do if title:find(pat, 1, true) then active = true end end
+                end
+            end
+        end
+    end
+    if not anyHoliday then return nil end
+    return active
+end
+function F:FestActive(name)
+    local f = F.FESTS[name]
+    if not f then return false end
+    local now = crafting.Recipes and crafting.Recipes.Now() or 0
+    self.festCache = self.festCache or {}
+    local c = self.festCache[name]
+    if c and now - c.t < F.FEST_CACHE then return c.on end
+    local today = Call(date, "*t")
+    local on = false
+    if type(today) == "table" then
+        on = F.FestFromCalendar(f, today)
+        if on == nil then on = InWindow(f, today.month, today.day) end
+    end
+    self.festCache[name] = {t = now, on = on}
+    return on
+end
 function F:Sources(spell)
     local r = DB().r[spell]
     if not r then return {} end
@@ -96,7 +148,7 @@ function F:Sources(spell)
     for npc, v in pairs(s.vendors) do
         if type(v) == "table" and type(v.items) == "table" and v.items[r[1]] ~= nil and (not v.fac or v.fac == 0 or fac == 0 or v.fac == fac) then
             out[#out + 1] = {kind = "vendor", npc = npc, name = v.name, map = v.map, x = v.x, y = v.y,
-                limited = (tonumber(v.items[r[1]]) or -1) >= 0, seen = v.seen, by = v.by}
+                limited = (tonumber(v.items[r[1]]) or -1) >= 0, seen = v.seen, by = v.by, season = F.SEASONAL[npc]}
             have[npc] = true
         end
     end
@@ -106,7 +158,7 @@ function F:Sources(spell)
         local n = npc and DB().n[npc]
         if n and not have[npc] and (n[1] == 3 or n[1] == 0 or fac == 0 or n[1] == fac) then
             out[#out + 1] = {kind = "vendor", npc = npc, name = self.NpcName(npc), map = n[2], x = n[3] / 1000, y = n[4] / 1000,
-                limited = star == "*"}
+                limited = star == "*", season = F.SEASONAL[npc]}
         end
     end
     for part in (r[5] or ""):gmatch("[^,]+") do
@@ -149,6 +201,8 @@ end
 function F.SourceText(src)
     if src.kind == "vendor" then
         return T("Händler %s", src.name or "?") .. (src.limited and (" · " .. T("begrenzter Vorrat")) or "")
+            .. (src.season and (" · " .. (F:FestActive(src.season) and T("%s – läuft gerade", T(src.season))
+                or T("nur zum %s", T(src.season)))) or "")
     elseif src.kind == "drop" then
         return T("Beute von %s (%s %%)", src.name or "?", tostring(src.chance or "?"))
     elseif src.kind == "world" then return T("Weltbeute (selten, überall)")
@@ -303,7 +357,7 @@ function F:Targets()
     for _, e in ipairs(self:Missing()) do
         if e.canLearn then
             for _, src in ipairs(e.sources) do
-                if src.kind == "vendor" and src.map and src.x then
+                if src.kind == "vendor" and src.map and src.x and not (src.season and not self:FestActive(src.season)) then
                     local t = byNpc[src.npc]
                     if not t then
                         t = {npc = src.npc, name = src.name, map = src.map, x = src.x, y = src.y, entries = {}}

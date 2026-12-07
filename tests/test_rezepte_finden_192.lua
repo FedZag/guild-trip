@@ -133,6 +133,50 @@ assert(borya and borya.limited and borya.map == 1454 and math.abs(borya.x - .631
 assert(not alliance, "Allianz-Haendler fuer Horde ausgeblendet")
 assert(F.SourceText(borya):find("Borya", 1, true) and F.SourceText(borya):find("begrenzt", 1, true))
 
+-- 2b) Fest-Haendler (Spielermeldung 07.12.2026): Lebkuchen (21143, Kochen 1) nur beim Winterhauchfest –
+-- steht in „Fehlt dir“ mit Fest-Namen, aber nie als Minimap-Symbol/Hinweis
+R:Mine().Kochkunst = {skill = 40, max = 75, stamp = 1, recipes = {}}
+F:Rebuild()
+local cookie
+for _, e in ipairs(F:Missing()) do if e.spell == 21143 then cookie = e end end
+assert(cookie and cookie.canLearn and #cookie.sources > 0, "Lebkuchen fehlt")
+for _, s in ipairs(cookie.sources) do
+    assert(s.season == "Winterhauchfest", "Quelle als Fest markiert")
+    assert(F.SourceText(s):find("nur zum Winterhauchfest", 1, true), F.SourceText(s))
+end
+for _, t in ipairs(F:Targets()) do
+    assert(not F.SEASONAL[t.npc], "Fest-Haendler nie auf der Minimap: " .. tostring(t.name))
+end
+-- auch selbst gesehen (Haendlerfenster waehrend des Fests geoeffnet) bleibt er ohne Symbol
+F:Store().vendors[13420] = {name = "Penney Copperpinch", map = 1454, x = .6, y = .5, seen = 1, items = {[17200] = -1}}
+F:Rebuild()
+for _, t in ipairs(F:Targets()) do assert(t.npc ~= 13420, "gesehener Fest-Haendler ohne Symbol") end
+F:Store().vendors[13420] = nil
+-- waehrend des Fests (Nutzer: „zum fest selbst koennen sie ja angezeigt werden“): Symbol wieder da
+local function Has(npc) for _, t in ipairs(F:Targets()) do if t.npc == npc then return true end end end
+local function Day(m, d) date = function() return {year = 2026, month = m, day = d} end F.festCache = nil F:Rebuild() end
+Day(12, 20)
+assert(Has(13420) or Has(13429) or Has(13432) or Has(13433) or Has(13435), "zum Fest mit Symbol")
+assert(F.SourceText(cookie.sources[1]):find("läuft gerade", 1, true))
+Day(1, 2) assert(F:FestActive("Winterhauchfest"), "Fest geht bis 2.1.")
+Day(1, 3) assert(not F:FestActive("Winterhauchfest") and not Has(13420), "danach wieder aus")
+Day(12, 14) assert(not F:FestActive("Winterhauchfest"))
+-- Kalender liefert Feiertage: dann gilt nur er (Forever kann andere Tage haben)
+local cal = {}
+C_Calendar = {GetMonthInfo = function() return {month = 12, year = 2026, numDays = 31} end,
+    GetNumDayEvents = function(_, day) return cal[day] and 1 or 0 end,
+    GetDayEvent = function(_, day) return cal[day] end}
+cal[3] = {calendarType = "HOLIDAY", title = "Der Dunkelmond-Jahrmarkt"}
+Day(12, 20) assert(not F:FestActive("Winterhauchfest"), "Kalender kennt Feiertage, heute kein Winterhauch")
+cal[10] = {calendarType = "HOLIDAY", title = "Winterhauchfest"}
+Day(12, 10) assert(F:FestActive("Winterhauchfest"), "laut Kalender schon am 10.")
+cal = {}
+Day(12, 20) assert(F:FestActive("Winterhauchfest"), "Kalender leer: uebliche Festtage")
+C_Calendar, date = nil, nil
+F.festCache = nil
+R:Mine().Kochkunst = nil
+F:Rebuild()
+
 -- 3) In der Naehe: Ton + Hinweis-Fenster (einmal), nicht im Kampf
 pos = {1454, .631, .514 + .05}  -- 50 Yards weg
 combat = true

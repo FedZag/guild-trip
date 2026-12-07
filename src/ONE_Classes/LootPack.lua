@@ -141,7 +141,7 @@ classes.LootPack = {
             },
             c3637 = {count = 1, instance = "Höhlen des Wehklagens"},
             c3840 = {count = 1, instance = "Höhlen des Wehklagens"},
-            o1731 = {count = 1, kind = "object", mapID = 1411, x = 0.512, y = 0.107},
+            o1731 = {count = 1, kind = "object", mapID = 1411, x = 0.54, y = 0.091},
         },
     },
     [12989] = {
@@ -226,6 +226,22 @@ classes.LootPack = {
                 y = 0.162,
             },
             c3397 = {count = 1, kind = "normal", mapID = 1413, name = "Blutstürmer der Kolkar", x = 0.459, y = 0.412},
+        },
+    },
+    [14131] = {
+        ilvl = 19,
+        minLevel = 14,
+        q = 2,
+        slot = "INVTYPE_WAIST",
+        sources = {
+            c3261 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1413,
+                name = "Dornenwirker der Borstennacken",
+                x = 0.531,
+                y = 0.531,
+            },
         },
     },
     [14168] = {
@@ -418,6 +434,14 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_CLOAK",
         sources = {
+            c3261 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1413,
+                name = "Dornenwirker der Borstennacken",
+                x = 0.522,
+                y = 0.537,
+            },
             c3456 = {count = 1, kind = "normal", mapID = 1413, name = "Pfadfinder der Grimmhauer", x = 0.453, y = 0.8},
         },
     },
@@ -684,7 +708,7 @@ classes.LootPack = {
         slot = "INVTYPE_WEAPONMAINHAND",
         sources = {
             c3130 = {count = 1, kind = "normal", mapID = 1411, name = "Donnerechse", x = 0.391, y = 0.307},
-            c3272 = {count = 2, kind = "normal", mapID = 1413, name = "Zänker der Kolkar", x = 0.48, y = 0.409},
+            c3272 = {count = 2, kind = "normal", mapID = 1413, name = "Zänker der Kolkar", x = 0.454, y = 0.404},
         },
     },
     [2078] = {
@@ -696,6 +720,14 @@ classes.LootPack = {
             c1956 = {count = 1, kind = "normal", mapID = 1421, name = "Alter Seekrabbler", x = 0.772, y = 0.212},
             c250630 = {count = 1, instance = "Ruinen von Lordaeron"},
             c250650 = {count = 1, instance = "Ruinen von Lordaeron"},
+            c3261 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1413,
+                name = "Dornenwirker der Borstennacken",
+                x = 0.527,
+                y = 0.541,
+            },
             c3278 = {
                 count = 1,
                 kind = "normal",
@@ -740,7 +772,7 @@ classes.LootPack = {
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {
             c1781 = {count = 1, kind = "normal", mapID = 1421, name = "Nebelkrabbler", x = 0.351, y = 0.103},
-            c3240 = {count = 1, kind = "normal", mapID = 1413, name = "Sturmschnauze", x = 0.466, y = 0.559},
+            c3240 = {count = 1, kind = "normal", mapID = 1413, name = "Sturmschnauze", x = 0.532, y = 0.55},
         },
     },
     [248704] = {
@@ -775,7 +807,7 @@ classes.LootPack = {
         minLevel = 0,
         q = 2,
         slot = "INVTYPE_NON_EQUIP_IGNORE",
-        sources = {o1731 = {count = 3, kind = "object", mapID = 1424, x = 0.181, y = 0.522}},
+        sources = {o1731 = {count = 3, kind = "object", mapID = 1413, x = 0.433, y = 0.192}},
     },
     [249399] = {
         ilvl = 25,
@@ -1358,7 +1390,7 @@ classes.LootPack = {
                 mapID = 1413,
                 name = "Marinesoldat von Theramore",
                 x = 0.615,
-                y = 0.537,
+                y = 0.538,
             },
         },
     },
@@ -1608,7 +1640,7 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_RANGEDRIGHT",
         sources = {
-            c3631 = {count = 1, kind = "elite", mapID = 1414, name = "Deviatdornenpeitscher", x = 0.523, y = 0.545},
+            c3631 = {count = 1, kind = "elite", mapID = 1414, name = "Deviatdornenpeitscher", x = 0.524, y = 0.545},
         },
     },
     [5498] = {
@@ -1976,7 +2008,7 @@ classes.LootPack = {
             },
             c3631 = {count = 1, kind = "elite", mapID = 1414, name = "Deviatdornenpeitscher", x = 0.528, y = 0.546},
             c3632 = {count = 1, kind = "elite", mapID = 1414, name = "Deviatkrabbler", x = 0.521, y = 0.55},
-            o1731 = {count = 1, kind = "object", mapID = 1411, x = 0.48, y = 0.797},
+            o1731 = {count = 1, kind = "object", mapID = 1413, x = 0.435, y = 0.175},
         },
     },
     [8180] = {
