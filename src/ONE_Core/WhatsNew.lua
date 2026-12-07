@@ -10,6 +10,9 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["1.0.2"] = {
+        "Quest-Führung: Lua-Fehler im Quest-Kasten nach dem Abgeben behoben",
+    },
     ["1.0.1"] = {
         "Berufe: Rezepte vom Winterhauchfest zeigen ihr Minimap-Symbol nur noch, solange das Fest läuft",
     },

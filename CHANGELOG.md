@@ -4,7 +4,21 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
-## 1.0.1 (gebaut 07.12.2026, Release-Typ: release)
+## 1.0.2 (gebaut 07.12.2026, Release-Typ: release)
+
+```
+## 1.0.2
+
+**English**
+- Quest guide: fixed a Lua error in the quest box (Tracker.lua:1148) that could appear right after turning in a quest since 1.0.0.
+
+**Deutsch**
+- Quest-Führung: Lua-Fehler im Quest-Kasten (Tracker.lua:1148) behoben, der seit 1.0.0 direkt nach dem Abgeben einer Quest kommen konnte.
+```
+
+---
+
+## 1.0.1 (hochgeladen 07.12.2026, Datei 10122956)
 
 ```
 ## 1.0.1

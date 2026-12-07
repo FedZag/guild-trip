@@ -3,7 +3,7 @@
 ## Notes: Rezepte der Gilde suchen und Handwerker anfragen
 ## Author: Guild Trip
 ## X-License: GPL-3.0-or-later
-## Version: 1.0.1
+## Version: 1.0.2
 ## Dependencies: ONE_Core
 
 Locale_enUS.lua

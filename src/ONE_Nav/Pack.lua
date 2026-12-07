@@ -331,6 +331,14 @@ nav.Pack = {
             x = 0.734,
             y = 0.368,
         },
+        c13717 = {
+            faction = "Horde",
+            mapID = 1443,
+            name = "Zentaurenpariah",
+            quests = {[7067] = {level = 48, title = "Die Anweisungen des Pariahs"}},
+            x = 0.455,
+            y = 0.865,
+        },
         c14242 = {
             faction = "Horde",
             mapID = 1413,
@@ -343,7 +351,11 @@ nav.Pack = {
             faction = "Horde",
             mapID = 1435,
             name = "Fel'zerul",
-            quests = {[1424] = {title = "Tränenteich"}, [1429] = {title = "Der Verbannte der Atal'ai"}},
+            quests = {
+                [1424] = {title = "Tränenteich"},
+                [1429] = {title = "Der Verbannte der Atal'ai"},
+                [1445] = {title = "Der Tempel von Atal'Hakkar"},
+            },
             x = 0.48,
             y = 0.549,
         },
@@ -3137,7 +3149,7 @@ nav.Pack = {
             faction = "Horde",
             mapID = 1413,
             name = "Winklespark",
-            x = 0.626,
+            x = 0.625,
             y = 0.376,
         },
         c265575 = {

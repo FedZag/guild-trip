@@ -12,6 +12,15 @@ classes.LootPack = {
             c4030 = {count = 2, kind = "rare", mapID = 1442, name = "Rachsüchtiges Urtum", x = 0.365, y = 0.7},
         },
     },
+    [10601] = {
+        ilvl = 35,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c2376 = {count = 1, kind = "normal", mapID = 1424, name = "Orakel der Fetzenflossen", x = 0.432, y = 0.678},
+        },
+    },
     [10604] = {
         ilvl = 44,
         minLevel = 0,
@@ -68,6 +77,13 @@ classes.LootPack = {
                 y = 0.774,
             },
         },
+    },
+    [12006] = {
+        ilvl = 22,
+        minLevel = 17,
+        q = 2,
+        slot = "INVTYPE_FINGER",
+        sources = {c3877 = {count = 2, instance = "Burg Shadowfang"}},
     },
     [12053] = {
         ilvl = 21,
@@ -295,6 +311,13 @@ classes.LootPack = {
             },
         },
     },
+    [14375] = {
+        ilvl = 25,
+        minLevel = 20,
+        q = 2,
+        slot = "INVTYPE_WRIST",
+        sources = {c4813 = {count = 1, instance = "Blackfathom-Tiefe"}},
+    },
     [14379] = {
         ilvl = 29,
         minLevel = 24,
@@ -362,6 +385,14 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_HAND",
         sources = {
+            c3261 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1413,
+                name = "Dornenwirker der Borstennacken",
+                x = 0.527,
+                y = 0.533,
+            },
             c3989 = {
                 count = 1,
                 kind = "normal",
@@ -393,6 +424,7 @@ classes.LootPack = {
                 x = 0.726,
                 y = 0.695,
             },
+            c4807 = {count = 1, instance = "Blackfathom-Tiefe"},
         },
     },
     [14747] = {
@@ -410,6 +442,15 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_WRIST",
         sources = {c4685 = {count = 1, kind = "normal", mapID = 1443, name = "Leyjäger", x = 0.787, y = 0.766}},
+    },
+    [1491] = {
+        ilvl = 27,
+        minLevel = 22,
+        q = 3,
+        slot = "INVTYPE_FINGER",
+        sources = {
+            c4789 = {count = 1, kind = "elite", mapID = 1414, name = "Schurke der Leidbringer", x = 0.444, y = 0.35},
+        },
     },
     [15012] = {
         ilvl = 16,
@@ -498,6 +539,13 @@ classes.LootPack = {
         sources = {
             c263343 = {count = 1, kind = "normal", mapID = 2548, name = "Tiefebenenbussard", x = 0.669, y = 0.56},
         },
+    },
+    [15259] = {
+        ilvl = 25,
+        minLevel = 20,
+        q = 2,
+        slot = "INVTYPE_2HWEAPON",
+        sources = {c3877 = {count = 1, instance = "Burg Shadowfang"}},
     },
     [15268] = {
         ilvl = 16,
@@ -628,6 +676,13 @@ classes.LootPack = {
             c3282 = {count = 1, kind = "normal", mapID = 1413, name = "Söldner der Venture Co.", x = 0.56, y = 0.076},
         },
     },
+    [15516] = {
+        ilvl = 27,
+        minLevel = 22,
+        q = 2,
+        slot = "INVTYPE_FEET",
+        sources = {c4825 = {count = 1, instance = "Blackfathom-Tiefe"}},
+    },
     [15517] = {
         ilvl = 25,
         minLevel = 20,
@@ -684,6 +739,29 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {c12759 = {count = 1, kind = "normal", mapID = 1440, name = "Tideress", x = 0.524, y = 0.715}},
+    },
+    [16782] = {
+        ilvl = 21,
+        minLevel = 21,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {c12876 = {count = 1, instance = "Blackfathom-Tiefe"}},
+    },
+    [1705] = {
+        ilvl = 30,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c2359 = {count = 1, kind = "normal", mapID = 1416, name = "Elementarsklave", x = 0.198, y = 0.525},
+        },
+    },
+    [2072] = {
+        ilvl = 27,
+        minLevel = 22,
+        q = 2,
+        slot = "INVTYPE_2HWEAPON",
+        sources = {c4978 = {count = 1, instance = "Blackfathom-Tiefe"}},
     },
     [2073] = {
         ilvl = 15,
@@ -783,6 +861,7 @@ classes.LootPack = {
         sources = {
             c2260 = {count = 1, kind = "normal", mapID = 1424, name = "Schurke des Syndikats", x = 0.82, y = 0.436},
             c2266 = {count = 1, kind = "normal", mapID = 1424, name = "Bauer von Hillsbrad", x = 0.334, y = 0.361},
+            c3282 = {count = 1, kind = "normal", mapID = 1413, name = "Söldner der Venture Co.", x = 0.561, y = 0.086},
             c657 = {count = 1, instance = "Todesminen"},
         },
     },
@@ -994,6 +1073,27 @@ classes.LootPack = {
         slot = "INVTYPE_WEAPONMAINHAND",
         sources = {c1763 = {count = 1, instance = "Todesminen"}},
     },
+    [273637] = {
+        ilvl = 26,
+        minLevel = 21,
+        q = 3,
+        slot = "INVTYPE_WEAPONMAINHAND",
+        sources = {c3887 = {count = 1, instance = "Burg Shadowfang"}},
+    },
+    [273646] = {
+        ilvl = 27,
+        minLevel = 22,
+        q = 3,
+        slot = "INVTYPE_FEET",
+        sources = {c4274 = {count = 1, instance = "Burg Shadowfang"}},
+    },
+    [273843] = {
+        ilvl = 28,
+        minLevel = 23,
+        q = 3,
+        slot = "INVTYPE_RANGED",
+        sources = {c12902 = {count = 1, instance = "Blackfathom-Tiefe"}},
+    },
     [275724] = {
         ilvl = 10,
         minLevel = 0,
@@ -1093,6 +1193,13 @@ classes.LootPack = {
         sources = {
             c2354 = {count = 1, kind = "normal", mapID = 1424, name = "Heimtückischer Graubär", x = 0.465, y = 0.385},
         },
+    },
+    [2987] = {
+        ilvl = 18,
+        minLevel = 13,
+        q = 2,
+        slot = "INVTYPE_FEET",
+        sources = {c3862 = {count = 1, instance = "Burg Shadowfang"}},
     },
     [2988] = {
         ilvl = 19,
@@ -1304,6 +1411,13 @@ classes.LootPack = {
                 y = 0.857,
             },
         },
+    },
+    [3416] = {
+        ilvl = 28,
+        minLevel = 23,
+        q = 3,
+        slot = "INVTYPE_CHEST",
+        sources = {c4799 = {count = 1, instance = "Blackfathom-Tiefe"}},
     },
     [3577] = {
         ilvl = 30,
@@ -1566,6 +1680,22 @@ classes.LootPack = {
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {c255066 = {count = 1, instance = "Dalaran", mapID = 1416}},
     },
+    [4634] = {
+        ilvl = 30,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {
+            c2377 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1424,
+                name = "Gezeitenjäger der Fetzenflossen",
+                x = 0.43,
+                y = 0.696,
+            },
+        },
+    },
     [4636] = {
         ilvl = 35,
         minLevel = 0,
@@ -1582,6 +1712,20 @@ classes.LootPack = {
             },
             c2762 = {count = 1, kind = "normal", mapID = 1417, name = "Donnernder Verbannter", x = 0.539, y = 0.512},
         },
+    },
+    [4661] = {
+        ilvl = 26,
+        minLevel = 21,
+        q = 2,
+        slot = "INVTYPE_SHOULDER",
+        sources = {c3873 = {count = 1, instance = "Burg Shadowfang"}},
+    },
+    [4710] = {
+        ilvl = 22,
+        minLevel = 17,
+        q = 2,
+        slot = "INVTYPE_CLOAK",
+        sources = {c3877 = {count = 1, instance = "Burg Shadowfang"}},
     },
     [4718] = {
         ilvl = 35,
@@ -1609,6 +1753,7 @@ classes.LootPack = {
         sources = {
             c1782 = {count = 1, kind = "normal", mapID = 1421, name = "Moonrage-Dunkelseele", x = 0.559, y = 0.459},
             c3255 = {count = 1, kind = "normal", mapID = 1413, name = "Bluthornkreischer", x = 0.62, y = 0.233},
+            c4127 = {count = 1, kind = "normal", mapID = 1413, name = "Fleischreißerhyäne", x = 0.583, y = 0.393},
         },
     },
     [5191] = {
@@ -1643,6 +1788,22 @@ classes.LootPack = {
             c3631 = {count = 1, kind = "elite", mapID = 1414, name = "Deviatdornenpeitscher", x = 0.524, y = 0.545},
         },
     },
+    [5245] = {
+        ilvl = 34,
+        minLevel = 29,
+        q = 2,
+        slot = "INVTYPE_RANGEDRIGHT",
+        sources = {
+            c2358 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1416,
+                name = "Beschwörerin von Dalaran",
+                x = 0.228,
+                y = 0.574,
+            },
+        },
+    },
     [5498] = {
         ilvl = 15,
         minLevel = 0,
@@ -1650,17 +1811,45 @@ classes.LootPack = {
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {
             c3385 = {
-                count = 1,
+                count = 2,
                 kind = "normal",
                 mapID = 1413,
                 name = "Marinesoldat von Theramore",
-                x = 0.615,
-                y = 0.559,
+                x = 0.62,
+                y = 0.523,
             },
             c3386 = {count = 1, kind = "normal", mapID = 1413, name = "Bewahrerin von Theramore", x = 0.618, y = 0.537},
             o106318 = {count = 1, kind = "object", mapID = 1411, x = 0.684, y = 0.714},
             o106319 = {count = 1, kind = "object", mapID = 1413, x = 0.591, y = 0.244},
         },
+    },
+    [5500] = {
+        ilvl = 25,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {o19018 = {count = 1, instance = "Blackfathom-Tiefe", kind = "object"}},
+    },
+    [5774] = {
+        ilvl = 35,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {c4830 = {count = 1, instance = "Blackfathom-Tiefe"}},
+    },
+    [6220] = {
+        ilvl = 28,
+        minLevel = 23,
+        q = 3,
+        slot = "INVTYPE_WEAPON",
+        sources = {c4275 = {count = 1, instance = "Burg Shadowfang"}},
+    },
+    [6226] = {
+        ilvl = 24,
+        minLevel = 19,
+        q = 3,
+        slot = "INVTYPE_ROBE",
+        sources = {c3886 = {count = 1, instance = "Burg Shadowfang"}},
     },
     [6266] = {
         ilvl = 13,
@@ -1680,6 +1869,13 @@ classes.LootPack = {
             c1782 = {count = 1, kind = "normal", mapID = 1421, name = "Moonrage-Dunkelseele", x = 0.561, y = 0.484},
             o106319 = {count = 1, kind = "object", mapID = 1413, x = 0.567, y = 0.088},
         },
+    },
+    [6341] = {
+        ilvl = 21,
+        minLevel = 19,
+        q = 3,
+        slot = "INVTYPE_HOLDABLE",
+        sources = {c3864 = {count = 2, instance = "Burg Shadowfang"}},
     },
     [6348] = {
         ilvl = 20,
@@ -1846,6 +2042,22 @@ classes.LootPack = {
             },
         },
     },
+    [6616] = {
+        ilvl = 32,
+        minLevel = 27,
+        q = 2,
+        slot = "INVTYPE_LEGS",
+        sources = {
+            c2377 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1424,
+                name = "Gezeitenjäger der Fetzenflossen",
+                x = 0.443,
+                y = 0.661,
+            },
+        },
+    },
     [6630] = {
         ilvl = 24,
         minLevel = 19,
@@ -1869,6 +2081,34 @@ classes.LootPack = {
             },
         },
     },
+    [6901] = {
+        ilvl = 29,
+        minLevel = 24,
+        q = 3,
+        slot = "INVTYPE_CLOAK",
+        sources = {c4830 = {count = 1, instance = "Blackfathom-Tiefe"}},
+    },
+    [6906] = {
+        ilvl = 28,
+        minLevel = 23,
+        q = 3,
+        slot = "INVTYPE_HAND",
+        sources = {c6243 = {count = 1, instance = "Blackfathom-Tiefe"}},
+    },
+    [6907] = {
+        ilvl = 27,
+        minLevel = 22,
+        q = 3,
+        slot = "INVTYPE_CHEST",
+        sources = {c4887 = {count = 1, instance = "Blackfathom-Tiefe"}},
+    },
+    [6910] = {
+        ilvl = 29,
+        minLevel = 24,
+        q = 3,
+        slot = "INVTYPE_LEGS",
+        sources = {c4829 = {count = 1, instance = "Blackfathom-Tiefe"}},
+    },
     [7092] = {
         ilvl = 29,
         minLevel = 0,
@@ -1882,6 +2122,15 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_WEAPON",
         sources = {o106318 = {count = 1, kind = "object", mapID = 1411, x = 0.578, y = 0.587}},
+    },
+    [7331] = {
+        ilvl = 34,
+        minLevel = 29,
+        q = 2,
+        slot = "INVTYPE_SHIELD",
+        sources = {
+            c2241 = {count = 1, kind = "normal", mapID = 1416, name = "Diebin des Syndikats", x = 0.459, y = 0.802},
+        },
     },
     [7368] = {
         ilvl = 34,
@@ -1925,6 +2174,13 @@ classes.LootPack = {
         sources = {
             c1557 = {count = 1, kind = "normal", mapID = 1434, name = "Alter Nebeltalgorilla", x = 0.337, y = 0.663},
         },
+    },
+    [7608] = {
+        ilvl = 21,
+        minLevel = 16,
+        q = 2,
+        slot = "INVTYPE_HOLDABLE",
+        sources = {c3857 = {count = 2, instance = "Burg Shadowfang"}},
     },
     [774] = {
         ilvl = 7,
@@ -2020,6 +2276,13 @@ classes.LootPack = {
             c5822 = {count = 1, kind = "rare", mapID = 1411, name = "Höllenwirker Hoohn", x = 0.534, y = 0.078},
         },
     },
+    [888] = {
+        ilvl = 27,
+        minLevel = 22,
+        q = 3,
+        slot = "INVTYPE_HAND",
+        sources = {c4831 = {count = 1, instance = "Blackfathom-Tiefe"}},
+    },
     [9405] = {
         ilvl = 33,
         minLevel = 28,
@@ -2068,6 +2331,7 @@ classes.LootPack = {
         slot = "INVTYPE_FEET",
         sources = {
             c1973 = {count = 1, kind = "normal", mapID = 1421, name = "Wächter von Rabenklaue", x = 0.576, y = 0.716},
+            c3875 = {count = 1, instance = "Burg Shadowfang"},
         },
     },
     [9777] = {
@@ -2093,6 +2357,13 @@ classes.LootPack = {
         slot = "INVTYPE_CLOAK",
         sources = {c636 = {count = 1, instance = "Todesminen"}},
     },
+    [9813] = {
+        ilvl = 25,
+        minLevel = 20,
+        q = 2,
+        slot = "INVTYPE_HAND",
+        sources = {c3863 = {count = 1, instance = "Burg Shadowfang"}},
+    },
     [9821] = {
         ilvl = 30,
         minLevel = 25,
@@ -2116,6 +2387,24 @@ classes.LootPack = {
         slot = "INVTYPE_LEGS",
         sources = {
             c1085 = {count = 1, kind = "normal", mapID = 1434, name = "Alter Schlingendorntiger", x = 0.326, y = 0.21},
+        },
+    },
+    [9834] = {
+        ilvl = 32,
+        minLevel = 27,
+        q = 2,
+        slot = "INVTYPE_SHOULDER",
+        sources = {
+            c2358 = {count = 1, kind = "normal", mapID = 1416, name = "Beschwörer von Dalaran", x = 0.26, y = 0.593},
+        },
+    },
+    [9853] = {
+        ilvl = 34,
+        minLevel = 29,
+        q = 2,
+        slot = "INVTYPE_WAIST",
+        sources = {
+            c2628 = {count = 1, kind = "normal", mapID = 1416, name = "Tagelöhner von Dalaran", x = 0.216, y = 0.574},
         },
     },
     [9869] = {

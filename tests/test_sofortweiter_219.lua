@@ -25,9 +25,16 @@ end
 
 -- Abgabe: erster Schritt faellt weg, Kasten + Pfeil sofort beim naechsten
 G.plan = Plan()
+-- Gebietsbloecke wie vom Planer (Lua-Fehler 07.12.2026: Block zeigte nach dem Herausnehmen auf Stellen hinter dem Ende)
+for i, st in ipairs(G.plan.steps) do st.block, st.cost = i <= 3 and 1 or 2, 2 end
+G.plan.blocks = {{mapID = 1413, first = 1, last = 3, steps = 3, minutes = 6}, {mapID = 1411, first = 4, last = 4, steps = 1, minutes = 2}}
 assert(G:QuickAdvance("turnin", 10) == true)
 assert(G.plan.steps[1].stopKey == "accept:20" and #G.plan.steps == 3)
 assert(shown == 1 and navied[1] == "accept:20", "Kasten und Pfeil sofort weiter")
+local b1, b2 = G.plan.blocks[1], G.plan.blocks[2]
+assert(b1.first == 1 and b1.last == 2 and b1.steps == 2 and b1.minutes == 4, "Block 1 neu gezaehlt")
+assert(b2.first == 3 and b2.last == 3, "Block 2 rueckt nach")
+for i = b1.first, b1.last do assert(G.plan.steps[i], "Block zeigt nur auf vorhandene Schritte") end
 -- Annehmen von einer von zwei Quests am selben Geber: Schritt bleibt, Pfeil bleibt dort
 assert(G:QuickAdvance("accept", 20) == true)
 assert(G.plan.steps[1].stopKey == "accept:20" and #G.plan.steps[1].actions == 1)

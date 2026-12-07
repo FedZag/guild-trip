@@ -1141,10 +1141,10 @@ end
 function Tr.ZoneLine(plan)
     local s1 = plan.steps[1]
     local b = s1 and plan.blocks and s1.block and plan.blocks[s1.block]
-    if not (b and b.mapID) then return nil end
+    if not (b and b.mapID and b.first and b.last) then return nil end
     local ids, n = {}, 0
     for i = b.first, b.last do
-        local st = plan.steps[i]
+        local st = plan.steps[i] or {}
         for _, a in ipairs(st.actions or {}) do if not ids[a.id] then ids[a.id] = true n = n + 1 end end
         for _, id in ipairs(st.kind == "dungeon" and st.ids or {}) do if not ids[id] then ids[id] = true n = n + 1 end end
     end

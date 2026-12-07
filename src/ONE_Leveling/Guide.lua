@@ -901,6 +901,19 @@ end
 -- anzeigt, sobald man eine quest abgegeben hat“ – die volle Neuplanung laeuft in Haeppchen und braucht im Spiel
 -- 1,6–2,2 s, dazu 1 s Buendeln). Die erledigte Handlung faellt gleich aus dem gemerkten Plan, ist der erste Schritt
 -- damit leer, ruecken Kasten und Pfeil sofort zum naechsten. Die Neuplanung danach rechnet wie bisher nach.
+-- Gebietsbloecke (Kopfzeile im Kasten: von–bis Schritt, Zahl, Minuten) nach dem Herausnehmen neu zaehlen
+-- (Lua-Fehler 07.12.2026 Tracker.lua:1148 „attempt to index local 'st'“: Block zeigte noch auf alte Stellen)
+function G.RecountBlocks(plan)
+    if type(plan.blocks) ~= "table" then return end
+    for _, b in ipairs(plan.blocks) do b.first, b.last, b.steps, b.minutes, b.xp = nil, nil, 0, 0, 0 end
+    for i, st in ipairs(plan.steps) do
+        local b = st.block and plan.blocks[st.block]
+        if b then
+            b.first = b.first or i
+            b.last, b.steps, b.minutes, b.xp = i, b.steps + 1, b.minutes + (st.cost or 0), b.xp + (st.gain or 0)
+        end
+    end
+end
 function G:QuickAdvance(kind, id)
     local plan = self.plan
     if type(id) ~= "number" or not (plan and type(plan.steps) == "table" and plan.steps[1]) then return false end
@@ -918,6 +931,7 @@ function G:QuickAdvance(kind, id)
         end
     end
     if not changed then return false end
+    G.RecountBlocks(plan)
     for _, fn in ipairs(self.listeners) do pcall(fn, plan) end
     if plan.steps[1] ~= first then pcall(self.AutoNavi, self, plan) end
     return true
