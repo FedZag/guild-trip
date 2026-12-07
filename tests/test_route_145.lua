@@ -45,27 +45,23 @@ local route = {
     {"a1", n = 11, l = 10}, {"o1", n = 21, l = 10}, {"t1", n = 11, l = 10},
     {"a3", n = 13, l = 12}, {"o3", n = 23, l = 12}, {"t3", n = 13, l = 12},
 }
-GuildTripQuestRoutes = {["16:128"] = route}
-
--- 1) Route finden (auch fuer eine andere Klasse desselben Volks)
-assert(G.Route(16, 128) == route and G.Route(16, 1) == route and G.Route(2, 1) == nil, "Route je Volk:Klasse")
-do -- Forever-Paare ohne eigene Route (Spieltest 23.11.2026: Orc-Magier) – fester Ersatz, kein Zufall
-    local old = GuildTripQuestRoutes
-    local trollMage, orcWar, orcSham, udMage = {}, {}, {}, {}
-    GuildTripQuestRoutes = {["128:128"] = trollMage, ["2:1"] = orcWar, ["2:64"] = orcSham, ["16:128"] = udMage}
-    assert(G.Route(2, 128) == trollMage, "Orc-Magier -> Troll-Magier (gleiches Startgebiet)")
-    assert(G.Route(2, 1024) == orcWar, "Orc-Druide -> Orc-Route mit kleinster Klassen-Maske")
-    assert(G.Route(32, 128) == trollMage, "Tauren-Magier ohne Tauren-Route -> Magier derselben Fraktion (fest sortiert)")
-    -- Himmelsgeborene (Volk unbekannt): Horde -> Tauren-Route (Zeppelin nach Donnerfels), sonst Orc/Troll gleiche Klasse
-    local taurDru, orcRogue, elfDru, gnomeMage = {}, {}, {}, {}
-    GuildTripQuestRoutes = {["32:1024"] = taurDru, ["2:8"] = orcRogue, ["8:1024"] = elfDru, ["64:128"] = gnomeMage}
-    assert(G.Route(nil, 1024, "Horde") == taurDru, "Windformer-Druide -> Tauren-Druide")
-    assert(G.Route(nil, 8, "Horde") == orcRogue, "Windformer-Schurke -> Orc-Schurke (Tauren haben keine)")
-    assert(G.Route(nil, 1024, "Alliance") == elfDru, "Hohe-Ordnung-Druide -> Nachtelf-Druide")
-    assert(G.Route(nil, 128, "Alliance") == gnomeMage, "Hohe-Ordnung-Magier -> Gnom-Magier")
-    assert(G.Route(nil, 1024) == nil, "unbekanntes Volk ohne Fraktion: keine Route")
-    GuildTripQuestRoutes = old
+-- Fahrplan (Rang je Schritt in Reihenfolge) wie ihn die Stuetzpunkt-Fuehrung liefert – frueher Guide.RouteFollow der
+-- alten festen Route (entfernt 07.12.2026); Annahmen weit unter der eigenen Stufe fallen weg
+local function Follow(route, level, inLog)
+    local f, n, kinds = {}, 0, {a = "accept", o = "obj", t = "turnin"}
+    for _, st in ipairs(route) do
+        if type(st[1]) == "string" then
+            for k, id in st[1]:gmatch("(%a)(%d+)") do
+                id = tonumber(id)
+                local key = kinds[k] and (kinds[k] .. ":" .. id)
+                local behind = level and k == "a" and (st.l or 0) < level - 2 and not (inLog and inLog(id))
+                if key and not f[key] and not behind then n = n + 1 f[key] = n end
+            end
+        end
+    end
+    return f
 end
+
 do -- Himmelsgeborene: nur Quests der ganzen Fraktion, keine Volks-Quests (z. B. nur Tauren)
     local sky = {sky = true, faction = "Horde"}
     assert(P.RaceOK(178, sky) and P.RaceOK(0, sky) and P.RaceOK(255, sky), "Fraktions-Quest passt")
@@ -76,12 +72,12 @@ end
 
 -- 2) Fahrplan: Raenge in Routen-Reihenfolge; Annehmen weit unter der eigenen Stufe (voraus) faellt weg
 local log = {}
-local f = G.RouteFollow(route, 10, function(id) return log[id] ~= nil end)
+local f = Follow(route, 10, function(id) return log[id] ~= nil end)
 assert(not f["accept:4"], "Stufe-5-Quest mit Stufe 10: uebersprungen")
 assert(f["accept:2"] < f["obj:2"] and f["turnin:2"] < f["accept:1"] and f["accept:1"] < f["accept:3"], "Reihenfolge der Route")
 -- schon angenommen: bleibt drin, auch wenn sie zu niedrig ist
 log[4] = "open"
-assert(G.RouteFollow(route, 10, function(id) return log[id] ~= nil end)["accept:4"], "im Log: bleibt in der Route")
+assert(Follow(route, 10, function(id) return log[id] ~= nil end)["accept:4"], "im Log: bleibt in der Route")
 log = {}
 
 -- 3) Planer folgt der Route (nicht der kuerzesten Reihenfolge), plant nichts Eigenes dazu
@@ -90,7 +86,7 @@ local function Ctx(level, xp)
     return {me = {level = level, xp = xp or 0, xpMax = 10000, class = 128, race = 16, faction = "Horde", mapID = 1, x = .9, y = .9},
         done = function(id) return doneSet[id] == true end, inLog = function(id) return log[id] ~= nil end,
         complete = function(id) return log[id] == "done" end, world = World, tempo = "need", speed = 7,
-        route = true, flow = true, follow = G.RouteFollow(route, level, function(id) return log[id] ~= nil end)}
+        route = true, flow = true, follow = Follow(route, level, function(id) return log[id] ~= nil end)}
 end
 local plan = assert(P:Plan(Ctx(10)))
 local keys = table.concat(plan.orderKeys, " ")
@@ -112,8 +108,8 @@ local pd = assert(P:Plan(Ctx(10)))
 local kd = table.concat(pd.orderKeys, " ")
 assert(kd:find("obj:41", 1, true) and kd:find("turnin:41", 1, true), "Drop-Quest im Log eingebaut: " .. kd)
 assert(kd:find("accept:2", 1, true) < kd:find("obj:41", 1, true), "an passender Stelle, nicht vor allem anderen: " .. kd)
-assert(#G.OffRoute(G.RouteFollow(route, 10), {41}, pd) == 0, "eingebaut = nicht 'Nicht im Plan'")
-assert(#G.OffRoute(G.RouteFollow(route, 10), {41}) == 1, "ohne Plan schon")
+assert(#G.OffRoute(Follow(route, 10), {41}, pd) == 0, "eingebaut = nicht 'Nicht im Plan'")
+assert(#G.OffRoute(Follow(route, 10), {41}) == 1, "ohne Plan schon")
 log[41] = nil
 assert(P.IsDrop(GuildTripQuestDB.q[41]) and not P.IsDrop(GuildTripQuestDB.q[42]) and not P.IsDrop(GuildTripQuestDB.q[1]), "Drop vs. Fundstelle")
 G.NodeName = function(nr) return nr == 14 and "Chens leeres Fässchen" or "NPC" end
@@ -141,13 +137,13 @@ assert(after and after.kind == "accept" and after.id == 3, "danach der naechste 
 doneSet = {}
 
 -- 5) Quests im Log, die nicht zur Route gehoeren
-local off = G.OffRoute(G.RouteFollow(route, 10), {1, 9})
+local off = G.OffRoute(Follow(route, 10), {1, 9})
 assert(#off == 1 and off[1].id == 9, "nur Quest 9 ist nicht im Plan")
 -- Dungeonquests und ihre direkte Vorquest nie "Nicht im Plan" (Nutzer 22.11.2026, Spieltest: "Hamuul Runetotem, Devi…"),
 -- eine lange Weltreihe, die erst viel spaeter in einen Dungeon fuehrt, schon
-off = G.OffRoute(G.RouteFollow(route, 10), {9, 30, 31, 32})
+off = G.OffRoute(Follow(route, 10), {9, 30, 31, 32})
 assert(#off == 2 and off[1].id == 9 and off[2].id == 32, "Dungeonquest + Vorquest nicht als 'Nicht im Plan': " .. #off)
-off = G.OffRoute(G.RouteFollow(route, 10), {1, 9})
+off = G.OffRoute(Follow(route, 10), {1, 9})
 -- Kasten zeigt sie als eigene Zeile
 G.DB = function() return {} end
 local rows = Tr:Rows({steps = plan.steps, offRoute = off})
@@ -327,47 +323,6 @@ do
     for _, r in ipairs(Tr:Rows({steps = plan.steps, dungeonHint = dh})) do if r.text and r.text:find("Dungeon-Quest am Weg", 1, true) then hit = r end end
     assert(hit and hit.click and hit.text:find("(+1)", 1, true), "Zeile mit Navi")
 end
--- Verpasste fruehere Annahmen (Nutzer 23.11.2026 "Ja, bauen"): wer weiter ist, wird nicht zurueckgeschickt.
--- Seit der Nachstellung 23.11. abends abgeschaltet (G.ROUTE_AHEAD = unendlich); die Mechanik wird hier mit den alten
--- Werten weiter geprueft
-do
-    local oldAhead, oldMiss = G.ROUTE_AHEAD, G.ROUTE_MISS_STEPS
-    G.ROUTE_AHEAD, G.ROUTE_MISS_STEPS = 3, 0
-    assert(oldAhead == math.huge, "im Spiel abgeschaltet")
-    local r2 = {
-        {"a50", n = 11, l = 10}, {"a51", n = 12, l = 10}, {"t51", n = 12, l = 10},
-        {"a60", n = 13, l = 10}, {"a61", n = 14, l = 10}, {"a62", n = 22, l = 10}, {"a63", n = 22, l = 10}, {"a64", n = 23, l = 10},
-        {"o50", n = 21, l = 10}, {"t50", n = 11, l = 10},
-    }
-    local dn, lg = {}, {}
-    local function InLog(id) return lg[id] ~= nil end
-    local function Done(id) return dn[id] == true end
-    local f2, _, missed = G.RouteFollow(r2, 10, InLog, nil, Done)
-    assert(f2["accept:50"] and f2["accept:51"] and #missed == 0, "am Anfang: nichts verpasst")
-    dn[60], dn[62], dn[63] = true, true, true
-    f2, _, missed = G.RouteFollow(r2, 10, InLog, nil, Done)
-    assert(f2["accept:50"] and #missed == 0, "zwei Geber voraus (Doppelbesuch bei 22 zaehlt einmal): noch nicht verpasst")
-    dn[61] = true
-    f2, _, missed = G.RouteFollow(r2, 10, InLog, nil, Done)
-    assert(not f2["accept:50"] and not f2["accept:51"], "weiter in der Route: fruehere Annahmen fallen weg")
-    local ahead = {}
-    for _, m in ipairs(missed) do if m.ahead then ahead[#ahead + 1] = m end end
-    assert(#missed == 2 and #ahead == 1 and ahead[1].id == 50 and ahead[1].n == 11 and ahead[1].rank, "50 und 51 verpasst, nur bei 50 liegt der Rest noch vor einem")
-    assert(f2["turnin:50"], "Abgabe bleibt im Fahrplan")
-    lg[50] = "open"
-    f2, _, missed = G.RouteFollow(r2, 10, InLog, nil, Done)
-    assert(f2["accept:50"] and #missed == 1 and missed[1].id == 51, "schon angenommen: bleibt drin (51 weiter verpasst)")
-    assert(G.RouteFollow(r2, 10, InLog, nil, nil)["accept:51"], "ohne done wie bisher")
-    -- Planer: Hinweis nur, wenn der Geber am Weg steht (Quest 9, Geber 11 bei .1/.1, nicht im Fahrplan)
-    local function MCtx(x, y) local c = Ctx(10) c.me.x, c.me.y = x, y c.missed = {{id = 9, n = 11}} return c end
-    local mh = P:Plan(MCtx(.1, .1)).missedHint
-    assert(mh and mh.id == 9 and mh.detour < 1, "Geber am Weg: Hinweis")
-    assert(not P:Plan(MCtx(.9, .9)).missedHint, "Geber weit weg: kein Hinweis")
-    local hit
-    for _, r in ipairs(Tr:Rows({steps = plan.steps, missedHint = mh})) do if r.text and r.text:find("früher ausgelassen", 1, true) then hit = r end end
-    assert(hit and hit.click, "Zeile mit Navi")
-    G.ROUTE_AHEAD, G.ROUTE_MISS_STEPS = oldAhead, oldMiss
-end
 -- Spieltest 23.11.2026 "Raecht mein Dorf": Ziel knapp hinter der Gebietsgrenze kommt direkt nach dem Annehmen dran,
 -- nicht erst nach spaeteren Routen-Plaetzen im aktuellen Gebiet (alte Vorausschau P.ROUTE_AHEAD)
 do
@@ -379,7 +334,7 @@ do
     local c = Ctx(10)
     c.me.x, c.me.y = .2, .2
     log[70] = "open"
-    c.follow = G.RouteFollow(r3, 10, function(id) return log[id] ~= nil end)
+    c.follow = Follow(r3, 10, function(id) return log[id] ~= nil end)
     local p3 = assert(P:Plan(c))
     local first = p3.steps[1]
     local acts = {}
@@ -393,7 +348,7 @@ do
     local r5 = {{"a3", n = 13, l = 12}, {"o3", n = 23, l = 12}, {"t3", n = 13, l = 12}, {"a1", n = 11, l = 10}, {"o1", n = 21, l = 10}, {"t1", n = 11, l = 10}}
     local c = Ctx(10)
     c.me.x, c.me.y = .1, .1
-    c.follow = G.RouteFollow(r5, 10, function(id) return log[id] ~= nil end)
+    c.follow = Follow(r5, 10, function(id) return log[id] ~= nil end)
     local p5 = assert(P:Plan(c))
     local need = P.XPTo(10, 0, c.me.xpMax, 0, 12)
     assert(need / math.max(1, P.GrindEPM(10) * P.GRIND_REAL) > P.ROUTE_GRIND_MAX, "Testlage: Hauen waere lang")
@@ -402,81 +357,8 @@ do
     for _, st in ipairs(p5.steps) do for _, a in ipairs(st.actions or {}) do if a.kind == "accept" and a.id == 1 then hasA1 = true end end end
     assert(hasA1, "Quest 1 im Plan")
 end
--- Dungeon-Lauf in der Route (Nutzer 23.11.2026 "Dungeon-Quests einbauen"): Quest 30 (Gebiet 77 = "wc") ist
--- angenommen -> naechster Schritt ist der Dungeon am Eingang; ist sie fertig, kommt die Abgabe
-do
-    local r6 = {{"a30", n = 11, l = 18}, {"o30", k = "dungeon", key = "wc", m = 1, x = 500, y = 500, l = 18}, {"t30", n = 11, l = 19}}
-    local f6, _, _, _, dun = G.RouteFollow(r6, 18, function(id) return log[id] ~= nil end)
-    assert(dun and dun[1] and dun[1].key == "wc" and dun[1].ids[1] == 30 and f6["d:wc"] and f6["d:wc"] > f6["accept:30"], "Dungeon in der Route")
-    local function DunCtx()
-        local c = Ctx(18)
-        c.me.x, c.me.y = .1, .1
-        c.follow, c.objNodes, c.missed, c.routeGates, c.routeDungeons = G.RouteFollow(r6, 18, function(id) return log[id] ~= nil end)
-        c.catalog = function() return {min = 15, max = 24, name = "Hoehlen"} end
-        return c
-    end
-    log[30] = "open"
-    local p6 = assert(P:Plan(DunCtx()))
-    assert(p6.steps[1] and p6.steps[1].kind == "dungeon" and p6.steps[1].key == "wc" and p6.steps[1].ids[1] == 30, "Dungeon als naechster Schritt: " .. tostring(p6.steps[1] and p6.steps[1].kind))
-    log[30] = "done"
-    p6 = assert(P:Plan(DunCtx()))
-    local first = p6.steps[1]
-    assert(first and first.kind == "turnin" and first.actions[1].id == 30, "nach dem Dungeon die Abgabe: " .. tostring(first and first.kind))
-    log[30] = nil
-end
 print("OK test_route_145")
 
--- 6) die erzeugte Routen-Datei (falls vorhanden): laedt, jede Route hat Schritte bis in hohe Stufen, Stufen steigen
-do
-  -- eine Route, die schnellste (Nutzer 22.11.2026: keine Tempo-Wahl mehr)
-  for _, spec in ipairs({{"Routes", ""}}) do
-    local fn = loadfile(root .. "/ONE_Leveling/" .. spec[1] .. ".lua")
-    assert(fn or spec[2] == "", spec[1] .. ".lua fehlt")
-    if fn then
-        GuildTripQuestRoutes = nil
-        fn()
-        local n, nParts = 0, 0
-        for key, r in pairs(GuildTripQuestRoutes) do
-            n = n + 1
-            assert(key:match("^%d+:%d+" .. spec[2] .. "$"), "Schluessel Volk:Klasse" .. spec[2] .. " " .. key)
-            assert(#r > 200, "Route " .. key .. " hat Schritte")
-            local last = 0
-            for _, st in ipairs(r) do
-                assert((st.l or 0) >= last - 1, "Stufen steigen in " .. key)
-                last = math.max(last, st.l or 0)
-            end
-            assert(last >= 50, "Route " .. key .. " reicht bis mindestens Stufe 50 (" .. last .. ")")
-            -- Ziel-Teile (Ziele in mehreren Gebieten): je Teil Knoten, alle Teile da, zwischen Annehmen und Abgeben,
-            -- kein ungeteilter Ziel-Schritt daneben
-            local acc, turn, plain, partsOf = {}, {}, {}, {}
-            for i, st in ipairs(r) do
-                for k, id, part in (st[1] or ""):gmatch("(%a)(%d+)%.?(%d*)") do
-                    id = tonumber(id)
-                    if k == "a" then acc[id] = acc[id] or i
-                    elseif k == "t" then turn[id] = turn[id] or i
-                    elseif k == "o" and part ~= "" then
-                        assert(type(st.p) == "table" and #st.p > 0, key .. ": Ziel-Teil o" .. id .. "." .. part .. " ohne Knoten")
-                        partsOf[id] = partsOf[id] or {}
-                        partsOf[id][tonumber(part)] = i
-                    elseif k == "o" then plain[id] = true end
-                end
-            end
-            for id, list in pairs(partsOf) do
-                nParts = nParts + 1
-                assert(not plain[id], key .. ": Quest " .. id .. " geteilt und ungeteilt")
-                for pn = 1, #list do
-                    local at = assert(list[pn], key .. ": Quest " .. id .. " Teil " .. pn .. " fehlt")
-                    assert(not acc[id] or acc[id] < at, key .. ": Teil von " .. id .. " vor dem Annehmen")
-                    assert(not turn[id] or at < turn[id], key .. ": Teil von " .. id .. " nach dem Abgeben")
-                end
-            end
-        end
-        assert(n >= 46, "alle Volk-Klasse-Kombinationen: " .. n)
-        print(("  %s: %d geteilte Ziel-Schritte"):format(spec[1], nParts))
-    end
-  end
-end
-print("OK test_route_145 (Routen-Datei)")
 -- Buendel (Nutzer 23.11.2026): Quests in derselben Gegend direkt danach stehen mit in JETZT (Name, Ziel,
 -- Fortschritt), ohne eigenen Weg/Zeit; eine Zeitangabe fuer alle; ALS NAECHSTES beginnt danach
 do

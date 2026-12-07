@@ -55,6 +55,8 @@ function Gear.Weights(build, role)
         local m = math.max(w.int or 0, w.sp or 0)
         w.int, w.sp = m, m
     end
+    -- Treffer-Effekte zaehlen wie Waffenschaden pro Sekunde (beides ist Schaden, der pro Treffer anfaellt)
+    w.proc = w.dps
     return w
 end
 
@@ -80,7 +82,6 @@ function Gear.VsKind(t)
     if t:find("Wildtiere", 1, true) or t:find("Beasts", 1, true) then return "beast" end
     return nil
 end
-function Gear.IsConditional(t) return Gear.VsKind(t) ~= nil end
 function Gear.VsCreature(t) local k = Gear.VsKind(t) return k ~= nil and k ~= "form" end
 function Gear.IsVsKey(k) return type(k) == "string" and k:find("^%a+_%a+$") ~= nil end
 -- Untote ringsum: Stratholme (329), Scholomance (289), Naxxramas (533)
@@ -184,10 +185,25 @@ function Gear.WornStats(slot, link)
     return base, {}
 end
 
+-- „Chance bei Treffer“ (Plan 1.0, Nutzer 07.12.2026: „Genau aus Spieldaten“): Schaden je Ausloesung aus den
+-- Spieltabellen (ProcData.lua, scripts/build_proc_data.py). Wie OFT es ausloest, steht nicht in den Spieldaten
+-- (liegt beim Server) – Classic-Faustregel: etwa einmal pro Minute. Daraus wird Schaden pro Sekunde (Schluessel proc).
+Gear.PROC_PER_MIN = 1
+function Gear.Proc(link)
+    local id = type(link) == "string" and tonumber(link:match("item:(%d+)")) or tonumber(link)
+    local data = rawget(_G, "GuildTripProcs")
+    return id and type(data) == "table" and data[id] or nil
+end
+function Gear.AddProc(out, link)
+    local dmg = Gear.Proc(link)
+    if dmg and dmg > 0 then out.proc = dmg * Gear.PROC_PER_MIN / 60 end
+    return out
+end
+
 -- Werte eines Gegenstands als Gruppen {int = 3, sta = 4, ...}
 function Gear.Stats(link)
     local raw = Call(C_Item and C_Item.GetItemStats, link) or Call(GetItemStats, link)
-    if type(raw) ~= "table" or next(raw) == nil then return Gear.StatsFromTooltip(link) end
+    if type(raw) ~= "table" or next(raw) == nil then return Gear.AddProc(Gear.StatsFromTooltip(link) or {}, link) end
     local out = {}
     for key, value in pairs(raw) do
         if type(key) == "string" and type(value) == "number" then
@@ -209,7 +225,7 @@ function Gear.Stats(link)
             out[k] = v
         end
     end
-    return out
+    return Gear.AddProc(out, link)
 end
 function Gear.Score(stats, weights)
     local s = 0
@@ -482,7 +498,7 @@ Gear.NAMES = {int = "Intelligenz", spi = "Willenskraft", sta = "Ausdauer", str =
     ap_undead = "Angriffskraft gegen Untote", sp_undead = "Zauberschaden gegen Untote",
     ap_demon = "Angriffskraft gegen Dämonen", sp_demon = "Zauberschaden gegen Dämonen",
     ap_beast = "Angriffskraft gegen Wildtiere", sp_beast = "Zauberschaden gegen Wildtiere",
-    ap_form = "Angriffskraft in Tiergestalt"}
+    ap_form = "Angriffskraft in Tiergestalt", proc = "Schaden pro Sek. durch Treffer-Effekt"}
 function Gear.Reasons(new, old, w)
     local keys, out = {}, {}
     for k in pairs(new) do keys[k] = true end
@@ -629,6 +645,19 @@ function Gear.VsHint(stats, w, p)
     return #lines > 0 and lines or nil
 end
 
+-- Treffer-Effekt in Worten: „Guild Trip: Treffer-Effekt ca. 5,4 Schaden pro Sek. (geschätzt 1x pro Minute) – mitgezählt“
+function Gear.ProcHint(link, w)
+    local dmg = Gear.Proc(link)
+    if not dmg then return nil end
+    if dmg <= 0 then return T("Guild Trip: Treffer-Effekt ohne Schaden – nicht mitgezählt") end
+    local dps = dmg * Gear.PROC_PER_MIN / 60
+    local text = (string.format("%.1f", dps):gsub("%.", ONE.Language and ONE:Language() == "en" and "." or ","))
+    if (w and w.proc or 0) > 0 then
+        return T("Guild Trip: Treffer-Effekt ca. %s Schaden pro Sek. (geschätzt 1x pro Minute) – mitgezählt", text)
+    end
+    return T("Guild Trip: Treffer-Effekt ca. %s Schaden pro Sek. – zählt für dich nicht", text)
+end
+
 function Gear:OnTooltip(tooltip)
     if ONE.FeatureOn and not ONE:FeatureOn("classes.gear") then return end
     if not (tooltip and tooltip.GetItem and tooltip.AddLine) then return end
@@ -648,6 +677,11 @@ function Gear:OnTooltip(tooltip)
         local hints = Gear.VsHint(Gear.Stats(link), Gear.VsWeights(Gear.Weights(build, role), p), p)
         for _, h in ipairs(hints or {}) do tooltip:AddLine("|cffbbbbbb" .. h .. "|r", 1, 1, 1, true) end
         if hints then line = line or hints[1] end
+        local proc = Gear.ProcHint(link, Gear.Weights(build, role))
+        if proc then
+            tooltip:AddLine("|cffbbbbbb" .. proc .. "|r", 1, 1, 1, true)
+            line = line or proc
+        end
     end
     -- Waffe, die du noch beim Waffenmeister lernen musst (mit dem naechsten Lehrer)
     local learn = Gear.WeaponToLearn(link, p.classFile)

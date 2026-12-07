@@ -63,22 +63,6 @@ local HUB = os.getenv("SIM_HUB") and lev.Hubs or nil
 -- Vergleichslaeufe (26.11.2026): SIM_ZONE_MIN / SIM_AHEAD aendern H.ZONE_MIN / H.AHEAD; HUB_DBG=von-bis zeigt Entscheidungen
 if HUB and os.getenv("SIM_ZONE_MIN") then HUB.ZONE_MIN = tonumber(os.getenv("SIM_ZONE_MIN")) end
 if HUB and os.getenv("SIM_AHEAD") then HUB.AHEAD = tonumber(os.getenv("SIM_AHEAD")) end
--- SIM_FOLLOW=<Routes.lua>: wie im Spiel der festen Route folgen (ctx.route, Guide.RouteFollow) statt frei planen –
--- die Gegenprobe "was zeigt der Kasten?" (Nutzer 23.11.2026: "so kann man das niemandem praesentieren"). Zaehlt
--- EINZEL (Fussweg > 1500 m fuer weniger als einen Block Arbeit) und Hauen-Bloecke > P.ROUTE_GRIND_MAX.
-local FOLLOW, G
-if os.getenv("SIM_FOLLOW") then
-    local function Stub() return setmetatable({}, {__index = function() return function() end end}) end
-    CreateFrame = CreateFrame or function() return Stub() end
-    UIParent = UIParent or Stub()
-    _G.ProjectONE = _G.ProjectONE or {db = {}, modules = {}, ns = {}}
-    assert(loadfile(root .. "/ONE_Leveling/Guide.lua"))("ONE_Leveling", lev)
-    G = lev.Guide
-    for k, v in (os.getenv("SIM_GSET") or ""):gmatch("([%w_]+)=([%d.e+]+)") do G[k] = tonumber(v) end
-    GuildTripQuestRoutes = nil
-    assert(loadfile(os.getenv("SIM_FOLLOW")))()
-    FOLLOW = GuildTripQuestRoutes
-end
 -- SIM_SET="NAME=Wert,NAME=Wert": Planer-Werte probeweise aendern (z. B. SIM_SET=FOLLOW_WORK=3)
 for k, v in (os.getenv("SIM_SET") or ""):gmatch("([%w_]+)=([%d.]+)") do P[k] = tonumber(v) end
 -- SIM_SCEN="Fraktion,Volk,KLASSE,Karte,x,y,HeimKarte,hx,hy": eigene Lage (Schluessel "custom", fuer build_routes.sh)
@@ -381,29 +365,6 @@ local function Run(sc)
             end
             return ctx
         end
-        if FOLLOW then
-            local route = FOLLOW[(me.race or 0) .. ":" .. (me.class or 0)] or G.Route(me.race, me.class)
-            if route then
-                ctx.route, ctx.flow, ctx.tempo = true, true, P.ROUTE_TEMPO
-                ctx.follow, ctx.objNodes, ctx.missed, ctx.routeGates, ctx.routeDungeons = G.RouteFollow(route, me.level, ctx.inLog, nil, ctx.done, nil, ctx.complete)
-                if os.getenv("FOLLOW_DBG") and tonumber(os.getenv("FOLLOW_DBG")) == stepNo then
-                    local list = {}
-                    for k, r in pairs(ctx.follow) do list[#list + 1] = {k = k, r = r} end
-                    table.sort(list, function(a, b) return a.r < b.r end)
-                    local shown = 0
-                    print("  DBG missed", #ctx.missed)
-                    for _, x in ipairs(list) do
-                        local id = tonumber(x.k:match(":(%d+)$") or "")
-                        if id and not done[id] and not (x.k:match("^accept") and log[id]) and not (x.k:match("^obj") and log[id] == "done") then
-                            print(("  DBG %6.1f %s log=%s lvl=%s min=%s"):format(x.r, x.k, tostring(log[id]), tostring(Q.q[id] and Q.q[id][1]), tostring(Q.q[id] and Q.q[id][2])))
-                            shown = shown + 1
-                            if shown >= 25 then break end
-                        end
-                    end
-                end
-                return ctx
-            end
-        end
         if plan and plan.orderKeys then
             local f = {}
             for i, k in ipairs(plan.orderKeys) do if not f[k] then f[k] = i end end
@@ -496,7 +457,7 @@ local function Run(sc)
     local DUN_GIVER_YD = 6000
     local ovCache, ovLevel
     function DunOverride()
-        if not DUNGEONS or FOLLOW then return nil end   -- im Spiel (Folgen) gibt es keine solche Auswahl
+        if not DUNGEONS then return nil end
         local cnt = 0
         for _ in pairs(log) do cnt = cnt + 1 end
         local room = (P.LOG_MAX or 35) - 6 - cnt   -- Platz im Questlog lassen
@@ -945,7 +906,7 @@ local function Run(sc)
                 me.level > lvlBefore and ("  -> Stufe " .. me.level) or "", mark))
         end
         end
-        if DUNGEONS and not FOLLOW then DungeonRuns(n) end
+        if DUNGEONS then DungeonRuns(n) end
         local cnt = 0 for _ in pairs(log) do cnt = cnt + 1 end
         stats.logMax = math.max(stats.logMax, cnt)
         stats.steps = n

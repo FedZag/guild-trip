@@ -39,35 +39,34 @@ local route = {
     {"t1 t2 t3 t5", n = 11, l = 10},
     {"a4", n = 12, l = 10, r = 2}, {"o4", n = 24, l = 10}, {"t4", n = 12, l = 10},
 }
-GuildTripQuestRoutes = {["16:128"] = route}
+-- Fahrplan (Rang je Schritt in Reihenfolge) wie ihn die Stuetzpunkt-Fuehrung liefert – frueher Guide.RouteFollow der
+-- alten festen Route (entfernt 07.12.2026); Annahmen weit unter der eigenen Stufe fallen weg
+local function Follow(route, level, inLog)
+    local f, n, kinds = {}, 0, {a = "accept", o = "obj", t = "turnin"}
+    for _, st in ipairs(route) do
+        if type(st[1]) == "string" then
+            for k, id in st[1]:gmatch("(%a)(%d+)") do
+                id = tonumber(id)
+                local key = kinds[k] and (kinds[k] .. ":" .. id)
+                local behind = level and k == "a" and (st.l or 0) < level - 2 and not (inLog and inLog(id))
+                if key and not f[key] and not behind then n = n + 1 f[key] = n end
+            end
+        end
+    end
+    return f
+end
 
 assert(G.IsElite(2) and not G.IsElite(1) and not G.IsElite(5), "Elite aus der Art (1 = Gruppe/Elite)")
 
--- 1) ohne "Spaeter": Reihenfolge wie in der Route
 local log = {}
 local function InLog(id) return log[id] ~= nil end
-local f = G.RouteFollow(route, 10, InLog, nil, nil, {})
-assert(f["obj:2"] < f["obj:3"] and f["turnin:2"] < f["accept:4"], "Route wie gebaut")
-
--- 2) einmal "Spaeter" (Quest im Log): Ziel und Abgabe ans Ende von Runde 1 – nach allem anderen der Runde, vor Runde 2
-log = {[1] = "open", [2] = "open", [3] = "open", [5] = "open"}
-f = G.RouteFollow(route, 10, InLog, nil, nil, {[2] = 1})
-assert(f["obj:2"] > f["turnin:3"] and f["obj:2"] > f["obj:3"], "Elite-Ziel ans Ende der Runde")
-assert(f["turnin:2"] > f["obj:2"] and f["turnin:2"] < f["accept:4"], "Abgabe danach, noch vor der naechsten Runde")
-assert(f["accept:2"], "Annahme bleibt (schon im Log, schadet nicht)")
-
--- 3) zweites Mal: faellt aus dem Plan
-f = G.RouteFollow(route, 10, InLog, nil, nil, {[2] = 2})
-assert(not f["accept:2"] and not f["obj:2"] and not f["turnin:2"], "zweimal Spaeter: raus")
-assert(f["obj:3"] and f["accept:4"], "der Rest bleibt")
 
 -- 4) Planer im Routen-Modus: Elite allein (ohne Gruppe) und viel Aufwand werden trotzdem geplant
-log = {}
-local function Ctx(later)
+local function Ctx()
     return {me = {level = 10, xp = 0, xpMax = 10000, class = 128, race = 16, faction = "Horde", mapID = 1, x = .1, y = .1, inGroup = false},
         done = function() return false end, inLog = InLog, complete = function(id) return log[id] == "done" end,
         world = World, tempo = "need", speed = 7, route = true, flow = true,
-        follow = G.RouteFollow(route, 10, InLog, nil, nil, later or {})}
+        follow = Follow(route, 10, InLog)}
 end
 local plan = assert(P:Plan(Ctx()))
 local keys = table.concat(plan.orderKeys, " ")

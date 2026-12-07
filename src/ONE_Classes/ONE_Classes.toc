@@ -3,7 +3,7 @@
 ## Notes: Klassen-Ratgeber: Kampfreihenfolge, Talente und Ausrüstung für deine Stufe
 ## Author: Guild Trip
 ## X-License: GPL-3.0-or-later
-## Version: 0.9.8-alpha
+## Version: 1.0.0
 ## Dependencies: ONE_Core
 
 Locale_enUS.lua
@@ -21,6 +21,7 @@ TrainerSpellPack.lua
 Trainer.lua
 LootPack.lua
 Loot.lua
+ProcData.lua
 Gear.lua
 QuestReward.lua
 Weapons.lua

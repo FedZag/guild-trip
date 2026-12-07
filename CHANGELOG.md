@@ -4,6 +4,30 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
+## 1.0.0 (gebaut 07.12.2026, Release-Typ: release)
+
+```
+## 1.0.0
+
+**English**
+- **Guild Trip 1.0 – out of alpha.** Thanks to everyone who tested and sent feedback!
+- Clean-up: old code from the former fixed quest route and other unused parts removed – Guild Trip is lighter and tidier, nothing changes in play.
+- Options › Leveling: "Add gear quests" removed – it has had no effect since the hub-by-hub guide. Better gear from quests is still shown as a hint in the quest box.
+- Gear advice: "Chance on hit" effects of weapons now count. The damage per trigger comes from the WoW Forever game data, how often it triggers is estimated (about once per minute – the game data does not say). The tooltip names it ("on-hit effect approx. 5.4 damage per sec. – counted"); effects without damage are named but not counted.
+- Hunter: Volley now has a 30 second cooldown (hotfix December 4) – noted in the Survival rotation.
+- Quest guide: after turning in or accepting a quest, the quest box and the guide arrow move on to the next step right away (before, it took about 3 seconds). At a quest giver the arrow stays and keeps pointing at them until you have handed in or accepted.
+
+**Deutsch**
+- **Guild Trip 1.0 – raus aus der Alpha.** Danke an alle, die getestet und Rückmeldung gegeben haben!
+- Aufgeräumt: alter Code der früheren festen Quest-Route und andere ungenutzte Teile entfernt – Guild Trip ist schlanker und übersichtlicher, im Spiel ändert sich nichts.
+- Optionen › Leveln: „Ausrüstungs-Quests einbauen“ entfernt – der Schalter wirkte seit der Stützpunkt-Führung nicht mehr. Bessere Ausrüstung aus Quests zeigt der Quest-Kasten weiter als Hinweis.
+- Ausrüstungs-Ratgeber: „Chance bei Treffer“-Effekte von Waffen zählen jetzt mit. Der Schaden je Auslösung stammt aus den Spieldaten von WoW Forever, wie oft er auslöst, ist geschätzt (etwa einmal pro Minute – das steht nicht in den Spieldaten). Der Tooltip nennt ihn („Treffer-Effekt ca. 5,4 Schaden pro Sek. – mitgezählt“); Effekte ohne Schaden werden genannt, aber nicht gezählt.
+- Jäger: Salve hat seit dem Hotfix vom 4.12. 30 s Abklingzeit – im Überleben-Ablauf vermerkt.
+- Quest-Führung: Nach dem Abgeben oder Annehmen springen Quest-Kasten und Navi-Pfeil sofort zum nächsten Schritt (vorher ca. 3 Sekunden). Am Questgeber bleibt der Pfeil stehen und zeigt weiter auf ihn, bis du abgegeben oder angenommen hast.
+```
+
+---
+
 ## 0.9.8-alpha (gebaut 07.12.2026)
 
 ```

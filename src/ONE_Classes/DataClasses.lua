@@ -265,7 +265,7 @@ Data.classes.HUNTER = {
             {"Beweglichkeit", "Angriffskraft", "Kritische Treffer"},
             {[1] = {{1310687, "Heckenschuss"}, {1299346, "Aura"}, {19503, "Streuschuss"}}}),
         [3] = Build(HUNTER_SV, HunterShared({{1510, "Salve"}, {13813, "Sprengfalle"}}),
-            "Vorher: Aspekt des Falken, Tier bereit · 1 · 8 aus der Ferne · 2 wenn er fehlt · 7 bei Abklingen · 3 im Nahkampf vormerken · 4 wenn es aufleuchtet · 5 · 6 · 10 bei Abklingen · 11 bei Abklingen · wieder raus und von vorn · 9 bei mehreren · Sprengfalle und Salve bei vielen",
+            "Vorher: Aspekt des Falken, Tier bereit · 1 · 8 aus der Ferne · 2 wenn er fehlt · 7 bei Abklingen · 3 im Nahkampf vormerken · 4 wenn es aufleuchtet · 5 · 6 · 10 bei Abklingen · 11 bei Abklingen · wieder raus und von vorn · 9 bei mehreren · Sprengfalle und Salve (30 s Abklingzeit) bei vielen",
             {"Beweglichkeit", "Angriffskraft", "Kritische Treffer"},
             {[1] = {{1317257, "Tritt"}, {1293241, "Falke"}}}),
     },
@@ -287,7 +287,7 @@ hunter[2].situations = {
     raid = {flow = "Vorher: Aspekt des Falken · 1 auf den Boss · 2 halten · 3 bei Abklingen · 4 bei Abklingen · 9 bei Abklingen · Schnellfeuer sofort bei Abklingen · Einlullender Schuss bei Raserei · Totstellen bei Aggro"},
 }
 hunter[3].situations = {
-    dungeon = {flow = "Tank zieht zuerst · Tier auf Verteidigen, Knurren aus · 1 aufs Ziel des Tanks · 2 · 3 hinter dem Gegner vormerken · 4 wenn es aufleuchtet · 5 · 10 bei Abklingen · 9 bei mehreren · Sprengfalle und Salve bei vielen · Totstellen bei Aggro"},
+    dungeon = {flow = "Tank zieht zuerst · Tier auf Verteidigen, Knurren aus · 1 aufs Ziel des Tanks · 2 · 3 hinter dem Gegner vormerken · 4 wenn es aufleuchtet · 5 · 10 bei Abklingen · 9 bei mehreren · Sprengfalle und Salve (30 s Abklingzeit) bei vielen · Totstellen bei Aggro"},
     raid = {flow = "Vorher: Aspekt des Wildtiers · 1 auf den Boss · 3 immer vormerken · 4 wenn es aufleuchtet · 5 · 10 bei Abklingen · 11 bei Abklingen · 2 erneuern: kurz raus, Automatischer Schuss, wieder rein · Schnellfeuer bei Abklingen (gilt auch im Nahkampf) · Einlullender Schuss bei Raserei"},
 }
 -- Waffen: Nahkampfwaffe (die Fernwaffe prüft die Empfehlung nicht)

@@ -134,7 +134,7 @@ local registered, openedCat = {}, nil
 ONE.UI.AddSetting = function(_, o) registered[o.id] = o return true end
 ONE.UI.OpenOptions = function(_, cat) openedCat = cat return true end
 assert(lev.Settings:Register())
-for _, id in ipairs({"lev.gearQuests", "lev.tracker", "lev.trackerBare", "lev.replaceBlizzard", "lev.autoNavi",
+for _, id in ipairs({"lev.tracker", "lev.trackerBare", "lev.replaceBlizzard", "lev.autoNavi",
     "lev.autoQuest", "lev.autoQuestAll", "levScale", "levSizeHint", "levReset"}) do
     assert(registered[id] and registered[id].category == "leveling" and registered[id].module == "leveling", id)
 end

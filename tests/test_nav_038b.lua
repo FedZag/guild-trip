@@ -229,6 +229,32 @@ now = now + 300
 arrow.frame.scripts.OnUpdate(arrow.frame, 1)
 assert(not arrow.active and not arrow.frame.shown, "nach 5 Minuten ohne Position beenden")
 
+-- 6b) Ankunft (Spieltest 07.12.2026: „wenn er denkt, dass man am ziel ist (questgeber) verschwindet er ganz“)
+-- Ziel der Quest-Fuehrung (arrive gesetzt): Pfeil bleibt, zeigt bis 3 yd weiter auf die Stelle, nie von selbst aus
+playerMap, playerX, playerY = 1411, .5, .5
+assert(arrow:StartPoint("Questgeber", 1411, .5, .495, {arrive = "turnin", quiet = true}))
+arrow.frame.scripts.OnUpdate(arrow.frame, 1)
+assert(arrow.hint.text:find("am Ziel", 1, true), arrow.hint.text)
+assert(arrow.arrow.shown, "am Ziel (5 yd) zeigt die Spitze weiter auf den Questgeber")
+now = now + 60
+arrow.frame.scripts.OnUpdate(arrow.frame, 1)
+assert(arrow.active and arrow.frame.shown, "Quest-Ziel blendet sich nicht von selbst aus")
+playerY = .497
+arrow.frame.scripts.OnUpdate(arrow.frame, 1)
+assert(arrow.active and not arrow.arrow.shown, "ganz nah (2 yd): keine wild drehende Spitze")
+-- weggegangen: Ankunft gilt nicht mehr, beim Zurueckkommen wieder gemeldet
+playerY = .55
+arrow.frame.scripts.OnUpdate(arrow.frame, 1)
+assert(arrow.arrivedAt == nil and arrow.arrow.shown)
+playerY = .5
+-- sonstiges Ziel ohne Fuehrung: wie bisher nach 15 s am Ziel aus
+assert(arrow:StartPoint("Punkt", 1411, .5, .495, {quiet = true}))
+arrow.frame.scripts.OnUpdate(arrow.frame, 1)
+assert(not arrow.arrow.shown, "ohne Fuehrung am Ziel ohne Spitze")
+now = now + 20
+arrow.frame.scripts.OnUpdate(arrow.frame, 1)
+assert(not arrow.active, "ohne Fuehrung nach 15 s am Ziel aus")
+
 -- 7) Verschieben, festsetzen, zuruecksetzen
 peers["Beta-Realm"] = {name = "Beta-Realm", mapID = 1411, x = .5, y = .3, seen = now}
 assert(ONE.modules.nav:StartTo("Beta-Realm"))

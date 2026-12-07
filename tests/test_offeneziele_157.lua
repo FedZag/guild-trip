@@ -31,6 +31,22 @@ assert(loadfile(root .. "/ONE_Nav/MobInfo.lua"))("ONE_Nav", nav)
 local lev = {}
 assert(loadfile(root .. "/ONE_Leveling/Planner.lua"))("ONE_Leveling", lev)
 assert(loadfile(root .. "/ONE_Leveling/Guide.lua"))("ONE_Leveling", lev)
+-- Fahrplan (Rang je Schritt in Reihenfolge) wie ihn die Stuetzpunkt-Fuehrung liefert – frueher Guide.RouteFollow der
+-- alten festen Route (entfernt 07.12.2026); Annahmen weit unter der eigenen Stufe fallen weg
+local function Follow(route, level, inLog)
+    local f, n, kinds = {}, 0, {a = "accept", o = "obj", t = "turnin"}
+    for _, st in ipairs(route) do
+        if type(st[1]) == "string" then
+            for k, id in st[1]:gmatch("(%a)(%d+)") do
+                id = tonumber(id)
+                local key = kinds[k] and (kinds[k] .. ":" .. id)
+                local behind = level and k == "a" and (st.l or 0) < level - 2 and not (inLog and inLog(id))
+                if key and not f[key] and not behind then n = n + 1 f[key] = n end
+            end
+        end
+    end
+    return f
+end
 local P = lev.Planner
 local M = assert(nav.MobInfo and nav.MobInfo.OpenTargets and nav.MobInfo, "MobInfo.OpenTargets")
 local function World(m, x, y) return 1, x * 10000, y * 10000 end
@@ -41,7 +57,7 @@ local function Ctx(log)
     return {me = {level = 10, xp = 0, xpMax = 10000, class = 128, race = 16, faction = "Horde", mapID = 1, x = .1, y = .5},
         done = function() return false end, inLog = function(id) return log[id] ~= nil end,
         complete = function() return false end, world = World, tempo = "need", speed = 7, route = true, flow = true,
-        follow = lev.Guide.RouteFollow(route, 10, function(id) return log[id] ~= nil end),
+        follow = Follow(route, 10, function(id) return log[id] ~= nil end),
         targets = function(id) return M.OpenTargets(GuildTripQuestDB, id, objectives[id]) end}
 end
 local function ObjStep(plan, id)

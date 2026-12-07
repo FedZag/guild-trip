@@ -14,7 +14,7 @@ for name in ([[assert error ipairs pairs next pcall select setmetatable getmetat
     type unpack print string table math os date time io loadfile issecretvalue geterrorhandler seterrorhandler
     debugstack strsplit strtrim wipe tinsert tremove format floor hooksecurefunc _G]]):gmatch("%S+") do allowed[name] = true end
 
-local list = io.popen("find " .. root .. " -name '*.lua' -not -path '*/ONE_Guild/Navigation.lua' -not -path '*/ONE_Guild/RouteGraph.lua' -not -path '*/ONE_Guild/FlightPoints.lua'")
+local list = io.popen("find " .. root .. " -name '*.lua'")
 local bad = {}
 for file in list:lines() do
     local out = io.popen(luac .. " -p -l '" .. file .. "' 2>&1")

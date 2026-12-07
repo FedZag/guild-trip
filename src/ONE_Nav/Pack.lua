@@ -1698,10 +1698,12 @@ nav.Pack = {
             mapID = 1413,
             name = "Sergra Darkthorn",
             quests = {
+                [3261] = {title = "Jorn Skyseer"},
                 [844] = {title = "Ebenenschreiter-Bedrohung"},
                 [845] = {title = "Die Zhevras"},
                 [881] = {title = "Echeyakee"},
                 [903] = {title = "Streuner des Brachlandes"},
+                [905] = {title = "Die wütenden Sensenklauen"},
             },
             x = 0.522,
             y = 0.31,

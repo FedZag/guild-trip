@@ -472,276 +472,6 @@ end
 
 -- follow = true: dem letzten Plan folgen (Fahrplan), ausser seitdem gab es eine echte Aenderung (self.fresh:
 -- Stufenaufstieg, Quest abgebrochen, Gruppe, Einstellungen). Ohne follow wird immer frisch geplant.
--- ===== Feste Route (Neubau 21.11.2026, Nutzer: "bau es wie bei RestedXP") =====
--- GuildTripQuestRoutes["Volk:Klasse"] = {{"a12 t13", n = NPC, l = erwartete Stufe}, …} (scripts/build_routes.sh).
--- Im Spiel wird nichts umgerechnet: die Route ist der Fahrplan (ctx.follow), der Planer laeuft ihn nur ab.
-G.ROUTE_BEHIND = 2   -- Annehmen-Schritte so viele Stufen unter der eigenen gelten als verpasst (uebersprungen)
--- Eine feste Route je Volk:Klasse – die schnellste (Nutzer 22.11.2026: "ich moechte weiterhin speed-leveln"; gerechnet
--- mit Tempo "all", das war schneller und mit weniger Rueckwegen als die strengeren Schwellen)
--- Voelker mit demselben Startgebiet (Volk-Maske -> Gruppe): Orc/Troll Tal der Pruefungen, Zwerg/Gnom Coldridge
-G.START_GROUP = {[2] = "durotar", [128] = "durotar", [4] = "dunmorogh", [64] = "dunmorogh"}
-G.HORDE_RACES = {[2] = true, [16] = true, [32] = true, [128] = true}
--- Himmelsgeborene (Forever-Voelker 95/96) starten auf Zephras – dafuer gibt es noch keine Questdaten. Danach geht es
--- per Zeppelin nach Donnerfels (Horde) bzw. Luftschiff nach Kalimdor (Allianz). Sie folgen der Route eines Volks
--- von dort, gleiche Klasse zuerst (Reihenfolge = Vorrang); Volks-Quests fallen ueber P.RaceOK weg.
-G.SKY_ROUTE = {Horde = {32, 2, 128, 16}, Alliance = {8, 1, 64, 4}}
-function G.Route(race, class, skyFaction)
-    local all = rawget(_G, "GuildTripQuestRoutes")
-    if type(all) ~= "table" then return nil end
-    class = class or 0
-    if not race then
-        local list = skyFaction and G.SKY_ROUTE[skyFaction]
-        if not list then return nil end
-        for _, r in ipairs(list) do
-            if all[r .. ":" .. class] then return all[r .. ":" .. class] end
-        end
-        return G.Route(list[1], class)
-    end
-    local r = all[race .. ":" .. class]
-    if r then return r end
-    -- Forever erlaubt Paare, die es in Classic nicht gab (Spieltest 23.11.2026: Orc-Magier bekam eine zufaellige
-    -- Orc-Route einer anderen Klasse). Ersatz, fest in dieser Reihenfolge:
-    -- 1) dieselbe Klasse eines Volks mit demselben Startgebiet (Orc-Magier -> Troll-Magier)
-    local grp = G.START_GROUP[race]
-    if grp then
-        for other, g in pairs(G.START_GROUP) do
-            if other ~= race and g == grp and all[other .. ":" .. class] then return all[other .. ":" .. class] end
-        end
-    end
-    -- 2) eigenes Volk, andere Klasse (Startgebiet stimmt; Klassenquests fremder Klassen fallen von selbst weg) –
-    --    die kleinste Klassen-Maske, damit es nicht vom Zufall abhaengt
-    local best
-    for k in pairs(all) do
-        local rr, cc = k:match("^(%d+):(%d+)$")
-        if tonumber(rr) == race and (not best or tonumber(cc) < best) then best = tonumber(cc) end
-    end
-    if best then return all[race .. ":" .. best] end
-    -- 3) dieselbe Klasse derselben Fraktion
-    local horde = G.HORDE_RACES[race] or false
-    local keys = {}
-    for k in pairs(all) do keys[#keys + 1] = k end
-    table.sort(keys)
-    for _, k in ipairs(keys) do
-        local rr, cc = k:match("^(%d+):(%d+)$")
-        if tonumber(cc) == class and (G.HORDE_RACES[tonumber(rr)] or false) == horde then return all[k] end
-    end
-end
--- Fahrplan aus der Route: Rang je Halt; zu niedrige Annehmen-Schritte (man ist voraus) fallen weg.
--- Ziele in mehreren Gebieten (Routen-Bau 22.11.2026, "Chens leeres Faesschen": Loewen/Schreiter im Norden, Echsen im
--- Sueden): die Route hat je Teil einen Schritt "o821.2" mit p = {Ziel-Knoten des Teils}. Es gilt der erste Teil, der
--- noch offene Ziele hat – open(id) = Knoten der offenen Ziele (nil = unbekannt -> erster Teil).
--- Verpasste Annahmen (Nutzer 23.11.2026 "Ja, bauen"): wer schon weiter in der Route ist, wird nicht mehr zu
--- ausgelassenen frueheren Annahmen zurueckgeschickt. Eine Annahme gilt als verpasst, wenn man danach schon bei
--- mindestens G.ROUTE_AHEAD verschiedenen Questgebern der Route angenommen hat (Quest im Log oder erledigt) – verschiedene
--- Geber, damit ein zusammengefasster Doppelbesuch beim selben NPC ("ALS NAECHSTES") oder eine vorgezogene Quest nicht
--- reicht. Liegt der Rest der Quest (Ziele/Abgabe) noch vor einem, kommt sie in missed – der Planer zeigt sie als
--- Hinweis, wenn der Geber am Weg steht (P.MISSED_NEAR).
--- Abgeschaltet (Nachstellung 23.11.2026: auch mit 40 Schritten Abstand fielen ganze Reihen weg, ~380 statt ~770
--- Quests – das Spiel arbeitet die Route nie exakt in ihrer Reihenfolge ab); zu niedrige Annahmen regelt G.ROUTE_BEHIND
-G.ROUTE_AHEAD = math.huge
-G.ROUTE_MISS_STEPS = 40
--- Liefert den Fahrplan, je Quest die Ziel-Knoten des geltenden Teils und die verpassten Annahmen {id, n, z, rank (Platz
--- in der Route, falls der Planer sie statt langem Hauen zurueckholt), ahead (Rest der Quest liegt noch vor einem)}.
--- later = {[Quest] = 1 (einmal "Spaeter": ans Ende der Runde) | 2 (wieder nicht gemacht: faellt aus dem Plan)} –
--- Elite-Quests ohne Gruppe (Nutzer 24.11.2026). Runden beginnen an Schritten mit r = Nummer (scripts/build_loop.lua).
-function G.RouteFollow(route, level, inLog, open, done, later, complete, here)
-    local f, n, parts = {}, 0, {}
-    local rankAt = {}
-    local kinds = {a = "accept", o = "obj", t = "turnin"}
-    local function Have(id) return (inLog and inLog(id)) or (done and done(id)) end
-    -- ahead[i] = verschiedene Geber mit eigener Annahme nach Schritt i; last[id] = letzter Ziel-/Abgabe-Schritt
-    local ahead, last = {}, {}
-    if done then
-        local givers, cnt = {}, 0
-        for i = #route, 1, -1 do
-            ahead[i] = cnt
-            local st = route[i]
-            if type(st[1]) == "string" then
-                for k, id in st[1]:gmatch("(%a)(%d+)") do
-                    id = tonumber(id)
-                    if k == "a" and Have(id) and not givers[st.n or -i] then givers[st.n or -i] = true cnt = cnt + 1 end
-                    if k ~= "a" and not last[id] then last[id] = i end
-                end
-            end
-        end
-    end
-    -- und mindestens G.ROUTE_MISS_STEPS Routen-Schritte hinter der spaetesten eigenen Annahme
-    local lastHave = 0
-    if done then
-        for i = #route, 1, -1 do
-            local st = route[i]
-            local hit = false
-            if type(st[1]) == "string" then for k, id in st[1]:gmatch("(%a)(%d+)") do if k == "a" and Have(tonumber(id)) then hit = true end end end
-            if hit then lastHave = i break end
-        end
-    end
-    local function Behind(i) return (ahead[i] or 0) >= G.ROUTE_AHEAD and lastHave - i >= G.ROUTE_MISS_STEPS end
-    local missed, gates, gate, dungeons = {}, {}, nil, {}
-    for i, st in ipairs(route) do
-        -- Flugpunkt lernen / Ruhestein setzen gehoeren zur Route (Nachstellung 23.11.2026: ohne sie lief man zu Fuss)
-        if st.k == "fp" and st.fp and not f["fp:" .. st.fp] then n = n + 1 f["fp:" .. st.fp] = n end
-        -- Hauen der Route: Stufe, die vor dem naechsten Schritt erreicht sein soll (gates[Schluessel] = Stufe)
-        if st.k == "grind" and st.to then gate = math.max(gate or 0, st.to) end
-        -- Dungeon-Lauf der Route (Nutzer 23.11.2026): Annahmen am Eingang (Tokens) zuerst, dann "d:<Schluessel>"
-        local dun = st.k == "dungeon" and st.key and not f["d:" .. st.key] and {key = st.key, m = st.m, x = st.x, y = st.y, ids = {}} or nil
-        if type(st[1]) == "string" then
-            for k, id, part in st[1]:gmatch("(%a)(%d+)%.?(%d*)") do
-                id = tonumber(id)
-                local key = kinds[k] and (kinds[k] .. ":" .. id)
-                local behind = k == "a" and (st.l or 0) < level - G.ROUTE_BEHIND and not (inLog and inLog(id))
-                if k == "a" and not behind and Behind(i) and not Have(id) then
-                    behind = true
-                    if (st.n or 0) > 0 then
-                        missed[#missed + 1] = {id = id, n = st.n, z = st.z, rank = n + .5, ahead = last[id] and not Behind(last[id]) or false}
-                    end
-                end
-                if key and part ~= "" and type(st.p) == "table" then
-                    n = n + 1
-                    parts[id] = parts[id] or {}
-                    table.insert(parts[id], {rank = n, nodes = st.p})
-                elseif key and not f[key] and not behind then
-                    n = n + 1 f[key] = n
-                    if gate then gates[key] = gate gate = nil end
-                end
-                if dun and k == "o" then dun.ids[#dun.ids + 1] = id end
-            end
-        end
-        if dun then n = n + 1 f["d:" .. dun.key] = n dungeons[#dungeons + 1] = dun end
-        rankAt[i] = n
-    end
-    local nodes = {}
-    for id, list in pairs(parts) do
-        local o = open and inLog and inLog(id) and open(id) or nil
-        local set
-        if type(o) == "table" then set = {} for _, nr in ipairs(o) do set[nr] = true end end
-        local pick
-        for _, pt in ipairs(list) do
-            local hit = not set
-            if set then for _, nr in ipairs(pt.nodes) do if set[nr] then hit = true break end end end
-            if hit then pick = pt break end
-        end
-        pick = pick or list[#list]
-        f["obj:" .. id] = pick.rank
-        nodes[id] = pick.nodes
-    end
-    if type(later) == "table" then G.RouteLater(route, f, nodes, rankAt, later, inLog, done) end
-    if complete then G.RouteReady(route, f, rankAt, inLog, done, complete, here) end
-    return f, nodes, missed, gates, dungeons
-end
--- Fertige Quests im Log nicht aus dem Gebiet mitnehmen (Spieltest 24.11.2026: "einer zum Abgeben direkt in
--- Crossroads" – die Route gab Chol'aruk erst in der naechsten Brachland-Runde ab, man sollte vorher nach Unterstadt).
--- Laufende Runde = Runde der ersten noch offenen Quest im Log (Ziele nicht fertig); sonst der ersten offenen Annahme.
--- Liegt die Abgabe einer fertigen Quest im selben Gebiet, aber in einer spaeteren Runde: ans Ende der laufenden Runde.
-function G.RouteReady(route, f, rankAt, inLog, done, complete, here)
-    local hasR = false
-    for _, st in ipairs(route) do if st.r then hasR = true break end end
-    local function RoundStart(i)
-        local j = i
-        while j > 1 and not (hasR and route[j].r) and (hasR or route[j - 1].z == route[i].z) do j = j - 1 end
-        return j
-    end
-    local function RoundEnd(i)
-        local j = i
-        while route[j + 1] and (hasR and not route[j + 1].r or (not hasR and route[j + 1].z == route[i].z)) do j = j + 1 end
-        return j
-    end
-    local cur, curAcc, turnAt = nil, nil, {}
-    for i, st in ipairs(route) do
-        if type(st[1]) == "string" then
-            for k, id in st[1]:gmatch("(%a)(%d+)") do
-                id = tonumber(id)
-                local open = not (done and done(id))
-                if open and k ~= "a" and inLog(id) and not complete(id) and f[(k == "o" and "obj:" or "turnin:") .. id] then cur = cur or i end
-                if open and k == "a" and not inLog(id) and f["accept:" .. id] then curAcc = curAcc or i end
-                if k == "t" then turnAt[id] = i end
-            end
-        end
-    end
-    local inRound = cur
-    cur = cur or curAcc
-    if not cur then return end
-    local s, e = RoundStart(cur), RoundEnd(cur)
-    local zones = {}
-    for i = s, e do if route[i].z then zones[route[i].z] = true end end
-    -- Schon in einer spaeteren Runde unterwegs (Spieltest 24.11.2026, Brachland: Quests der naechsten Brachland-Runde
-    -- im Log, die Route wollte erst kurz ins Steinkrallengebirge und dann zurueck): steht man im Gebiet dieser Runde,
-    -- kommen die noch nicht angenommenen Quests frueherer Runden ans Ende der laufenden Runde. Was dann zu niedrig ist,
-    -- faellt ueber G.ROUTE_BEHIND weg.
-    if inRound and here and zones[here] then
-        local move = {}
-        for i = 1, s - 1 do
-            local st = route[i]
-            if type(st[1]) == "string" then
-                for k, id in st[1]:gmatch("(%a)(%d+)") do
-                    id = tonumber(id)
-                    if not inLog(id) and not (done and done(id)) then move[id] = true end
-                end
-            end
-        end
-        local top = rankAt[e] or 0
-        for id in pairs(move) do
-            for _, kind in ipairs({"accept:", "obj:", "turnin:"}) do
-                local key = kind .. id
-                if f[key] and f[key] <= top then f[key] = top + .7 + f[key] * 1e-6 end
-            end
-        end
-    end
-    local base, k = rankAt[e] or 0, 0
-    local ids = {}
-    for id, i in pairs(turnAt) do ids[#ids + 1] = id end
-    table.sort(ids, function(a, b) return turnAt[a] < turnAt[b] end)
-    for _, id in ipairs(ids) do
-        local i, key = turnAt[id], "turnin:" .. id
-        if i > e and f[key] and f[key] > base + 1 and zones[route[i].z] and inLog(id) and complete(id) and not (done and done(id)) then
-            k = k + 1
-            f[key] = base + .5 + k * .001
-        end
-    end
-end
--- "Spaeter" (Elite ohne Gruppe): Schritte der Quest ans Ende ihrer Runde (die Runde, in der ihr naechster offener
--- Schritt liegt); zweites Mal: ganz aus dem Fahrplan. Runde = ab Schritt mit r bis vor den naechsten mit r (alte
--- Routen ohne r: zusammenhaengende Schritte im selben Gebiet).
-function G.RouteLater(route, f, nodes, rankAt, later, inLog, done)
-    local stepOf = {}
-    for i, st in ipairs(route) do
-        if type(st[1]) == "string" then
-            for k, id in st[1]:gmatch("(%a)(%d+)") do
-                id = tonumber(id)
-                if later[id] then
-                    stepOf[id] = stepOf[id] or {}
-                    table.insert(stepOf[id], {k = k, i = i})
-                end
-            end
-        end
-    end
-    local hasR = false
-    for _, st in ipairs(route) do if st.r then hasR = true break end end
-    local function RoundEnd(i)
-        local j = i
-        while route[j + 1] and (hasR and not route[j + 1].r or (not hasR and route[j + 1].z == route[i].z)) do j = j + 1 end
-        return j
-    end
-    for id, v in pairs(later) do
-        local keys = {"accept:" .. id, "obj:" .. id, "turnin:" .. id}
-        if v and v >= 2 then
-            for _, key in ipairs(keys) do f[key] = nil end
-            nodes[id] = nil
-        elseif v and stepOf[id] and not (done and done(id)) then
-            local have = inLog and inLog(id)
-            local first
-            for _, s in ipairs(stepOf[id]) do
-                if (s.k ~= "a" or not have) and (not first or s.i < first) then first = s.i end
-            end
-            if first then
-                local base = rankAt[RoundEnd(first)] or 0
-                local list = {}
-                for _, key in ipairs(keys) do if f[key] then list[#list + 1] = key end end
-                table.sort(list, function(a, b) return f[a] < f[b] end)
-                for k, key in ipairs(list) do f[key] = base + k * .01 end
-            end
-        end
-    end
-end
 -- Elite-/Gruppenquest? (Art aus Rewards.lua: 1 Gruppe/Elite, 16 Gruppe empfohlen)
 function G.IsElite(id)
     local R = rawget(_G, "GuildTripLeveling")
@@ -823,51 +553,6 @@ function G.GearHints(rows, follow, planned, done, level, mapID)
     table.sort(out, function(a, b) return a.plus > b.plus end)
     return out
 end
--- Ausruestungs-Quests fest einbauen (Optionen › Leveln, Standard an; Nutzer 22.11.2026): je lohnendem Platz die
--- Questreihe ab dem ersten offenen Teil bis zur Belohnung. Nur Reihen ohne Dungeon (keine Stelle der ganzen Reihe,
--- auch nicht danach), jeder Teil hoechstens G.GEAR_ABOVE Stufen ueber dir, nicht schon in der Route. Ob sie ohne
--- Zickzack hineinpasst (Gebiete am Weg, Umweg), entscheidet der Planer (P.GEAR_EXTRA).
-G.GEAR_ABOVE = 3
-G.GEAR_CHAIN_MAX = 15
-function G.GearChains(rows, follow, level, done)
-    local Q = rawget(_G, "GuildTripQuestDB")
-    if not (Q and Q.q) then return {} end
-    follow, done = follow or {}, done or function() return false end
-    local out, seen = {}, {}
-    local function InRoute(id) return follow["accept:" .. id] or follow["obj:" .. id] or follow["turnin:" .. id] end
-    for _, row in ipairs(rows or {}) do
-        local now = row.upgrade and row.now
-        local src = now and now.sources and now.sources[1]
-        local id = src and src.kind == "q" and src.quest
-        if id and (row.plus or 0) >= G.GEAR_MIN_PLUS and not seen[id] and not InRoute(id) then
-            seen[id] = true
-            -- Reihe rueckwaerts bis zum ersten erledigten Teil
-            local list, back, cur = {id}, {[id] = true}, id
-            while #list < G.GEAR_CHAIN_MAX do
-                local e = Q.q[cur]
-                local pre = e and ((type(e[9]) == "table" and e[9][1]) or (type(e[5]) == "table" and e[5][1])) or nil
-                if e and type(e[5]) == "table" then for _, p in ipairs(e[5]) do if done(p) then pre = p break end end end
-                if not pre or back[pre] or done(pre) then break end
-                back[pre] = true
-                table.insert(list, 1, pre)
-                cur = pre
-            end
-            local ok = true
-            for _, q in ipairs(list) do
-                local e = Q.q[q]
-                if not e or (e[1] or 0) > (level or 1) + G.GEAR_ABOVE or P.IsDungeonChain(q) or InRoute(q) then ok = false break end
-            end
-            -- und nach der Belohnung: fuehrt die Reihe weiter in einen Dungeon, nicht anfangen
-            local nx, n = (Q.q[id] or {})[12], 0
-            while ok and nx and nx > 0 and n < G.GEAR_CHAIN_MAX do
-                if P.IsDungeonChain(nx) then ok = false end
-                nx, n = (Q.q[nx] or {})[12], n + 1
-            end
-            if ok then out[#out + 1] = list end
-        end
-    end
-    return out
-end
 G.GEAR_EVERY = 60      -- Sekunden: Ausruestungs-Plan ist teuer, nicht bei jedem Neuplanen rechnen
 function G:GearRows(level)
     local W = lev.Way
@@ -881,7 +566,6 @@ function G:GearRows(level)
 end
 
 -- Schalter "Ausruestungs-Quests einbauen" (Optionen › Leveln), Standard an
-function G:GearOn() return self:DB().gearQuests ~= false end
 
 -- Quests im Log, die nicht zur Route gehoeren (Nutzer: "eigener Hinweis – abbrechen oder nebenbei")
 function G.OffRoute(follow, logIDs, plan)
@@ -1108,7 +792,7 @@ function G:Replan(follow)
             -- Taschen (fast) voll: plan.vendorHint rechnet der Planer (Haendler am Weg zum naechsten Schritt)
             -- bessere Ausruestung aus Quests ausserhalb der Route: nur Hinweis
             G.Phase("Ausrüstung")
-            local gh = G.GearHints(self:GearRows(ctx.me.level or 1), ctx.follow, self.plan.gearIn, ctx.done, ctx.me.level, ctx.me.mapID)
+            local gh = G.GearHints(self:GearRows(ctx.me.level or 1), ctx.follow, nil, ctx.done, ctx.me.level, ctx.me.mapID)
             if #gh > 0 then self.plan.gearHint = gh end
         end
         if self.plan then
@@ -1211,6 +895,32 @@ end
 function G.OnQuestAccepted(id)
     if type(id) == "number" then G.AbandonStore()[id] = nil end
     G:NoteFocusOffer(id)
+end
+
+-- Sofort weiter nach Abgeben/Annehmen (Spieltest 07.12.2026: „der navi-pfeil braucht etwas, bis er das naechste ziel
+-- anzeigt, sobald man eine quest abgegeben hat“ – die volle Neuplanung laeuft in Haeppchen und braucht im Spiel
+-- 1,6–2,2 s, dazu 1 s Buendeln). Die erledigte Handlung faellt gleich aus dem gemerkten Plan, ist der erste Schritt
+-- damit leer, ruecken Kasten und Pfeil sofort zum naechsten. Die Neuplanung danach rechnet wie bisher nach.
+function G:QuickAdvance(kind, id)
+    local plan = self.plan
+    if type(id) ~= "number" or not (plan and type(plan.steps) == "table" and plan.steps[1]) then return false end
+    local first = plan.steps[1]
+    local changed = false
+    for i = math.min(#plan.steps, 5), 1, -1 do
+        local st = plan.steps[i]
+        local acts = st.actions
+        if type(acts) == "table" and #acts > 0 then
+            for j = #acts, 1, -1 do
+                if acts[j].id == id and acts[j].kind == kind then table.remove(acts, j) changed = true end
+            end
+            -- nur Quest-Schritte (Annehmen/Abgeben/Ziel) faellen ganz weg, wenn nichts mehr zu tun ist
+            if #acts == 0 and (st.kind == "accept" or st.kind == "turnin" or st.kind == "obj") then table.remove(plan.steps, i) end
+        end
+    end
+    if not changed then return false end
+    for _, fn in ipairs(self.listeners) do pcall(fn, plan) end
+    if plan.steps[1] ~= first then pcall(self.AutoNavi, self, plan) end
+    return true
 end
 
 -- ===== Dungeon-Fokus (Nutzer 30.11.2026: "Ja, so bauen") =====
@@ -1834,6 +1544,8 @@ function G:Initialize()
         if event == "QUEST_REMOVED" then G.OnQuestRemoved(a) end
         -- QUEST_ACCEPTED: alt (Index, Quest-ID), neu nur (Quest-ID)
         if event == "QUEST_ACCEPTED" then G.OnQuestAccepted(type(b) == "number" and b or a) end
+        if event == "QUEST_TURNED_IN" then pcall(G.QuickAdvance, G, "turnin", a) end
+        if event == "QUEST_ACCEPTED" then pcall(G.QuickAdvance, G, "accept", type(b) == "number" and b or a) end
         if not G:Wants(event, a) then return end
         G:Later(event == "QUEST_LOG_UPDATE" and 2 or 1, G.IsFresh(event, a))
     end)

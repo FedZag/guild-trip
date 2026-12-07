@@ -172,13 +172,6 @@ function Links:Clear()
     self.recent, self.raw = nil, nil
 end
 
--- Beruf-Link eines Spielers (zum Ansehen seines Berufsfensters)
-function Links:TradeLink(owner, prof)
-    local p = self:Data()[owner]
-    local e = type(p) == "table" and type(p.profs) == "table" and p.profs[prof]
-    return e and e.link or nil
-end
-
 -- Berufsfenster des Spielers oeffnen (wie ein Klick auf den Link im Chat)
 function Links:Open(link)
     if type(link) ~= "string" then return false end

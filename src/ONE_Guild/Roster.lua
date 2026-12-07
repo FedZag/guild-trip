@@ -66,14 +66,3 @@ function Roster:OpenNativeGuildUI()
     ONE:Print(T("Öffne die Blizzard-Gildenverwaltung mit J. Geschützte Rang- und Rechteaktionen bleiben dort."))
     return false
 end
-
-function Roster:PrepareInvite()
-    -- Protected C_GuildInfo.Invite cannot reliably be invoked by a Forever
-    -- addon. Only PREPARE chat input; the user must type the name and press Enter.
-    if type(ChatFrame_OpenChat) == "function" then
-        ChatFrame_OpenChat("/ginvite ")
-        return true
-    end
-    ONE:Print(T("Einladung manuell über /ginvite Name im Spielchat ausführen."))
-    return false
-end

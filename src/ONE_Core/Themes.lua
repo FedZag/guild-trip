@@ -145,9 +145,6 @@ function Themes:ApplyPanel(entry)
     Fill(entry.bg,{0,0,0},entry.glass and 0 or entry.native and .35 or .55)
 end
 
--- frueher: Buch-Ueberschrift mit Zierlinie; bleibt fuer Module, die sie noch aufrufen
-function Themes:PanelTitle() end
-
 function Themes:StyleButton() end
 function Themes:ApplyButton() end
 function Themes:StyleTree() end

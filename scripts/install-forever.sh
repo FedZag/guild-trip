@@ -62,6 +62,8 @@ for addon in ONE_Core ONE_Guild ONE_Nav ONE_Dungeons ONE_Crafting ONE_Classes ON
   echo "Installiert: $target"
 done
 echo "Sicherung: $backup"
+# nur die letzten 10 Sicherungen behalten (07.12.2026: 531 Ordner, 7,7 GB)
+ls -1d "$project"/backups/forever-guild-* 2>/dev/null | sort | head -n -10 | while read -r old; do rm -rf -- "$old"; done
 if (( ${#restart[@]} > 0 )); then
   echo "NEUSTART NÖTIG – /reload reicht nicht, WoW einmal ganz beenden und neu starten. Grund:"
   for r in "${restart[@]:0:12}"; do echo "  - $r"; done

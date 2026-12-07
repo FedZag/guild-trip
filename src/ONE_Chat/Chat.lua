@@ -884,11 +884,6 @@ function Chat:CloseWhisper(name)
 end
 
 function Chat:MarkRead(view) self.unread[view] = nil end
-function Chat:UnreadTotal()
-    local n = 0
-    for _, c in pairs(self.unread) do n = n + c end
-    return n
-end
 
 -- ===== Klaenge (15.11.2026): dezent, je Art abschaltbar =====
 -- Fluestern: eigener Klang; Gilde/Gruppe: leises "Pling" hoechstens alle 3 Sekunden; Senden: Tippen

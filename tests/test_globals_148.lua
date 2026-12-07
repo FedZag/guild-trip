@@ -18,6 +18,5 @@ for path in p:lines() do
 end
 p:close()
 assert(owner.GuildTripRoutes == "ONE_Routes", "Wegenetz-Tabelle gehoert ONE_Routes")
-assert(owner.GuildTripQuestRoutes == "ONE_Leveling", "Quest-Routen-Tabelle gehoert ONE_Leveling")
 assert(#clash == 0, "gleiche globale Namen in zwei Addons: " .. table.concat(clash, ", "))
 print("OK test_globals_148")

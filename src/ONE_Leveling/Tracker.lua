@@ -201,7 +201,7 @@ function Tr:Create()
     -- Zahnrad nur beim Drueberfahren; Rechtsklick -> Menue (Quest-Seite, Einstellungen, Aussehen) – 22.11.2026
     if ONE.WindowLook and ONE.WindowLook.Attach then
         ONE.WindowLook:Attach(f, gear, {def = Tr.LOOK, frameClick = true, title = "Quest-Führung", category = "leveling",
-            settings = {"lev.trackerBare", "lev.replaceBlizzard", "lev.autoNavi", "lev.autoQuest", "lev.autoQuestAll", "lev.gearQuests",
+            settings = {"lev.trackerBare", "lev.replaceBlizzard", "lev.autoNavi", "lev.autoQuest", "lev.autoQuestAll",
                 "lev.recFirst", "lev.journal", "lev.tracker"}, menu = function()
             return {
                 {text = "Quest-Seite öffnen", func = function() if ONE.UI then ONE.UI:Show() ONE.UI:OpenLink("leveling") end end},
@@ -698,18 +698,6 @@ function Tr:Rows(plan, budget)
                     if nav and nav.PointTo then nav:PointTo(G.Title(dh.id), dh.mapID, dh.x, dh.y) end
                 end}
         end
-        -- frueher ausgelassene Annahme am Weg (Nutzer 23.11.2026): nicht zurueckgeschickt, nur Hinweis, Klick = Navi
-        local mh = plan.missedHint
-        if mh then
-            local text = T("Am Weg, früher ausgelassen: %s", G.Title(mh.id))
-            if (mh.more or 0) > 0 then text = text .. " " .. T("(+%d)", mh.more) end
-            rows[#rows + 1] = {text = Tr.Code("hint") .. text .. "|r", kind = "who", block = "now",
-                tip = T("Gehört zu einem früheren Teil der Route. Du wirst nicht mehr dorthin zurückgeschickt – der Questgeber steht aber gerade am Weg. Klicken: Navi zum Questgeber."),
-                click = function()
-                    local nav = ONE.modules and ONE.modules.nav
-                    if nav and nav.PointTo then nav:PointTo(G.Title(mh.id), mh.mapID, mh.x, mh.y) end
-                end}
-        end
         -- bessere Ausruestung aus einer Quest ausserhalb der Route (Nutzer 22.11.2026), Klick = Navi zum Questgeber
         local gh = plan.gearHint
         if gh and gh[1] then
@@ -924,7 +912,6 @@ local function HelperParents()
     end
     return helperOf
 end
-function Tr.ResetGroups() helperOf = nil end
 local function TurnedIn(id)
     if G.TurnedIn and G.TurnedIn(id) then return true end
     local QL = rawget(_G, "C_QuestLog")

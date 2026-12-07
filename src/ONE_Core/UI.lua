@@ -122,7 +122,6 @@ function UI:StyleSideButton(b,selected)
     r.icon:SetVertexColor(k,k,k)
     if selected then r.label:SetTextColor(1,.82,0) else r.label:SetTextColor(.82,.76,.6) end
 end
-function UI:IsSidebar() return self.sidebar~=nil end
 function UI:RelayoutNavigation()
     local keys={}
     for id in pairs(self.sidebarButtons) do keys[#keys+1]=id end

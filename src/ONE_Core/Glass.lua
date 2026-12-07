@@ -328,23 +328,6 @@ function Glass:Orb(parent, size)
     o.ring:SetTexture(self.tex.ring)
     o.ring:SetAllPoints(o)
     o.SetOn = function(self2, on) self2.on = on Glass:PaintOrb(self2) end
-    -- Spielsymbol rund: Maske, wenn der Client sie kann; sonst eckig ohne Rand
-    o.SetIconTexture = function(self2, tex, full)
-        self2.icon:SetTexture(tex)
-        if full then
-            self2.icon:SetSize(size - 4, size - 4)
-            if self2.icon.SetTexCoord then self2.icon:SetTexCoord(.08, .92, .08, .92) end
-            if not self2.mask and self2.CreateMaskTexture and self2.icon.AddMaskTexture then
-                local ok, m = pcall(self2.CreateMaskTexture, self2)
-                if ok and m then
-                    m:SetTexture(Glass.tex.circle, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-                    m:SetAllPoints(self2.icon)
-                    pcall(self2.icon.AddMaskTexture, self2.icon, m)
-                    self2.mask = m
-                end
-            end
-        end
-    end
     self.orbs = self.orbs or {}
     self.orbs[#self.orbs + 1] = o
     self:PaintOrb(o)

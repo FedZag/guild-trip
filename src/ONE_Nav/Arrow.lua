@@ -474,7 +474,7 @@ end
 
 -- Ankunft: einmal melden (Ton + Chat), Abstecher -> nach dem Weggehen zurueck zum alten Ziel,
 -- feste Ziele ohne Rueckweg -> nach einer Weile ausblenden. Gildenmitglieder bewegen sich: kein Ende.
-Arrow.arrivedHold, Arrow.leaveDistance = 15, 30
+Arrow.arrivedHold, Arrow.leaveDistance, Arrow.pointMin = 15, 30, 3
 -- Ankunftsklang je Ziel-Art (22.11.2026, statt Muenz-Klingeln): Questgeber, Abgabe, Zielgebiet, sonst neutral
 function Arrow.ArriveSound(probe)
     local k = probe and probe.arrive
@@ -497,6 +497,13 @@ function Arrow:CheckArrival(advice, distance)
         end
     end
     if not (self.arrivedAt and self.probe) or self.probe.corpse then return end
+    -- Quest-Ziele der Fuehrung (arrive gesetzt): nie von selbst ausblenden – die Fuehrung schaltet nach Abgeben/
+    -- Annehmen weiter (Spieltest 07.12.2026: „wenn er denkt, dass man am ziel ist (questgeber) verschwindet er ganz“;
+    -- danach kam er fuer denselben Schritt nie wieder). Wieder weggegangen: Ankunft gilt nicht mehr.
+    if self.probe.arrive then
+        if distance and distance > self.leaveDistance then self.arrivedAt = nil end
+        return
+    end
     if self.probe.service and self.resume then
         -- erst zurueck, wenn man den Abstecher wieder verlaesst (fertig eingekauft, gelernt …)
         if distance and distance > self.leaveDistance then self:Resume() end
@@ -657,8 +664,11 @@ end
 
 function Arrow:Rotate(elapsed)
     local s = self.state
+    -- am Ziel zeigt die Spitze weiter auf die Stelle (Questgeber stehen nicht immer genau auf dem Punkt), nur ganz nah
+    -- (Arrow.pointMin Yards) nicht mehr – da dreht die Richtung sonst wild
+    local adv = s and s.advice
     if not (s and s.player and s.target and s.player.continent == s.target.continent)
-        or (s.advice and s.advice.kind == "arrived") then
+        or (adv and adv.kind == "arrived" and not (self.probe and self.probe.arrive and (adv.distance or 0) > self.pointMin)) then
         self.arrow:Hide() self.shownAngle = nil
         return
     end

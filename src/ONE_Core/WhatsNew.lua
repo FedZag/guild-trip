@@ -10,6 +10,12 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["1.0.0"] = {
+        "Guild Trip 1.0 – raus aus der Alpha. Danke an alle, die getestet und Rückmeldung gegeben haben!",
+        "Quest-Führung: Nach dem Abgeben oder Annehmen springen Kasten und Navi-Pfeil sofort zum nächsten Schritt; am Questgeber bleibt der Pfeil stehen",
+        "Ausrüstungs-Ratgeber: „Chance bei Treffer“-Effekte von Waffen zählen jetzt mit",
+        "Aufgeräumt: alter, ungenutzter Code entfernt – Guild Trip ist schlanker",
+    },
     ["0.9.8-alpha"] = {
         "Links zum WoW-Forever-Arsenal: Rechtsklick auf einen Namen › „Im Arsenal ansehen“ oder /trip arsenal",
         "Ausrüstungs-Ratgeber: Werte nur gegen Untote, Dämonen oder Wildtiere zählen im Alltag nicht mehr, in Stratholme und Scholomance voll",

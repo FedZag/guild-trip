@@ -5,8 +5,7 @@
 local root = arg[1] or "src"
 local TEMPLATES = {"BasicFrameTemplateWithInset", "PortraitFrameTemplate", "ButtonFrameTemplate\""}
 -- alte, nicht mehr geladene Dateien und Entwickler-Werkzeuge ausgenommen
-local SKIP = {["ONE_Dev"] = true, ["ONE_Guild/Navigation.lua"] = true, ["ONE_Guild/RouteGraph.lua"] = true,
-    ["ONE_Guild/FlightPoints.lua"] = true}
+local SKIP = {["ONE_Dev"] = true}
 
 local p = io.popen('find "' .. root .. '" -name "*.lua" | sort')
 local files = {}

@@ -74,11 +74,6 @@ P.ROUTE_GRIND_MIN = 3    -- feste Route: Monster hauen erst ab so vielen Minuten
 -- 22.11.2026: kurz nach Crossroads zum Einkaufen geflogen – Guide schwenkte auf die Crossroads-Quests um, gemeint war
 -- nur Einkaufen und zurueck nach Ratchet)
 P.ROUTE_PULL = 3
--- feste Route: Ausruestungs-Quests (ctx.gear, Nutzer 22.11.2026 "ja, gib ihr den auftrag so"): eine ganze Reihe kommt
--- nur hinein, wenn jeder Halt in einem Gebiet liegt, durch das die Route ohnehin kommt (oder in dem man steht), direkt
--- neben einem Routen-Halt desselben Gebiets eingereiht wird und die Reihe hoechstens so viele Minuten mehr kostet,
--- als ihre EP wert sind (kein Zickzack fuer ein Teil)
-P.GEAR_EXTRA = 6
 P.PREACCEPT_LOOPS = 3     -- am Stuetzpunkt gleich die Annahmen fuer so viele weitere Runden von dort
 P.FLOW_ACTIVE = 1        -- feste Gebietsfolge: hoechstens so viele Gebiete gleichzeitig
 P.FLOW_SLACK = .5        -- feste Gebietsfolge: Quests dort lohnen schon ab halber Schwelle
@@ -94,9 +89,8 @@ P.VENDOR_STEP = 3        -- Taschen ganz voll: Haendler als Schritt JETZT bis zu
 P.VENDOR_MIN = .5
 P.BAG_LOW = 4
 P.DUNGEON_NEAR = 1       -- Hinweis Dungeon-(Vor-)Quest nur bei hoechstens so viel Umweg (Minuten)
-P.MISSED_NEAR = 1        -- Hinweis verpasste fruehere Annahme (Guide.RouteFollow) nur bei hoechstens so viel Umweg (Minuten)
 P.DUNGEON_RUN = 60       -- feste Route: so lange dauert ein Dungeon-Lauf (Minuten, wie in scripts/sim_leveling.lua)
-P.MISSED_PULL = 5        -- statt langem Hauen: verpasste Annahmen bis so viele Minuten entfernt zurueck in die Route
+P.MISSED_PULL = 5        -- statt langem Hauen: spaetere Schritte bis so viele Minuten entfernt vorziehen
 P.ROUTE_GRIND_MAX = 10   -- feste Route: laenger hauen nur, wenn in der Route sonst nichts geht (Nutzer: ~10 min Hauen ok)
 P.ROUTE_SKIP_AHEAD = 30  -- ... und nur Quest-Schritte so viele Plaetze voraus vorziehen
 P.BAG_SOON = 1
@@ -741,7 +735,6 @@ function P:Plan(ctx)
     -- Ziel-Knoten einer Quest: im Log nur die der noch offenen Ziele (ctx.targets, Spieltest 22.11.2026: "Chens leeres
     -- Faesschen" – Loewen und Nieren fertig, die Donnerechsen leben weiter noerdlich; der Guide schickte ins alte
     -- Gebiet). Ohne Zuordnung oder nicht im Log: alle Ziele der Quest (e[8]).
-    -- Feste Route mit Ziel-Teilen (ctx.objNodes, Guide.RouteFollow): nur die Ziele des geltenden Teils
     local openCache = {}
     local function Targets(id)
         local t = openCache[id]
@@ -750,13 +743,6 @@ function P:Plan(ctx)
             if ctx.targets and inLog(id) then
                 local ok, r = pcall(ctx.targets, id)
                 if ok and type(r) == "table" and #r > 0 then t = r end
-            end
-            local part = ctx.objNodes and ctx.objNodes[id]
-            if type(part) == "table" and #part > 0 then
-                local set, cut = {}, {}
-                for _, nr in ipairs(part) do set[nr] = true end
-                for _, nr in ipairs(t or (Q.q[id] or {})[8] or {}) do if set[nr] then cut[#cut + 1] = nr end end
-                if #cut > 0 then t = cut end
             end
             openCache[id] = t
         end
@@ -1065,16 +1051,6 @@ function P:Plan(ctx)
         for id, o in pairs(info) do if chosen[id] or o.pool then ids[#ids + 1] = id end end
         table.sort(ids)
         for _, id in ipairs(ids) do Slice() AddJob(id) end
-    end
-    -- feste Route: Dungeon-Laeufe der Route (Nutzer 23.11.2026 "Dungeon-Quests einbauen") – ein Halt am Eingang, solange
-    -- Quests dieses Dungeons im Log offen sind; danach (Quests fertig) plant er die Abgaben wie sonst
-    if ctx.route and ctx.routeDungeons then
-        for _, d in ipairs(ctx.routeDungeons) do
-            local open = {}
-            for _, id in ipairs(d.ids or {}) do if inLog(id) and not (ctx.complete and ctx.complete(id)) then open[#open + 1] = id end end
-            local w = #open > 0 and d.m and d.x and World(nil, d.m, d.x / 1000, d.y / 1000)
-            if w then stops[#stops + 1] = {kind = "dungeon", key = d.key, ids = open, w = w} end
-        end
     end
     -- Ziel-Stelle mit dem wenigsten Umweg (Spieltest 07.12.2026, Saiten St 16: "Raptorhoerner" – Raptoren gibt es an
     -- vielen Stellen im Brachland, eine direkt bei den Harpyien-Offizieren; die Fuehrung nahm die Stelle nahe der
@@ -1467,7 +1443,6 @@ function P:Plan(ctx)
             end
         end
     end
-    local gearIn = {}
     if follow then
         local seq = {}
         for _, s in ipairs(stops) do
@@ -1516,48 +1491,10 @@ function P:Plan(ctx)
                     end
                 end
             end
-            -- Ausruestungs-Quests (P.GEAR_EXTRA): ctx.gear = {{Quest-IDs einer Reihe ab dem ersten offenen Teil}, …}
-            if ctx.gear and ctx.route then
-                local zones = {}
-                if pos and pos[4] then zones[pos[4]] = true end
-                for _, nd in ipairs(seq) do if nd.w[4] then zones[nd.w[4]] = true end end
-                for _, chain in ipairs(ctx.gear) do
-                    local try, extra, gain, ok = seq, 0, 0, #chain > 0
-                    for _, id in ipairs(chain) do
-                        local j = info[id] and info[id].job
-                        if not ok or not j or j.byway or inLog(id) then ok = false break end
-                        for _, s in ipairs({j.a or false, j.t or false, j.e or false}) do
-                            if s and not s.used and (f2[P.StopKey(s)] or not (s.w and zones[s.w[4]])) then ok = false end
-                        end
-                        if not ok then break end
-                        local s2, dt, gx = TryJob(j, pos, try)
-                        if not s2 then ok = false break end
-                        try, extra, gain = s2, extra + dt, gain + gx
-                    end
-                    -- jeder neue Halt direkt neben einem Routen-Halt (oder dem Standort) im selben Gebiet
-                    if ok then
-                        for m, nd in ipairs(try) do
-                            if not nd.k then
-                                local a, b = m - 1, m + 1
-                                while try[a] and not try[a].k do a = a - 1 end
-                                while try[b] and not try[b].k do b = b + 1 end
-                                local wa = a >= 1 and try[a].w or (a == 0 and pos) or nil
-                                local wb = try[b] and try[b].w
-                                if not ((wa and wa[4] == nd.w[4]) or (wb and wb[4] == nd.w[4])) then ok = false break end
-                            end
-                        end
-                    end
-                    if ok and extra - gain / math.max(1, thr) <= P.GEAR_EXTRA then
-                        Rank(try, f2, fl, flNew)
-                        seq = try
-                        for _, id in ipairs(chain) do gearIn[id] = true end
-                    end
-                end
-            end
             follow = f2
         end
     end
-    local routeSkip, routeList, routeAt, missedBack, gatesDone = {}, nil, 1, false, {}
+    local routeSkip, routeList, routeAt, gatesDone = {}, nil, 1, {}
     if follow then
         local fl = flNew or ctx.followLoops or {}
         local base
@@ -1570,8 +1507,7 @@ function P:Plan(ctx)
             -- angenommen – der Spieler ist anders gelaufen)
             -- Spieltest 23.11.2026 ("Bis Stufe 20 Monster hauen – ca. 147 min", Nutzer: "das geht so nicht"): weicht der
             -- Spielstand von der Route ab (weniger EP), wird nicht lange gehauen. Mehr als P.ROUTE_GRIND_MAX Minuten:
-            -- 1) verpasste Annahmen (Guide.RouteFollow) in der Naehe (<= P.MISSED_PULL Minuten) zurueck in den Fahrplan,
-            -- 2) sonst diesen Schritt vorerst auslassen, wenn ein spaeterer Routen-Schritt schon geht; erst wenn in der
+            -- diesen Schritt vorerst auslassen, wenn ein spaeterer Routen-Schritt schon geht; erst wenn in der
             -- Route nichts mehr geht, hauen.
             if ctx.route then
                 if not routeList then
@@ -1600,30 +1536,9 @@ function P:Plan(ctx)
                     local need = lv and lv > PlanLevel() and (me.xpMax or 0) > 0 and P.XPTo(L, me.xp or 0, me.xpMax, xpSum, lv) or 0
                     local long = need > 0 and need / GrindRate(PlanLevel()) > P.ROUTE_GRIND_MAX
                     local later = false
-                    if long and not missedBack and ctx.missed and pos then
-                        missedBack = true
-                        local added = false
-                        for _, m in ipairs(ctx.missed) do
-                            local w = m.rank and not follow["accept:" .. m.id] and World(m.n)
-                            if w and w[1] == pos[1] and Minutes(pos, w) <= P.MISSED_PULL then
-                                follow["accept:" .. m.id] = m.rank
-                                added = true
-                            end
-                        end
-                        if added then
-                            routeList = {}
-                            for _, s in ipairs(stops) do
-                                local k = follow[P.StopKey(s)]
-                                if k then routeList[#routeList + 1] = {s = s, k = k} end
-                            end
-                            table.sort(routeList, function(a, b) return a.k < b.k end)
-                            routeAt = 1
-                            later = true
-                        end
-                    end
                     -- nur Quest-Schritte der naechsten P.ROUTE_SKIP_AHEAD Plaetze in der Naehe (<= P.MISSED_PULL Minuten) –
                     -- nie z. B. ferne Flugpunkte vorziehen (Nachstellung 23.11.2026: Flugpunkt-Rundreise mit Stufe 27)
-                    if long and not later then
+                    if long then
                         for q = routeAt + 1, #routeList do
                             local s = routeList[q].s
                             if routeList[q].k > routeList[routeAt].k + P.ROUTE_SKIP_AHEAD then break end
@@ -1633,7 +1548,7 @@ function P:Plan(ctx)
                         if later then routeSkip[lo] = true end
                     end
                     if later then
-                        -- (verpasste zurueck oder spaeterer Schritt geht): weiter ohne Hauen
+                        -- (spaeterer Schritt geht): weiter ohne Hauen
                     elseif need > 0 and ctx.hubs and need > (ctx.grindMax or 3000) then
                         -- Stuetzpunkt-Fuehrung: nie ganze Stufen hauen (Nutzer 26.11.2026) – der Schritt wartet
                         routeSkip[lo] = true
@@ -2507,7 +2422,7 @@ function P:Plan(ctx)
     -- feste Route: Taschen (fast) voll -> Haendler mit dem kleinsten Umweg auf dem Weg zum naechsten Schritt
     -- (Nutzer 23.11.2026: "volle Taschen beruecksichtigen"). Nur Hinweis, kein Routen-Schritt. Bis P.BAG_LOW freie
     -- Plaetze immer; davor (ctx.vendors gibt es ab G.VENDOR_BAGS) nur, wenn er praktisch am Weg liegt (P.VENDOR_NEAR)
-    local vendorHint, dungeonHint, missedHint
+    local vendorHint, dungeonHint
     -- Umweg ueber Punkt w auf dem Weg zum naechsten Schritt (ohne naechsten Schritt: hin und zurueck)
     local nextW
     if ctx.route and here then
@@ -2570,26 +2485,7 @@ function P:Plan(ctx)
             end
         end
     end
-    -- feste Route: frueher ausgelassene Annahme, deren Geber am Weg steht (Nutzer 23.11.2026 "Ja, bauen") – nicht
-    -- zurueckschicken, nur Hinweis. ctx.missed kommt aus Guide.RouteFollow (Rest der Quest liegt noch vor einem)
-    if ctx.route and here and ctx.missed then
-        for _, m in ipairs(ctx.missed) do Slice()
-            local id = m.ahead ~= false and m.id
-            local e = Q.q[id]
-            local ok = e and not inLog(id) and not done(id) and (e[2] or 0) <= L and (e[1] or 0) >= P.GreyBelow(L)
-                and Fits(id, e, me, done, inLog) and not (follow and follow["accept:" .. id])
-            local w = ok and World(m.n)
-            if w then
-                local d = Detour(w)
-                if d <= P.MISSED_NEAR then
-                    if not missedHint or d < missedHint.detour - .1 then
-                        missedHint = {id = id, mapID = w[4], x = w[5], y = w[6], detour = math.max(0, d), more = missedHint and (missedHint.more + 1) or 0}
-                    else missedHint.more = missedHint.more + 1 end
-                end
-            end
-        end
-    end
-    return {vendorHint = vendorHint, dungeonHint = dungeonHint, missedHint = missedHint, onWay = onWay, gearIn = gearIn, logSeen = logSeen, workZone = startWork, orderKeys = orderKeys, orderLoops = orderLoops, loops = loops, steps = steps, blocks = blocks, info = info, chosen = chosen, skipped = skipped, minutes = minutes, xp = xpSum, left = left, abandon = abandon,
+    return {vendorHint = vendorHint, dungeonHint = dungeonHint, onWay = onWay, logSeen = logSeen, workZone = startWork, orderKeys = orderKeys, orderLoops = orderLoops, loops = loops, steps = steps, blocks = blocks, info = info, chosen = chosen, skipped = skipped, minutes = minutes, xp = xpSum, left = left, abandon = abandon,
         grind = grind, factor = factor, level = L}
 end
 

@@ -271,7 +271,6 @@ function Stack:Text(text, level, role, lines)
     self.cursor = self.cursor + self:LineHeight(level) * (lines or 1) + self.gap
     return fs
 end
-function Stack:Space(height) self.cursor = self.cursor + height end
 function Stack:Height() return self.cursor end
 
 -- Teil 4: Liste mit Scrollleiste und Spaltenkoepfen (statt Blaetter-Knoepfen).

@@ -361,26 +361,3 @@ function Widgets:ScaleHandles(frame, key, opts)
     return handles
 end
 
--- Kleine Fenster (Buff-Erinnerung, Buffen, Hinweise ...) bleiben fest (Nutzer 18.11.2026:
--- frei ziehbar nur Hauptfenster, Chat und Quest-Fuehrung). Liste bleibt fuer spaetere Wuensche.
-Widgets.SCALABLE = {}
-function Widgets:AttachScaling()
-    for _, e in ipairs(Widgets.SCALABLE) do
-        local f = rawget(_G, e[1])
-        if type(f) == "table" and f.GetObjectType and not f.__oneScaleHandles then
-            pcall(Widgets.ScaleHandles, Widgets, f, e[2])
-        end
-    end
-end
-function Widgets:StartAutoScaling()
-    if self.autoScaling or not CreateFrame then return end
-    self.autoScaling = true
-    local w = CreateFrame("Frame")
-    local acc = 0
-    w:SetScript("OnUpdate", function(_, dt)
-        acc = acc + (dt or 0)
-        if acc < 2 then return end
-        acc = 0
-        Widgets:AttachScaling()
-    end)
-end

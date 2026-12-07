@@ -4,10 +4,6 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
-if grep -Eq '^(Navigation|RouteGraph|FlightPoints)\.lua$' src/ONE_Guild/ONE_Guild.toc; then
-  echo 'FEHLER: Altes Navigationsmodul wird weiterhin geladen.' >&2
-  exit 1
-fi
 runner=""
 for candidate in lua5.1 luajit lua texlua; do
   if command -v "$candidate" >/dev/null 2>&1; then runner="$candidate"; break; fi

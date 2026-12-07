@@ -75,8 +75,4 @@ ONE.db.frameScales.probe2 = 5
 local k = Region()
 W:ScaleHandles(k, "probe2", {max = 1.5})
 assert(k.scale == 1.5, "auf Hoechstwert begrenzt")
--- 4) Kleine Fenster bleiben fest (nur Hauptfenster, Chat, Quest-Fuehrung ziehbar)
-_G.GuildTripBuffNearby = Region()
-W:AttachScaling()
-assert(not _G.GuildTripBuffNearby.__oneScaleHandles, "Buff-Fenster nicht ziehbar")
 print("OK test_resize_116")

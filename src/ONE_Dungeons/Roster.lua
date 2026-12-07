@@ -83,17 +83,6 @@ function Roster:See(unit, boss)
     if boss then n.boss = true end
     return n
 end
--- alt (Tests): ueber GUID + Name direkt
-function Roster:OnKill(guid, name)
-    local key, id = self:Current(), self.NpcID(guid)
-    if not (key and id) then return nil end
-    local e = self:Entry(key)
-    local n = e.npcs[id] or {n = 0}
-    e.npcs[id] = n
-    if type(name) == "string" and name ~= "" then n.name = name end
-    n.n = n.n + 1
-    return n
-end
 
 -- Boss besiegt: Begegnung merken
 function Roster:OnEncounter(encounterID, name, success)

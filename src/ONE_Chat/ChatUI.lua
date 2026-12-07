@@ -634,13 +634,6 @@ local function ClassRGB(classFile)
 end
 
 -- ===== Reiter oben, Fluestern links (Vorschau C, Nutzer 19.11.2026) =====
--- Eintraege: alle Reiter und alle Gespraeche (fuer Menues und Tests)
-function UI:Entries()
-    local out = {}
-    for _, t in ipairs(Chat:Tabs()) do out[#out + 1] = {view = t.id, text = T(t.label), tab = t} end
-    for _, w in ipairs(Chat.whispers) do out[#out + 1] = {view = Chat.WhisperView(w.name), text = w.name, whisper = w.name} end
-    return out
-end
 
 -- Gemeinsame Teile: Auswahl-Flaeche, Blinken, Zahl-Pille
 local function Decorate(b)
