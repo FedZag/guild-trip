@@ -225,6 +225,8 @@ function Bosses:Build(card, geom)
             if it.none then return end
             local info = Bosses.Item(it.id)
             local link = info.link or ("item:" .. it.id)
+            -- Umschalt+Klick: in den GT-Chat oder WoW-Chat (wie ueberall in GT); sonst WoW-Verhalten (Anprobe usw.)
+            if ONE.ItemClick and ONE:ItemClick(info.link or it.id) then return end
             local handle = G("HandleModifiedItemClick")
             if info.link and handle then Call(handle, link) end
         end,

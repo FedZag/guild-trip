@@ -378,7 +378,7 @@ function Page:BuildGear(parent, W, H)
             for _, src in ipairs(n.all or n.sources) do
                 GameTooltip:AddLine("• " .. Way.SourceText(src), src.sure and 1 or .6, src.sure and 1 or .6, src.sure and 1 or .6, true)
             end
-            GameTooltip:AddLine(T("Klick: Navi zur Quelle mit Anleitung"), .3, 1, .3, true)
+            GameTooltip:AddLine(T("Klick: Navi zur Quelle mit Anleitung"), .3, 1, .3, true) GameTooltip:AddLine(T("Umschalt+Klick: in den Chat"), .6, .8, 1, true)
             GameTooltip:Show()
             return
         end
@@ -403,7 +403,7 @@ function Page:BuildGear(parent, W, H)
             local n = row.next
             GameTooltip:AddLine(T("Bald: %s ab Stufe %d – %s", Color(n.item, Name(n.item.id)), n.at or Way.ReqLevel(n.item), Way.SourceText(n.sources[1], true)), .9, .9, .9, true)
         end
-        GameTooltip:AddLine(T("Klick: Navi zur Quelle mit Anleitung – bei Questreihen zum ersten offenen Teil (Herstellung durch die Gilde: Anfrage im Flüsterchat)"), .3, 1, .3, true)
+        GameTooltip:AddLine(T("Klick: Navi zur Quelle mit Anleitung – bei Questreihen zum ersten offenen Teil (Herstellung durch die Gilde: Anfrage im Flüsterchat)"), .3, 1, .3, true) GameTooltip:AddLine(T("Umschalt+Klick: in den Chat"), .6, .8, 1, true)
         GameTooltip:Show()
     end
 
@@ -441,6 +441,8 @@ function Page:BuildGear(parent, W, H)
         c:SetScript("OnClick", function(self)
             local row = self.row
             local show = row and (row.now or row.next)
+            -- Umschalt+Klick: Gegenstand in den Chat (GT-Chat oder WoW-Chat), sonst Navi + Anleitung
+            if show and ONE.ItemClick and ONE:ItemClick(show.item.id) then return end
             if show and Way then Way:Get(show.sources[1], show.item.id) end
         end)
         cards[key] = c
@@ -537,18 +539,30 @@ function Page:BuildGear(parent, W, H)
                 GameTooltip:AddLine(T(row.slot.name) .. ": " .. Color(it, Name(it.id)), 1, 1, 1, true)
             end
             GameTooltip:AddLine(Way.SourceText(self.target.src), .8, .8, .8, true)
-            GameTooltip:AddLine(T("Klick: Navi und Anleitung"), .3, 1, .3, true)
+            GameTooltip:AddLine(T("Klick: Navi und Anleitung"), .3, 1, .3, true) GameTooltip:AddLine(T("Umschalt+Klick: in den Chat"), .6, .8, 1, true)
             GameTooltip:Show()
         end)
         t:SetScript("OnLeave", function(self) self.hl:Hide() if GameTooltip then GameTooltip:Hide() end end)
-        t:SetScript("OnClick", function(self) if self.target and Way then Way:Get(self.target.src, self.target.item) end end)
+        t:SetScript("OnClick", function(self)
+            -- Umschalt+Klick: alle Teile dieses Ortes in den Chat (hoechstens 3, Chat-Laenge)
+            if self.target and ONE.ChatLinkClick and ONE:ChatLinkClick() then
+                local parts = {}
+                for _, row in ipairs(self.target.rows or {}) do
+                    local l = #parts < 3 and ONE:ItemLink(row.now.item.id)
+                    if l then parts[#parts + 1] = l end
+                end
+                if #parts > 0 then ONE:LinkToChat(table.concat(parts, " ")) end
+                return
+            end
+            if self.target and Way then Way:Get(self.target.src, self.target.item) end
+        end)
         targets[i] = t
         return t
     end
 
     -- ===== Masse: Karten fuellen die Hoehe, die die Seite gerade hat =====
     local foot = Text(parent, "GTFont_GameFontDisableSmall", 4, 0, W - 8, "soft",
-        "Klick auf eine Karte: Navi und Anleitung. Bewertet wie im Tooltip „besser für dich“.")
+        "Klick auf eine Karte: Navi und Anleitung, Umschalt+Klick: in den Chat. Bewertet wie im Tooltip „besser für dich“.")
     local function Layout()
         local h = (parent.GetHeight and parent:GetHeight()) or H
         if not h or h < 200 then h = H end

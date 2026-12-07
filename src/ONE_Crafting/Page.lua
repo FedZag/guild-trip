@@ -292,7 +292,11 @@ function Page:Build(panel)
             row.selection = row.selection or Kit:Selection(row)
             row.selection:Set(state.entry and state.entry.recipeID == e.recipeID)
         end,
-        onClick = function(_, e) state.entry = e Page:Refresh() end,
+        onClick = function(_, e)
+            -- Umschalt+Klick: Gegenstand in den Chat (GT-Chat oder WoW-Chat)
+            if e.itemID and e.itemID > 0 and ONE.ItemClick and ONE:ItemClick(e.itemID) then return end
+            state.entry = e Page:Refresh()
+        end,
         onEnter = function(row, e)
             if not GameTooltip then return end
             GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
@@ -477,7 +481,10 @@ function Page:BuildMissing(mv, g)
             row.selection = row.selection or Kit:Selection(row)
             row.selection:Set(state.entry and state.entry.spell == e.spell)
         end,
-        onClick = function(_, e) state.entry = e Page:RefreshMissing() end,
+        onClick = function(_, e)
+            if ONE.ItemClick and ONE:ItemClick(e.item) then return end -- Umschalt+Klick: Rezept in den Chat
+            state.entry = e Page:RefreshMissing()
+        end,
         onEnter = function(row, e)
             if not GameTooltip then return end
             GameTooltip:SetOwner(row, "ANCHOR_RIGHT")

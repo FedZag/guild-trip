@@ -179,7 +179,9 @@ function W:Scan()
         if c then pos = {c, x, y} end
     end
     local saved = self:Observe(self.ReadLog(), Call(rawget(_G, "GetTime")) or 0, pos)
-    if #saved > 0 and lev.Guide and lev.Guide.Replan then pcall(lev.Guide.Replan, lev.Guide) end
+    -- neue Sammelzeit: neu planen – in Haeppchen (Ruckler-Messer 07.12.2026: hier lief die ganze Neuplanung am
+    -- Stueck, 300–550 ms in einem Bild, jedes Mal wenn eine Quest erfuellt war)
+    if #saved > 0 and lev.Guide and lev.Guide.Later then pcall(lev.Guide.Later, lev.Guide, .1, true) end
 end
 
 function W:Initialize()

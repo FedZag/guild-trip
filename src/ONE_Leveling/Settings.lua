@@ -57,7 +57,7 @@ function S:Set(key, value)
             db.trackerLook.bg = bg ~= "none" and bg or "dark"
         end
     end
-    if key == "gearQuests" then G:Replan() else lev.Tracker:Update(G.plan) end
+    if key == "gearQuests" then G:ReplanSoon() else lev.Tracker:Update(G.plan) end
     if ONE.UI and ONE.UI.Refresh then ONE.UI:Refresh() end
 end
 

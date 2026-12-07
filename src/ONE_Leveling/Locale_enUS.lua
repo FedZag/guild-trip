@@ -103,6 +103,7 @@ EN["fertig"] = "done"
 EN["%d/%d Ziele"] = "%d/%d objectives"
 EN["IM QUESTLOG (%d)"] = "IN QUEST LOG (%d)"
 EN["Ziel: %s"] = "Target: %s"
+EN["Ziel: %s – gleich bei %s"] = "Target: %s – right next to %s"
 EN["Gruppe suchen – Eingang im Navi"] = "Find a group – entrance in the Navi"
 EN["Schriftgröße im Kasten"] = "Text size in the box"
 EN["Mehr Schritte: den Kasten unten rechts größer ziehen."] = "More steps: drag the box bigger at its bottom right corner."
@@ -577,3 +578,7 @@ EN["Alles, was du erlebt hast – nur bei dir gespeichert."] = "Everything you h
 EN["Quest wird geladen …"] = "Loading quest …"
 EN["Abgebrochen."] = "Abandoned."
 EN["UNTERWEGS"] = "ON THE WAY"
+
+-- 07.12.2026: Umschalt+Klick auf Gegenstaende
+EN["Umschalt+Klick: in den Chat"] = "Shift-click: link in chat"
+EN["Klick auf eine Karte: Navi und Anleitung, Umschalt+Klick: in den Chat. Bewertet wie im Tooltip „besser für dich“."] = "Click a card: navigation and instructions, shift-click: link in chat. Rated like the “better for you” tooltip."

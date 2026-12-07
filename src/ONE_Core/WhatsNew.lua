@@ -10,6 +10,13 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["0.9.8-alpha"] = {
+        "Links zum WoW-Forever-Arsenal: Rechtsklick auf einen Namen › „Im Arsenal ansehen“ oder /trip arsenal",
+        "Ausrüstungs-Ratgeber: Werte nur gegen Untote, Dämonen oder Wildtiere zählen im Alltag nicht mehr, in Stratholme und Scholomance voll",
+        "Umschalt+Klick verlinkt Gegenstände aus Ausrüstung, Berufen und Dungeon-Beute in den Chat",
+        "Quest-Führung: kein Ruckeln mehr, wenn ein Questziel erfüllt ist",
+        "Lua-Fehler auf der Gilden-Seite behoben",
+    },
     ["0.9.7-alpha"] = {
         "Alle Seiten in einem einheitlichen Stil: Karten mit gleichem Titel, Werkzeugzeile oben, Liste links und Einzelheiten rechts",
         "Klassen-Builds für alle Klassen mit den aktuellen WoW-Forever-Guides abgeglichen (Leisten, Abläufe, Talentpläne für Leveln, Dungeon und Raid)",

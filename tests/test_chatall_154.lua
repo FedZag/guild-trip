@@ -54,8 +54,8 @@ e = Ev("CHAT_MSG_CHANNEL_NOTICE", "UNBEKANNT", "", {[4] = "X", [8] = 3})
 assert(e == nil, "unbekannte Meldung ohne Text: nichts zeigen")
 e = Ev("CHAT_MSG_IGNORED", "", "Troll-Forever")
 assert(e.text == "Troll ignoriert dich.")
-e = Ev("CHAT_MSG_GUILD_ACHIEVEMENT", "%s hat den Erfolg [Stufe 20] errungen!", "Bonsai-Forever")
-assert(e.kind == "system" and e.text == "Bonsai hat den Erfolg [Stufe 20] errungen!", e.text)
+e = Ev("CHAT_MSG_GUILD_ACHIEVEMENT", "%s hat den Erfolg [Stufe 20] errungen!", "Lena-Forever")
+assert(e.kind == "system" and e.text == "Lena hat den Erfolg [Stufe 20] errungen!", e.text)
 
 -- 5) Beute & Fortschritt: eigenes Gespraech, stumm, nicht in "Alle"
 local before = #Chat:Buffer("all")
@@ -108,9 +108,9 @@ hooks.ChatFrame_OpenChat("/w Lyra Hallo du")
 assert(UI.shown[#UI.shown] == "w:Lyra" and UI.input.t == "Hallo du", "Fluestern aus WoW -> Gespraech hier")
 hooks.ChatFrame_OpenChat("/ginvite ")
 assert(UI.input.t == "/ginvite ", "anderer Text ins Eingabefeld")
-Chat.lastWhisperFrom = "Bonsai"
+Chat.lastWhisperFrom = "Lena"
 hooks.ChatFrame_ReplyTell()
-assert(UI.shown[#UI.shown] == "w:Bonsai", "Antworten-Taste")
+assert(UI.shown[#UI.shown] == "w:Lena", "Antworten-Taste")
 -- ChatFrameUtil (Gildenmenue, Freunde): SendTell ruft intern auch OpenChat -> nur EIN Oeffnen
 assert(hooks["util.SendTell"] and hooks["util.OpenChat"] and hooks["util.ReplyTell"], "ChatFrameUtil-Haken gesetzt")
 local timers = {}

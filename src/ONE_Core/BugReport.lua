@@ -261,11 +261,14 @@ local function Now()
     return os.clock() * 1000
 end
 ONE.PerfNow = Now
+-- Stellen des laufenden Bildes (fuer den Ruckler-Messer unten): "Name ms", ab 2 ms, hoechstens 24
+local frameNotes = {}
 function ONE.PerfNote(label, ms)
     local e = ONE.perf[label]
     if not e then e = {worst = 0, count = 0} ONE.perf[label] = e end
     e.count = e.count + 1
     if ms > e.worst then e.worst = ms end
+    if ms >= 2 and #frameNotes < 24 then frameNotes[#frameNotes + 1] = ("%s %.0f"):format(label, ms) end
 end
 local function Pass(label, t, ...)
     ONE.PerfNote(label, Now() - t)
@@ -335,8 +338,92 @@ function ONE.PerfLines()
         end
     end
     if totalKB > 0 then out[#out + 1] = T("Speicher gesamt: %.1f MB", totalKB / 1024) end
+    for i, h in ipairs(ONE.db and type(ONE.db.hitches) == "table" and ONE.db.hitches or {}) do
+        if i > 3 then break end
+        out[#out + 1] = T("Ruckler %s: %d ms nach %s", tostring(h.at), h.ms or 0, tostring(h.ev or "?"))
+            .. ((h.top and h.top ~= "") and (" – " .. h.top) or "") .. ((h.notes and h.notes ~= "") and (" – " .. h.notes) or "")
+    end
     return out
 end
+
+-- ===== Ruckler-Messer (Spieltest 07.12.2026: „es bleibt alles hängen für ca. 1 Sekunde, wenn eine Quest abgeschlossen
+-- ist oder angenommen wird“) – erst messen, dann beheben. Jedes Bild ab ONE.HITCH_MS wird in ONE.db.hitches gemerkt
+-- (die letzten ONE.HITCH_KEEP, nach /reload lesbar und in /trip leistung): Dauer, letztes Quest-Ereignis davor, welche
+-- gemessenen Guild-Trip-Stellen in dem Bild liefen (ONE.Watch/PerfNote), ob Lua dabei aufgeraeumt hat (Speicher
+-- gesunken = Speicherbereinigung) und – wenn das Spiel misst – welche Addons (auch fremde) im Bild am laengsten rechneten.
+-- Kostet je Bild nur eine Zeit- und eine Speicherabfrage.
+ONE.HITCH_MS = 150
+ONE.HITCH_KEEP = 12
+local QUEST_EVENTS = {"QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_COMPLETE", "QUEST_DETAIL",
+    "QUEST_FINISHED", "QUEST_PROGRESS", "PLAYER_LEVEL_UP", "QUEST_LOG_UPDATE"}
+-- Addons mit der meisten Zeit im letzten Bild (Spiel-Messung C_AddOnProfiler, falls vorhanden): "Name ms, …"
+function ONE.HitchAddons()
+    local P = rawget(_G, "C_AddOnProfiler")
+    local E = rawget(_G, "Enum") and Enum.AddOnProfilerMetric
+    local A = rawget(_G, "C_AddOns")
+    if not (P and P.GetAddOnMetric and E and E.LastTime and A and A.GetNumAddOns and A.GetAddOnInfo) then return nil end
+    if P.IsEnabled and not Try(P.IsEnabled) then return nil end
+    local list = {}
+    for i = 1, Try(A.GetNumAddOns) or 0 do
+        local name = Try(A.GetAddOnInfo, i)
+        local loaded = name and (not A.IsAddOnLoaded or Try(A.IsAddOnLoaded, name))
+        local ms = loaded and Try(P.GetAddOnMetric, name, E.LastTime)
+        if type(ms) == "number" and ms >= 1 then list[#list + 1] = {name = name, ms = ms} end
+    end
+    table.sort(list, function(a, b) return a.ms > b.ms end)
+    local parts = {}
+    for i = 1, math.min(4, #list) do parts[i] = ("%s %.0f"):format(list[i].name, list[i].ms) end
+    local all = P.GetOverallMetric and Try(P.GetOverallMetric, E.LastTime)
+    if type(all) == "number" then parts[#parts + 1] = ("alle %.0f"):format(all) end
+    return table.concat(parts, ", ")
+end
+function ONE.HitchRecord(ms, ev, ago, freedKB)
+    if not ONE.db then return nil end
+    local list = type(ONE.db.hitches) == "table" and ONE.db.hitches or {}
+    ONE.db.hitches = list
+    local okD, when = pcall(date, "%d.%m. %H:%M:%S")
+    local h = {at = okD and when or "?", ms = math.floor(ms + .5), ev = ev, ago = ago and math.floor(ago * 10 + .5) / 10,
+        notes = table.concat(frameNotes, ", "), gcMB = freedKB and freedKB >= 1024 and math.floor(freedKB / 1024 + .5) or nil,
+        top = ONE.HitchAddons(), version = ONE.version}
+    table.insert(list, 1, h)
+    while #list > ONE.HITCH_KEEP do table.remove(list) end
+    -- das Spiel zaehlt das Bild evtl. erst im naechsten: dann noch einmal nachsehen
+    if C_Timer and C_Timer.After then C_Timer.After(0, function() h.topNext = ONE.HitchAddons() end) end
+    return h
+end
+function ONE.HitchWatch()
+    if ONE.hitchFrame or type(CreateFrame) ~= "function" then return end
+    local f = CreateFrame("Frame")
+    ONE.hitchFrame = f
+    for _, e in ipairs(QUEST_EVENTS) do pcall(f.RegisterEvent, f, e) end
+    for _, e in ipairs({"LOADING_SCREEN_ENABLED", "LOADING_SCREEN_DISABLED", "PLAYER_ENTERING_WORLD"}) do pcall(f.RegisterEvent, f, e) end
+    local lastT, lastMem, lastEv, lastEvAt, loading, quietUntil = nil, nil, nil, nil, false, 0
+    local function Clock() return Try(rawget(_G, "GetTime")) or 0 end
+    local GC = rawget(_G, "collectgarbage")
+    f:SetScript("OnEvent", function(_, event)
+        if event == "LOADING_SCREEN_ENABLED" then loading = true return end
+        if event == "LOADING_SCREEN_DISABLED" or event == "PLAYER_ENTERING_WORLD" then
+            loading, quietUntil = false, Clock() + 5
+            return
+        end
+        -- QUEST_LOG_UPDATE kommt nach jedem Kill: nur merken, wenn kein anderes Quest-Ereignis kurz davor war
+        if event == "QUEST_LOG_UPDATE" and lastEvAt and Clock() - lastEvAt < 5 then return end
+        lastEv, lastEvAt = event, Clock()
+    end)
+    f:SetScript("OnUpdate", function()
+        local t = Now()
+        local okM, mem = false, nil
+        if GC then okM, mem = pcall(GC, "count") end
+        mem = okM and type(mem) == "number" and mem or nil
+        if lastT and not loading and Clock() > quietUntil and t - lastT >= ONE.HITCH_MS then
+            local freed = lastMem and mem and lastMem - mem or nil
+            pcall(ONE.HitchRecord, t - lastT, lastEv, lastEvAt and Clock() - lastEvAt or nil, freed)
+        end
+        lastT, lastMem = t, mem
+        for i = #frameNotes, 1, -1 do frameNotes[i] = nil end
+    end)
+end
+ONE.HitchWatch()
 if ONE.RegisterSlash then
     ONE:RegisterSlash("leistung", function()
         ONE:Print(T("Leistung:"))

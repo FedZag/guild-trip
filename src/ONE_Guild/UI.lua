@@ -915,7 +915,7 @@ function UI:BuildGuild(panel)
         b:SetScript("OnEnter",function(self)
             if not (GameTooltip and self.full) then return end
             GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
-            GameTooltip:SetText(self.full,1,1,1,true)
+            GameTooltip:SetText(self.full,1,1,1,1,true)
             if self.open or self.link then GameTooltip:AddLine(T("Klicken zum Öffnen"),.8,.8,.8) end
             GameTooltip:Show()
         end)
@@ -1042,10 +1042,27 @@ function UI:BuildGuildMembers(panel)
         manage:SetScript("OnEnter",function(self)
             if not GameTooltip then return end
             GameTooltip:SetOwner(self,"ANCHOR_TOP")
-            GameTooltip:SetText(T("Öffne die Blizzard-Gildenverwaltung mit J. Geschützte Rang- und Rechteaktionen bleiben dort."),1,1,1,true)
+            GameTooltip:SetText(T("Öffne die Blizzard-Gildenverwaltung mit J. Geschützte Rang- und Rechteaktionen bleiben dort."),1,1,1,1,true)
             GameTooltip:Show()
         end)
         manage:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+    end
+    -- Gilde im WoW-Forever-Arsenal (07.12.2026): Link zum Kopieren, links neben „Gildenfenster“
+    if ONE.Armory then
+        local cw=ONE.Geometry.tokens.actionWidths.compact or 176
+        local arsenal=ONE.Widgets:ActionButton(panel,T("Im Arsenal"),{x=0,y=Y0,width=W-cw-GAP},function()
+            ONE.Armory:ShowGuild()
+        end,"secondary","compact","right")
+        if arsenal and arsenal.SetScript then
+            arsenal:SetScript("OnEnter",function(self)
+                if not GameTooltip then return end
+                GameTooltip:SetOwner(self,"ANCHOR_TOP")
+                GameTooltip:SetText(T("Link zur Seite deiner Gilde auf armorywowforever.com (zum Kopieren). Einzelne Mitglieder: Rechtsklick auf den Namen."),1,1,1,1,true)
+                GameTooltip:Show()
+            end)
+            arsenal:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+        end
+        page.arsenal=arsenal
     end
     -- ohne Symbolleiste: Zahlen stehen oben unter dem Titel (page.sub)
     local cardY,cardH=Y0-TOOL-GAP,CH-TOOL-GAP

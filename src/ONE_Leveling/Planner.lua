@@ -300,15 +300,19 @@ function P.IsDungeonChain(id)
     if not (Q and id) then return false end
     local dz = R.dz or {}
     if not dungeonNext then
-        dungeonNext = {}
+        -- erst fertig bauen, dann merken (Slice wie bei P.DungeonGivers)
+        local nxt, k = {}, 0
         for qid, e in pairs(Q.q) do
+            k = k + 1
+            if k % 200 == 0 then Slice() end
             for _, list in ipairs({type(e[9]) == "table" and e[9] or {}, type(e[5]) == "table" and e[5] or {}}) do
                 for _, p in ipairs(list) do
-                    dungeonNext[p] = dungeonNext[p] or {}
-                    table.insert(dungeonNext[p], qid)
+                    nxt[p] = nxt[p] or {}
+                    table.insert(nxt[p], qid)
                 end
             end
         end
+        dungeonNext = dungeonNext or nxt
     end
     -- nur die Quest selbst und ihr direkter Nachfolger: lange Weltreihen, die irgendwann in einem Dungeon enden
     -- (z. B. "Patrouille zur Rueckendeckung" in Tirisfal), bleiben normale Quests
@@ -330,19 +334,23 @@ function P.DungeonGivers(mapID)
     local Q = P.Data()
     if not (Q and mapID) then return {} end
     if not dungeonGivers then
-        dungeonGivers = {}
+        -- erst fertig bauen, dann merken (Slice: im Hintergrund kann dazwischen ein anderes Bild kommen)
+        local byMap, k = {}, 0
         for id, e in pairs(Q.q) do
+            k = k + 1
+            if k % 40 == 0 then Slice() end
             if type(e[6]) == "table" and #e[6] > 0 and P.IsDungeonChain(id) then
                 for _, nr in ipairs(e[6]) do
                     local n = Q.n and Q.n[nr]
                     for i = 2, n and #n or 0, 3 do
                         local m = n[i]
-                        dungeonGivers[m] = dungeonGivers[m] or {}
-                        table.insert(dungeonGivers[m], {id, nr})
+                        byMap[m] = byMap[m] or {}
+                        table.insert(byMap[m], {id, nr})
                     end
                 end
             end
         end
+        dungeonGivers = dungeonGivers or byMap
     end
     return dungeonGivers[mapID] or {}
 end
@@ -414,6 +422,52 @@ function P.NodePoint(Q, nr, mapID)
         best = best or i
     end
     if best then return n[best], n[best + 1] / 1000, n[best + 2] / 1000 end
+end
+
+-- Ziel an mehreren Stellen (Spieltest 07.12.2026 "Raptorhoerner"): alle Stellen der Ziel-Knoten auf dem Kontinent von
+-- ref als Weltpunkte {Kontinent, x, y, Karte, x, y, Knoten}; nil, wenn sie alle beisammen liegen (ein Gebiet, nichts zu waehlen)
+P.SPOT_SPREAD = 250   -- Yards: Stellen weiter auseinander = verschiedene Gebiete
+P.SPOT_PULL = .25     -- Zug zur Mitte der Runde (bei gleich nahen Stellen die nahe am Stuetzpunkt)
+P.SPOT_NEAR = 300     -- Yards: so nah am Ziel einer anderen Quest = "gleich bei …" (Raptoren/Harpyien: 245)
+function P.Spots(Q, nodes, world, ref, all)
+    if not (Q.n and world and ref) then return nil end
+    local list, far = {}, false
+    for _, nr in ipairs(nodes or {}) do
+        local n = Q.n[nr]
+        for i = 2, n and #n or 0, 3 do
+            local c, wx, wy = world(n[i], n[i + 1] / 1000, n[i + 2] / 1000)
+            if c and c == ref[1] then
+                local p = {c, wx, wy, n[i], n[i + 1] / 1000, n[i + 2] / 1000, nr}
+                list[#list + 1] = p
+                if not far and (wx - list[1][2]) ^ 2 + (wy - list[1][3]) ^ 2 > P.SPOT_SPREAD ^ 2 then far = true end
+            end
+        end
+    end
+    if all then return #list > 0 and list or nil end
+    return far and list or nil
+end
+-- beste Stelle: nur Stellen hoechstens maxD neben einem anderen Halt (anchors = {{Punkt, Halt}}, use(Halt) = zaehlt
+-- dieser Halt); davon die mit dem kleinsten Abstand + leichtem Zug zur Mitte. Rueckgabe: Punkt, Halt daneben, Abstand
+function P.BestSpot(spots, anchors, self, center, slice, use, maxD)
+    local best, bs, ba, bd
+    for _, p in ipairs(spots) do
+        if slice then slice() end
+        local d2, a
+        for _, an in ipairs(anchors) do
+            local q = an[1]
+            if an[2] ~= self and q[1] == p[1] and (not use or use(an[2])) then
+                local x = (q[2] - p[2]) ^ 2 + (q[3] - p[3]) ^ 2
+                if not d2 or x < d2 then d2, a = x, an[2] end
+            end
+        end
+        local d = d2 and math.sqrt(d2)
+        if d and (not maxD or d <= maxD) then
+            local score = d
+            if center and center[1] == p[1] then score = score + P.SPOT_PULL * math.sqrt((center[2] - p[2]) ^ 2 + (center[3] - p[3]) ^ 2) end
+            if not bs or score < bs then best, bs, ba, bd = p, score, a, d end
+        end
+    end
+    return best, ba, bd
 end
 
 -- EP bis zur naechsten Stufe (Classic-Tabelle; aktuelle Stufe liest der Kasten aus dem Spiel)
@@ -1020,6 +1074,37 @@ function P:Plan(ctx)
             for _, id in ipairs(d.ids or {}) do if inLog(id) and not (ctx.complete and ctx.complete(id)) then open[#open + 1] = id end end
             local w = #open > 0 and d.m and d.x and World(nil, d.m, d.x / 1000, d.y / 1000)
             if w then stops[#stops + 1] = {kind = "dungeon", key = d.key, ids = open, w = w} end
+        end
+    end
+    -- Ziel-Stelle mit dem wenigsten Umweg (Spieltest 07.12.2026, Saiten St 16: "Raptorhoerner" – Raptoren gibt es an
+    -- vielen Stellen im Brachland, eine direkt bei den Harpyien-Offizieren; die Fuehrung nahm die Stelle nahe der
+    -- Stuetzpunkt-Mitte und plante die Hoerner als eigenen Weg). Ziel an mehreren auseinanderliegenden Stellen: liegt
+    -- eine davon gleich beim Ziel einer anderen Quest (bei Zielen an mehreren Stellen: bei irgendeiner davon), kommt
+    -- das Ziel dorthin – beide landen in der Route nebeneinander oder in einem Schritt.
+    do
+        local center = ctx.hubCenter or here
+        local multi, anchors = {}, {}
+        for _, s in ipairs(stops) do Slice()
+            if s.kind == "obj" and s.w then
+                local sp = P.Spots(Q, Targets(s.id), ctx.world, s.w)
+                if sp then multi[s] = sp end
+            end
+        end
+        for _, s in ipairs(stops) do
+            if s.kind == "obj" and s.w and s.job and not s.job.pool then
+                for _, p in ipairs(multi[s] or {s.w}) do anchors[#anchors + 1] = {p, s} end
+            end
+        end
+        for _, s in ipairs(stops) do
+            local sp = multi[s]
+            if sp then
+                -- Anker: nur Ziele anderer Quests (dort ist man ohnehin). Verlegt wird nur, wenn eine Stelle wirklich
+                -- gleich daneben liegt (P.SPOT_NEAR); sonst bleibt sie nahe der Mitte (Nachstellung 07.12.2026: jede
+                -- Verlegung "naeher an irgendwas" brachte in Tirisfal/Loch Modan mehr Hin und Her)
+                local function Use(a) return a.kind == "obj" and a.id ~= s.id end
+                local p, a = P.BestSpot(sp, anchors, s, center, Slice, Use, P.SPOT_NEAR)
+                if p and a then s.w, s.nr, s.near = p, p[7] or s.nr, a.id end
+            end
         end
     end
     -- Bedingungen: angenommen (im Plan oder im Log) vor Erledigen/Abgeben, Vorquest abgegeben vor Annehmen
@@ -2326,6 +2411,18 @@ function P:Plan(ctx)
     for _, s in ipairs(stops) do Slice()
         if not s.used and not s.opt and not (s.job and s.job.pool and not chosen[s.id]) then left[#left + 1] = s end
     end
+    -- Quest-Ziel als Gebiet fuer Pfeil, Entfernung und "Jetzt hier" im Kasten: je Gegner-Art eine Stelle, dazu die
+    -- gewaehlte Stelle (gleich beim Ziel einer anderen Quest, s.near) – zuerst. (Alle Stellen aller Gegner machten die
+    -- Nachstellung schlechter: der Pfeil zog zu irgendeiner nahen Stelle, Tirisfal/Loch Modan mehr Hin und Her.)
+    local function AreaOf(s)
+        local area = {}
+        if s.near and s.w then area[1] = {s.w[1], s.w[2], s.w[3]} end
+        for _, nr in ipairs(Targets(s.id)) do
+            local a = World(nr)
+            if a and #area < P.AREA_MAX then area[#area + 1] = {a[1], a[2], a[3]} end
+        end
+        return #area > 0 and area or nil
+    end
     -- 6) Schritte: aufeinanderfolgende Halte am selben NPC zusammenfassen
     local onWay = {}
     local steps = {}
@@ -2360,24 +2457,14 @@ function P:Plan(ctx)
             last.actions[#last.actions + 1] = {kind = s.kind, id = s.id}
             if Q.q[s.id] and #(last.area or {}) < P.AREA_MAX then
                 last.area = last.area or {}
-                for _, nr in ipairs(Targets(s.id)) do
-                    local a = World(nr)
-                    if a and #last.area < P.AREA_MAX then last.area[#last.area + 1] = {a[1], a[2], a[3]} end
+                for _, a in ipairs(AreaOf(s) or {}) do
+                    if #last.area < P.AREA_MAX then last.area[#last.area + 1] = a end
                 end
             end
         else
             local w = s.w
             -- Quest-Ziel = Gebiet: alle Spawnpunkte (Weltkoordinaten), damit Pfeil und Entfernung den naechsten nehmen
-            local area
-            if s.kind == "obj" and Q.q[s.id] then
-                area = {}
-                for _, nr in ipairs(Targets(s.id)) do
-                    local a = World(nr)
-                    if a then area[#area + 1] = {a[1], a[2], a[3]} end
-                    if #area >= P.AREA_MAX then break end
-                end
-                if #area == 0 then area = nil end
-            end
+            local area = s.kind == "obj" and Q.q[s.id] and AreaOf(s) or nil
             -- pos = Weltposition des Halts (Kontinent, x, y) – fuer die Gegend-Buendel im Kasten (23.11.2026)
             steps[#steps + 1] = {kind = s.kind, nr = s.nr, key = s.key, ids = s.ids, mapID = w and w[4], x = w and w[5], y = w and w[6],
                 pos = w and w[1] and {w[1], w[2], w[3]} or nil, area = area, walk = s.walk, actions = s.kind == "dungeon" and {} or {{kind = s.kind, id = s.id}}, stopKey = P.StopKey(s), cost = 0, gain = 0}
@@ -2388,6 +2475,7 @@ function P:Plan(ctx)
             steps[#steps].cost = steps[#steps].cost + (s.cost or 0)
             steps[#steps].gain = steps[#steps].gain + (s.gain or 0)
             if s.levelUp then steps[#steps].levelUp = math.max(steps[#steps].levelUp or 0, s.levelUp) end
+            if s.near then steps[#steps].near = steps[#steps].near or s.near end
             local so = s.id and info[s.id]
             if so and so.forDungeon and s.kind == "accept" then steps[#steps].dungeon = so.forDungeon end
         end
@@ -2415,7 +2503,7 @@ function P:Plan(ctx)
     local orderLoops = {}
     for _, s in ipairs(order) do orderKeys[#orderKeys + 1] = P.StopKey(s) orderLoops[#orderLoops + 1] = s.loop or 0 end
     local logSeen = {}
-    for id, o in pairs(info) do if o.log then logSeen[id] = true end end
+    for id, o in pairs(info) do Slice() if o.log then logSeen[id] = true end end
     -- feste Route: Taschen (fast) voll -> Haendler mit dem kleinsten Umweg auf dem Weg zum naechsten Schritt
     -- (Nutzer 23.11.2026: "volle Taschen beruecksichtigen"). Nur Hinweis, kein Routen-Schritt. Bis P.BAG_LOW freie
     -- Plaetze immer; davor (ctx.vendors gibt es ab G.VENDOR_BAGS) nur, wenn er praktisch am Weg liegt (P.VENDOR_NEAR)
@@ -2458,7 +2546,7 @@ function P:Plan(ctx)
     -- Nur annehmbare (Stufe, Vorquests, Volk/Klasse), nicht grau, nicht im Log, Umweg hoechstens P.DUNGEON_NEAR
     if ctx.route and here and me.mapID then
         local seen = {}
-        for _, g in ipairs(P.DungeonGivers(me.mapID)) do
+        for _, g in ipairs(P.DungeonGivers(me.mapID)) do Slice()
             local id, nr = g[1], g[2]
             local e = Q.q[id]
             local ok = e and not seen[id] and not inLog(id) and not (follow and follow["accept:" .. id])
@@ -2485,7 +2573,7 @@ function P:Plan(ctx)
     -- feste Route: frueher ausgelassene Annahme, deren Geber am Weg steht (Nutzer 23.11.2026 "Ja, bauen") – nicht
     -- zurueckschicken, nur Hinweis. ctx.missed kommt aus Guide.RouteFollow (Rest der Quest liegt noch vor einem)
     if ctx.route and here and ctx.missed then
-        for _, m in ipairs(ctx.missed) do
+        for _, m in ipairs(ctx.missed) do Slice()
             local id = m.ahead ~= false and m.id
             local e = Q.q[id]
             local ok = e and not inLog(id) and not done(id) and (e[2] or 0) <= L and (e[1] or 0) >= P.GreyBelow(L)

@@ -23,9 +23,15 @@ if os.getenv("SIM_NONET") then lev.ZONE_DETOUR = nil end
 -- SIM_SLICE=1 (28.11.2026): laengstes Stueck Rechnung zwischen zwei Slice()-Punkten (im Spiel ein Bild am Stueck)
 if os.getenv("SIM_SLICE") then
     local last, worst, where, prevAt = nil, 0, "?", nil
+    -- je Strecke (von -> bis) das laengste Stueck: die 5 laengsten Strecken zeigt der Bericht
+    local byPlace = {}
     local function Mark(tag)
         local now = os.clock()
-        if last and now - last > worst then worst, where = now - last, (tag or "") .. " " .. (prevAt or "?") .. " -> " .. (function() local i = debug.getinfo(4, "Sl") return i and (i.short_src:gsub("^.*/", "") .. ":" .. i.currentline) or "?" end)() end
+        if last then
+            local place = (tag or "") .. " " .. (prevAt or "?") .. " -> " .. (function() local i = debug.getinfo(4, "Sl") return i and (i.short_src:gsub("^.*/", "") .. ":" .. i.currentline) or "?" end)()
+            if now - last > (byPlace[place] or 0) then byPlace[place] = now - last end
+            if now - last > worst then worst, where = now - last, place end
+        end
         last = now
         local i = debug.getinfo(4, "Sl")
         prevAt = i and (i.short_src:gsub("^.*/", "") .. ":" .. i.currentline) or "?"
@@ -43,7 +49,13 @@ if os.getenv("SIM_SLICE") then
             return unpack(r, 1, table.maxn(r))
         end
     end
-    SIM_SLICE_REPORT = function() print(("SLICE: laengstes Stueck %.0f ms bei %s"):format(worst * 1000, where)) end
+    SIM_SLICE_REPORT = function()
+        print(("SLICE: laengstes Stueck %.0f ms bei %s"):format(worst * 1000, where))
+        local list = {}
+        for place, t in pairs(byPlace) do list[#list + 1] = {place, t} end
+        table.sort(list, function(a, b) return a[2] > b[2] end)
+        for i = 2, math.min(5, #list) do print(("SLICE  %d. %.1f ms bei %s"):format(i, list[i][2] * 1000, list[i][1])) end
+    end
 end
 -- SIM_HUB=1: Stuetzpunkt-Fuehrung (Hubs.lua, Neuanfang 26.11.2026) wie im Spiel – live nach echter Stufe, mit harten
 -- Pruefungen (Gebiet verlassen mit offener Arbeit, Quest zu hoch erledigt, Hin und Her, Besuch ohne Quest)

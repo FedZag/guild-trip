@@ -225,6 +225,7 @@ classes.LootPack = {
                 x = 0.396,
                 y = 0.162,
             },
+            c3397 = {count = 1, kind = "normal", mapID = 1413, name = "Blutstürmer der Kolkar", x = 0.459, y = 0.412},
         },
     },
     [14168] = {
@@ -400,6 +401,7 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_FEET",
         sources = {
+            c3256 = {count = 1, kind = "normal", mapID = 1413, name = "Bluthornsensenklaue", x = 0.562, y = 0.049},
             c3461 = {count = 1, kind = "normal", mapID = 1413, name = "Oasenschnappkiefer", x = 0.461, y = 0.402},
         },
     },
@@ -427,6 +429,14 @@ classes.LootPack = {
         sources = {
             c1782 = {count = 1, kind = "normal", mapID = 1421, name = "Moonrage-Dunkelseele", x = 0.574, y = 0.451},
             c3256 = {count = 1, kind = "normal", mapID = 1413, name = "Bluthornsensenklaue", x = 0.459, y = 0.148},
+            c3278 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1413,
+                name = "Töterin der Hexenschwingen",
+                x = 0.4,
+                y = 0.153,
+            },
             c3381 = {
                 count = 1,
                 kind = "normal",
@@ -496,6 +506,14 @@ classes.LootPack = {
         q = 2,
         slot = "INVTYPE_LEGS",
         sources = {
+            c3267 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1413,
+                name = "Wassersucher der Grimmhauer",
+                x = 0.541,
+                y = 0.252,
+            },
             c3272 = {count = 1, kind = "normal", mapID = 1413, name = "Zänker der Kolkar", x = 0.451, y = 0.205},
         },
     },
@@ -575,6 +593,15 @@ classes.LootPack = {
                 y = 0.537,
             },
             c4127 = {count = 1, kind = "normal", mapID = 1413, name = "Fleischreißerhyäne", x = 0.53, y = 0.133},
+        },
+    },
+    [15507] = {
+        ilvl = 19,
+        minLevel = 14,
+        q = 2,
+        slot = "INVTYPE_WRIST",
+        sources = {
+            c3282 = {count = 1, kind = "normal", mapID = 1413, name = "Söldner der Venture Co.", x = 0.56, y = 0.076},
         },
     },
     [15517] = {
@@ -657,7 +684,7 @@ classes.LootPack = {
         slot = "INVTYPE_WEAPONMAINHAND",
         sources = {
             c3130 = {count = 1, kind = "normal", mapID = 1411, name = "Donnerechse", x = 0.391, y = 0.307},
-            c3272 = {count = 1, kind = "normal", mapID = 1413, name = "Zänker der Kolkar", x = 0.48, y = 0.409},
+            c3272 = {count = 2, kind = "normal", mapID = 1413, name = "Zänker der Kolkar", x = 0.48, y = 0.409},
         },
     },
     [2078] = {
@@ -669,6 +696,14 @@ classes.LootPack = {
             c1956 = {count = 1, kind = "normal", mapID = 1421, name = "Alter Seekrabbler", x = 0.772, y = 0.212},
             c250630 = {count = 1, instance = "Ruinen von Lordaeron"},
             c250650 = {count = 1, instance = "Ruinen von Lordaeron"},
+            c3278 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1413,
+                name = "Töterin der Hexenschwingen",
+                x = 0.388,
+                y = 0.169,
+            },
             c3633 = {count = 1, kind = "elite", mapID = 1414, name = "Deviattöter", x = 0.528, y = 0.548},
             c4007 = {count = 1, kind = "normal", mapID = 1442, name = "Kluftmoosgiftspucker", x = 0.618, y = 0.641},
         },
@@ -680,6 +715,13 @@ classes.LootPack = {
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {o35591 = {count = 1, kind = "object", mapID = 1443, x = 0.239, y = 0.731}},
     },
+    [2407] = {
+        ilvl = 13,
+        minLevel = 0,
+        q = 2,
+        slot = "INVTYPE_NON_EQUIP_IGNORE",
+        sources = {o152608 = {count = 1, kind = "object", mapID = 1413, x = 0.443, y = 0.377}},
+    },
     [248702] = {
         ilvl = 1,
         minLevel = 10,
@@ -688,6 +730,7 @@ classes.LootPack = {
         sources = {
             c1953 = {count = 1, kind = "normal", mapID = 1421, name = "Seeschleicher", x = 0.727, y = 0.361},
             c256040 = {count = 1, instance = "Ruinen von Lordaeron"},
+            c3242 = {count = 1, kind = "normal", mapID = 1413, name = "Zhevra-Läufer", x = 0.563, y = 0.218},
         },
     },
     [248703] = {
@@ -751,7 +794,10 @@ classes.LootPack = {
         minLevel = 0,
         q = 2,
         slot = "INVTYPE_NON_EQUIP_IGNORE",
-        sources = {c3242 = {count = 1, kind = "normal", mapID = 1413, name = "Zhevra-Läufer", x = 0.571, y = 0.22}},
+        sources = {
+            c3242 = {count = 1, kind = "normal", mapID = 1413, name = "Zhevra-Läufer", x = 0.571, y = 0.22},
+            c3244 = {count = 1, kind = "normal", mapID = 1413, name = "Großer Ebenenschreiter", x = 0.484, y = 0.301},
+        },
     },
     [251335] = {
         ilvl = 25,
@@ -1365,6 +1411,15 @@ classes.LootPack = {
             },
         },
     },
+    [4561] = {
+        ilvl = 11,
+        minLevel = 6,
+        q = 2,
+        slot = "INVTYPE_WEAPONMAINHAND",
+        sources = {
+            c3272 = {count = 1, kind = "normal", mapID = 1413, name = "Zänker der Kolkar", x = 0.457, y = 0.376},
+        },
+    },
     [4562] = {
         ilvl = 10,
         minLevel = 5,
@@ -1572,6 +1627,7 @@ classes.LootPack = {
             },
             c3386 = {count = 1, kind = "normal", mapID = 1413, name = "Bewahrerin von Theramore", x = 0.618, y = 0.537},
             o106318 = {count = 1, kind = "object", mapID = 1411, x = 0.684, y = 0.714},
+            o106319 = {count = 1, kind = "object", mapID = 1413, x = 0.591, y = 0.244},
         },
     },
     [6266] = {
@@ -1956,6 +2012,13 @@ classes.LootPack = {
         sources = {
             c1894 = {count = 1, kind = "elite", mapID = 1421, name = "Pyrewood-Wachposten", x = 0.449, y = 0.734},
         },
+    },
+    [9764] = {
+        ilvl = 13,
+        minLevel = 8,
+        q = 2,
+        slot = "INVTYPE_SHIELD",
+        sources = {o106319 = {count = 1, kind = "object", mapID = 1413, x = 0.569, y = 0.254}},
     },
     [9775] = {
         ilvl = 19,

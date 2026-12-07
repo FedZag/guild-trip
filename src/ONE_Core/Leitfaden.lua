@@ -21,6 +21,7 @@ L.CHAPTERS = {
         {"Kalender mit WoW-Events, Gildenterminen und Raid-Resets. „Termin erstellen“ plant Dungeon, Raid oder Treffen mit Anmeldung, Rollen und Erinnerung.", {tab = "calendar"}},
         {"Mitgliederliste mit Suche: wer online ist und wo. Wer seinen Standort teilt, erscheint auf deiner Weltkarte.", {tab = "guild"}},
         {"Gildenchronik: Stufen, Dungeons und Berufe deiner Gilde als Zeitleiste. Beim Einloggen zeigt „Während du weg warst“, was passiert ist.", {slash = "chronik"}},
+        {"WoW-Forever-Arsenal: Rechtsklick auf einen Namen › „Im Arsenal ansehen“ zeigt den Link zur Webseite der Figur zum Kopieren; „Im Arsenal“ bei den Mitgliedern den deiner Gilde, /trip arsenal deinen eigenen.", {slash = "arsenal"}},
         {"In Not? /trip sos ruft Gildenmitglieder auf deinem Kontinent zu dir – eine eigene Taste gibt es unter Tastenbelegung › AddOns."},
     }},
     {title = "Navi", items = {

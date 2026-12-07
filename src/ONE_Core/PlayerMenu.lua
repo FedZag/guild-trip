@@ -139,6 +139,43 @@ function ONE:ChatLinkClick()
     local shift = rawget(_G, "IsShiftKeyDown")
     return type(shift) == "function" and shift() and true or false
 end
+-- Gegenstands-Link (Nutzer 07.12.2026: Umschalt+Klick auf Gegenstaende in GT-Seiten, ueberall wie in WoW):
+-- vom Spiel (C_Item.GetItemInfo / GetItemInfo), sonst selbst gebaut mit Qualitaetsfarbe. nil, solange das Spiel
+-- den Gegenstand noch nicht kennt (dann wird er nachgeladen – zweiter Klick klappt).
+ONE.ITEM_QUALITY_COLOR = {[0] = "ff9d9d9d", "ffffffff", "ff1eff00", "ff0070dd", "ffa335ee", "ffff8000", "ffe6cc80", "ff00ccff"}
+function ONE:ItemLink(item)
+    if type(item) == "string" and item:find("|Hitem:", 1, true) then return item end
+    local id = tonumber(item) or (type(item) == "string" and tonumber(item:match("item:(%d+)")))
+    if not id then return nil end
+    local info = (rawget(_G, "C_Item") and C_Item.GetItemInfo) or rawget(_G, "GetItemInfo")
+    if type(info) == "function" then
+        local ok, name, link, quality = pcall(info, id)
+        if ok and type(link) == "string" and link:find("|Hitem:", 1, true) then return link end
+        if ok and type(name) == "string" and name ~= "" then
+            return ("|c%s|Hitem:%d::::::::|h[%s]|h|r"):format(self.ITEM_QUALITY_COLOR[tonumber(quality) or 1] or "ffffffff", id, name)
+        end
+    end
+    local ci = rawget(_G, "C_Item")
+    if ci and type(ci.RequestLoadItemDataByID) == "function" then pcall(ci.RequestLoadItemDataByID, id) end
+    return nil
+end
+-- Gegenstand in den Chat (GT-Chat oder WoW-Chat, wie Quests); true = erledigt
+function ONE:LinkItem(item)
+    local link = self:ItemLink(item)
+    if not link then
+        if self.Print then self:Print(self.T and self.T("Gegenstand wird noch geladen – bitte gleich noch einmal klicken.")
+            or "Gegenstand wird noch geladen – bitte gleich noch einmal klicken.") end
+        return false
+    end
+    return self:LinkToChat(link)
+end
+-- Umschalt+Klick-Helfer fuer Karten/Listen: true, wenn verlinkt (dann normalen Klick auslassen)
+function ONE:ItemClick(item)
+    if not self:ChatLinkClick() then return false end
+    self:LinkItem(item)
+    return true
+end
+
 -- Quests einer Zeile in den Chat (mehrere hintereinander)
 function ONE:LinkQuests(ids, titleOf, levelOf)
     local parts = {}

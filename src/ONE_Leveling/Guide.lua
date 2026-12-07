@@ -104,7 +104,7 @@ function G:SetRecChoice(key, value)
     local ck = G.CharKey()
     d.recChoice[ck] = type(d.recChoice[ck]) == "table" and d.recChoice[ck] or {}
     d.recChoice[ck][key] = value
-    self:Replan()
+    self:ReplanSoon()
 end
 -- offene Frage: Reihe ist im Plan (ab Startstufe) und noch nicht beantwortet -> Eintrag aus P.RECOMMENDED
 function G:RecQuestion(plan)
@@ -961,9 +961,15 @@ function G:ReplanAsync(follow)
         stat.frames = stat.frames + 1
         local d = Clock() - G.sliceAt
         if d > stat.worst then stat.worst, stat.where = d, G.phase end
+        -- fuer den Ruckler-Messer (ONE.HitchWatch): dieses Bild hat die Quest-Fuehrung so lange gerechnet
+        if ONE.PerfNote then ONE.PerfNote("Quest-Führung: " .. tostring(G.phase), d) end
         if cr.status(co) == "dead" then
             stat.total = Clock() - stat.start
             G.lastAsync = stat
+            -- in die gemerkte Stoppuhr (db.timing): auf wie viele Bilder verteilt, laengstes Stueck wo
+            local tmg = self:DB().timing
+            local last = type(tmg) == "table" and tmg[1]
+            if type(last) == "table" then last.frames, last.worst, last.where = stat.frames, stat.worst, stat.where end
             f:SetScript("OnUpdate", nil)
             G.co = nil
             if not ok and ONE.Debug then ONE:Debug("Quest-Führung: " .. tostring(err)) end
@@ -1332,6 +1338,13 @@ function G:SavedFollow()
     if now > 0 and (f.t or 0) > 0 and now - f.t > G.FOLLOW_KEEP then return nil end
     return {orderKeys = f.keys, orderLoops = type(f.loops) == "table" and f.loops or nil}
 end
+-- nach einem Klick (abwaehlen, Reihe waehlen, Einstellung): gleich neu planen, aber in Haeppchen wie bei
+-- Quest-Ereignissen – nie die ganze Neuplanung in einem Bild (Ruckler-Messer 07.12.2026: 300–550 ms am Stueck)
+function G:ReplanSoon()
+    self.fresh = true
+    if Try(InCombatLockdown) then self.deferred = true return end
+    self:ReplanAsync(true)
+end
 function G:Later(delay, fresh)
     if fresh then self.fresh = true end
     if self.pending then return end
@@ -1459,6 +1472,12 @@ function G:StepWho(step)
     end
     local who = G.NodeName(step.nr)
     if not who then return nil end
+    -- Ziel an mehreren Stellen, die gewaehlte liegt beim Ziel einer anderen Quest (Planner, Spieltest 07.12.2026)
+    if step.kind == "obj" and step.near then
+        local inStep = false
+        for _, a in ipairs(step.actions or {}) do if a.id == step.near then inStep = true end end
+        if not inStep then return T("Ziel: %s – gleich bei %s", who, G.Title(step.near)) end
+    end
     if step.kind == "obj" then return T("Ziel: %s", who) end
     return T("bei %s", who)
 end
@@ -1711,7 +1730,7 @@ function G:AskSkip(ids)
         OnAccept = function()
             local db = G:DB()
             for _, id in ipairs(list) do db.override[id] = "no" end
-            G:Replan()
+            G:ReplanSoon()
         end,
         timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
     }
@@ -1722,7 +1741,7 @@ end
 function G:SetOverride(id, value)
     local db = self:DB()
     db.override[id] = value
-    self:Replan()
+    self:ReplanSoon()
 end
 
 -- Entfernung zum Schritt (Yards) fuer den Kasten

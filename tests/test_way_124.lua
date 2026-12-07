@@ -231,4 +231,31 @@ do
     assert(not W.ChainDungeon(3, function(q) return q <= 2 end), "Dungeon-Teil schon erledigt -> keine Dungeon-Reihe mehr")
     P.IsDungeonChain, Q.q = oldDC, saved
 end
+-- Beim Aufheben gebunden (Nutzer 07.12.2026): Ledergürtel des Grubenkämpfers (252428, Lederverarbeitung 60)
+-- kann die Gilde nicht herstellen und das Auktionshaus nicht verkaufen – nur selbst herstellen
+do
+    assert(loadfile(root .. "/ONE_Leveling/GearBind.lua"))("ONE_Leveling", lev)
+    W.bopSet = nil
+    assert(W.BoP(252428) and not W.BoP(2314), "Bindung aus der Spieltabelle (2314 = beim Anlegen)")
+    ONE.Auction = {Price = function() return 5000, 0 end, MAX_AGE = 3600}
+    ONE.ns.crafting = {
+        Recipes = {Catalog = function() return {{recipeID = 1255142, itemID = 252428, crafters = {{name = "Gildi-Forever", skill = 150}}}} end},
+        Trainers = {MyProfessions = function() return {} end},
+    }
+    for _, s in ipairs(W:Sources(252428, {faction = "Horde", level = 15})) do
+        assert(s.kind ~= "c" and s.kind ~= "a", "gebunden: keine Gilden-Herstellung, kein Auktionshaus (" .. s.kind .. ")")
+    end
+    -- selbst herstellen bleibt
+    ONE.ns.crafting.Recipes.Catalog = function()
+        return {{recipeID = 1255142, itemID = 252428, crafters = {{name = "Ich", skill = 80, me = true}}}}
+    end
+    local own
+    for _, s in ipairs(W:Sources(252428, {faction = "Horde", level = 15})) do if s.kind == "c" then own = s end end
+    assert(own and own.status == "self", "selbst herstellen bleibt")
+    -- nicht gebunden (2314 Gehärtete Lederrüstung): Auktionshaus bleibt
+    local ah
+    for _, s in ipairs(W:Sources(2314, {faction = "Horde", level = 15})) do if s.kind == "a" then ah = s end end
+    assert(ah, "ungebunden: Auktionshaus bleibt")
+    ONE.Auction = nil
+end
 print("OK test_way_124")

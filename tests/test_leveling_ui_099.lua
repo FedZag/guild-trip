@@ -228,9 +228,20 @@ mode = "guide" refresh()
 local xpQuest
 for id, why in pairs(G.plan.chosen) do if why == "xp" then xpQuest = id break end end
 assert(xpQuest)
+-- Neuplanung nach dem Klick laeuft in Haeppchen (Ruckler-Messer 07.12.2026): Bilder durchlaufen lassen
+local sliceStep
+CreateFrame = function()
+    local f = Stub()
+    f.SetScript = function(_, k, fn) if k == "OnUpdate" then sliceStep = fn end end
+    return f
+end
+G.sliceFrame = nil
+local function Settle() for _ = 1, 100000 do if not G.co then return end sliceStep() end error("Neuplanung endet nicht") end
 G:SetOverride(xpQuest, "no")
+Settle()
 assert(not G.plan.chosen[xpQuest])
 G:SetOverride(xpQuest, nil)
+Settle()
 -- Reiter "Leveln": drei Ansichten (Plan | Ausgelassen | Questlog), Questlog eingebettet (ONE_Nav)
 ONE.UI.Layout = {width = 726}
 ONE.Geometry = {tokens = {contentHeight = 437, actionHeights = {compact = 26}}}

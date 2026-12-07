@@ -106,3 +106,74 @@ C_TooltipInfo.GetHyperlink = function(link)
 local mr = G:Judge("item:8", {classFile = "MAGE", spec = 1}, mdef, c.Data:Build(mdef, 1, "solo"))
 assert(mr.verdict == "better", tostring(mr.verdict))
 print("OK test_gear_080 (Magier Int/Zauberschaden)")
+
+-- Spielbild 07.12.2026 (Schurke, Distanzplatz): Orc-Kampfbogen (5,5 DPS, +1 Staerke) gegen Rezlaks Ersatzmesser
+-- (5,3 DPS, Anlegen: +3 Angriffskraft gegen Wildtiere) – jedes galt als „besser“ als das andere. Ursache: das
+-- getragene nur aus dem Tooltip gelesen (ohne Angriffskraft), das neue ueber die Spieldaten (mit der bedingten).
+do
+    local stats = {["item:20"] = {ITEM_MOD_STRENGTH_SHORT = 1, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 5.5},
+        ["item:21"] = {ITEM_MOD_ATTACK_POWER_SHORT = 3, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 5.3}}
+    local lines = {["item:20"] = {{leftText = "Orc-Kampfbogen"}, {leftText = "(5,5 Schaden pro Sekunde)"}, {leftText = "+1 Stärke"}},
+        ["item:21"] = {{leftText = "Rezlaks Ersatzmesser"}, {leftText = "(5,3 Schaden pro Sekunde)"},
+            {leftText = "Anlegen: +3 Angriffskraft gegen Wildtiere."}}}
+    GetItemStats = function(link) return stats[link:match("item:%d+")] end
+    C_TooltipInfo.GetHyperlink = function(link) return {lines = lines[link] or {}} end
+    C_TooltipInfo.GetInventoryItem = function(_, slot) return {lines = lines[worn[slot]] or {}} end
+    info[20] = {"INVTYPE_RANGED", 2, 2}
+    info[21] = {"INVTYPE_THROWN", 2, 16}
+    local rdef = c.Data.classes.ROGUE
+    local rp = {classFile = "ROGUE", spec = 2}
+    local rb = c.Data:Build(rdef, 2, "solo")
+    -- bedingte Angriffskraft zaehlt nicht (weder Spieldaten noch Tooltip)
+    assert(not G.Stats("item:21").ap, "Angriffskraft gegen Wildtiere raus")
+    assert(G.StatsFromLines(lines["item:21"]).ap_beast == 3 and not G.StatsFromLines(lines["item:21"]).ap)
+    assert(G.StatsFromLines({{leftText = "Anlegen: +12 Angriffskraft."}}).ap == 12, "normale Angriffskraft aus dem Tooltip")
+    assert(not G.StatsFromLines({{leftText = "Anlegen: +30 Angriffskraft in Katzen-, Bären-, Terrorbären- und Mondkingestalt."}}).ap, "Druiden-Gestalt")
+    -- Zauberschaden nur gegen Untote zaehlt ebenso nicht (Stratholme/Scholomance), normaler schon
+    local un = G.StatsFromLines({{leftText = "Anlegen: Erhöht den durch magische Zauber und Effekte verursachten Schaden gegen Untote um bis zu 48."}})
+    assert(not un.sp and un.sp_undead == 48, "Zauberschaden gegen Untote raus")
+    assert(not G.StatsFromLines({{leftText = "Equip: Increases damage done to Undead by magical spells and effects by up to 26."}}).sp)
+    assert(G.StatsFromLines({{leftText = "Anlegen: Erhöht durch Zauber und magische Effekte zugefügten Schaden und Heilung um bis zu 12."}}).sp == 12, "normaler Zauberschaden bleibt")
+    assert(not G.StatsFromLines({{leftText = "Anlegen: +20 Angriffskraft gegen Untote."}}).ap)
+    worn = {[18] = "item:21"}
+    local a = G:Judge("item:20", rp, rdef, rb)
+    worn = {[18] = "item:20"}
+    local b = G:Judge("item:21", rp, rdef, rb)
+    assert(a.verdict == "better", "Bogen statt Messer: " .. tostring(a.verdict))
+    assert(b.verdict ~= "better", "Messer statt Bogen darf nicht auch besser sein: " .. tostring(b.verdict))
+    -- 2) Tooltip nennt die Sonder-Werte (nur, was fuer die Ausrichtung zaehlen koennte)
+    local rw = G.VsWeights(G.Weights(rb, rdef.roles[2]), rp)
+    local h = G.VsHint(G.Stats("item:21"), rw, rp)
+    assert(h and #h == 1 and h[1]:find("dazu +3 Angriffskraft gegen Wildtiere", 1, true) and h[1]:find("nicht mitgezählt", 1, true), tostring(h and h[1]))
+    assert(not G.VsHint({sp_undead = 48}, rw, rp), "Schurke: Zauberschaden gegen Untote gar nicht nennen")
+    local mw = {sp = 2, int = 2}
+    local mh = G.VsHint({sp_undead = 48}, mw, {classFile = "MAGE"})
+    assert(mh and mh[1]:find("Stratholme und Scholomance", 1, true), tostring(mh and mh[1]))
+    -- 3) in Stratholme zaehlt „gegen Untote“ voll mit, draussen nicht
+    lines["item:22"] = {{leftText = "Anlegen: +20 Angriffskraft gegen Untote."}, {leftText = "(5,4 Schaden pro Sekunde)"}}
+    lines["item:23"] = {{leftText = "+2 Beweglichkeit"}, {leftText = "(5,4 Schaden pro Sekunde)"}}
+    info[22], info[23] = {"INVTYPE_RANGED", 2, 2}, {"INVTYPE_RANGED", 2, 2}
+    worn = {[18] = "item:23"}
+    assert(G:Judge("item:22", rp, rdef, rb).verdict ~= "better", "draussen: +20 gegen Untote zaehlt nicht")
+    GetInstanceInfo = function() return "Stratholme", "party", 1, "", 5, 0, false, 329 end
+    assert(G.VsNow() == "undead")
+    local inStrat = G:Judge("item:22", rp, rdef, rb)
+    assert(inStrat.verdict == "better", "in Stratholme: +20 gegen Untote zaehlt: " .. tostring(inStrat.verdict))
+    assert(G.MainReason(inStrat):find("Angriffskraft gegen Untote", 1, true), tostring(G.MainReason(inStrat)))
+    local sh = G.VsHint(G.Stats("item:22"), G.VsWeights(G.Weights(rb, rdef.roles[2]), rp), rp)
+    assert(sh and sh[1]:find("hier mitgezählt", 1, true), tostring(sh and sh[1]))
+    GetInstanceInfo = function() return "Scholomance", "party", 1, "", 5, 0, false, 0 end
+    assert(G.VsNow() == "undead", "auch am Namen erkannt")
+    GetInstanceInfo = nil
+    assert(G.VsNow() == nil)
+    -- Druide: Angriffskraft in Tiergestalt zaehlt, fuer andere nicht
+    local dw = G.VsWeights({ap = 1.5}, {classFile = "DRUID"})
+    assert(dw.ap_form == 1.5 and not G.VsWeights({ap = 1.5}, rp).ap_form)
+    assert(G.StatsFromLines({{leftText = "Anlegen: +30 Angriffskraft in Katzen-, Bären-, Terrorbären- und Mondkingestalt."}}).ap_form == 30)
+    -- getragenes Teil: Grundwerte wie beim neuen (Spieldaten), Verzauberung aus dem Tooltip kommt dazu
+    worn = {[18] = "item:20"}
+    lines["item:20"][#lines["item:20"] + 1] = {leftText = "Verzaubert: +2 Beweglichkeit"}
+    local all, ench = G.WornStats(18, "item:20")
+    assert(all.str == 1 and all.dps == 5.5 and all.agi == 2 and ench.agi == 2, "Grundwerte + Verzauberung")
+end
+print("OK test_gear_080 (bedingte Angriffskraft, gleicher Lese-Weg)")

@@ -392,7 +392,7 @@ do
     local log = Region("Frame")
     local r = M.bubbles and M.bubbles[1] or nil
     assert(r, "Blase vorhanden")
-    local e = {kind = "guild", author = "Xiltor", text = ":D", time = 0}
+    local e = {kind = "guild", author = "Jaro", text = ":D", time = 0}
     local h = M:FillBubble(r, {type = "bubble", entry = e, name = true, out = false}, 300, M:Palette())
     local fs = Chat:Settings().fontSize or 14
     assert(h >= 13 + M.BigEmojiSize(fs) + 8, "Blase zu niedrig: " .. tostring(h))
@@ -439,7 +439,7 @@ do
     local r = M.bubbles[1]
     local tc
     r.text.SetTextColor = function(_, a, b, c) tc = {a, b, c} end
-    M:FillBubble(r, {type = "bubble", entry = {kind = "guild", author = "Xiltor", text = "hallo", time = 0}, name = true}, 300, p)
+    M:FillBubble(r, {type = "bubble", entry = {kind = "guild", author = "Jaro", text = "hallo", time = 0}, name = true}, 300, p)
     assert(tc and tc[1] == .2 and tc[2] == .4, "Textfarbe in der Blase")
     -- zuruecksetzen
     s.bubbleStrength = 1.8
@@ -457,19 +457,19 @@ do
     time = function() return now end
     GetTime = function() return now end
     GetNumGuildMembers = function() return 1, 0 end
-    GetGuildRosterInfo = function() return "Bonsai-Forever", "", 0, 30, "Magier", "Orgrimmar", "", "", false, 0, "MAGE" end
+    GetGuildRosterInfo = function() return "Lena-Forever", "", 0, 30, "Magier", "Orgrimmar", "", "", false, 0, "MAGE" end
     GetGuildRosterLastOnline = function() return 0, 0, 0, 0 end
     local asked = 0
     C_GuildInfo = {GuildRoster = function() asked = asked + 1 end}
     IsInGuild = function() return true end
-    Chat.buffers["w:Bonsai"] = {{kind = "whisper", author = "Bonsai-Forever", text = "hi", time = now - 30}}
-    assert(M.PersonInfo("Bonsai").online, "wer gerade schreibt, ist online")
+    Chat.buffers["w:Lena"] = {{kind = "whisper", author = "Lena-Forever", text = "hi", time = now - 30}}
+    assert(M.PersonInfo("Lena").online, "wer gerade schreibt, ist online")
     now = now + 600
-    local i = M.PersonInfo("Bonsai")
+    local i = M.PersonInfo("Lena")
     assert(not i.online and M.OfflineText(i) == "gerade offline", "alte Nachricht: Gildenliste gilt")
     -- eigene Nachricht zaehlt nicht
-    Chat.buffers["w:Bonsai"][2] = {kind = "whisper", author = "Bonsai", inform = true, text = "x", time = now}
-    assert(not M.PersonInfo("Bonsai").online, "eigene Nachricht beweist nichts")
+    Chat.buffers["w:Lena"][2] = {kind = "whisper", author = "Lena", inform = true, text = "x", time = now}
+    assert(not M.PersonInfo("Lena").online, "eigene Nachricht beweist nichts")
     -- Gildenliste wird angefordert, aber hoechstens alle 15 s
     M.rosterAsked = nil
     assert(M.RequestRoster() and asked == 1)
@@ -478,7 +478,7 @@ do
     assert(M.RequestRoster() and asked == 2)
     time, GetTime = oldTime, oldGT
     GetNumGuildMembers, GetGuildRosterInfo, GetGuildRosterLastOnline, C_GuildInfo, IsInGuild = nil, nil, nil, nil, nil
-    Chat.buffers["w:Bonsai"] = nil
+    Chat.buffers["w:Lena"] = nil
 end
 -- 20) Gilden-Einladen ohne Sperre (Spieltest 22.11.2026: "ONE_Chat wurde geblockt")
 do
@@ -535,7 +535,7 @@ end
 -- 22) Forever meldet Link-Klicks in Blasen nicht: eigener Klick (Spieltest 22.11.2026)
 do
     local r = M.bubbles[1]
-    local e = {kind = "guild", author = "Bonsai-Forever", time = 0,
+    local e = {kind = "guild", author = "Lena-Forever", time = 0,
         text = "biete |cffffd000|Htrade:Player-6945-00B7B687:13920:333|h[Verzauberkunst]|h|r gegen mats"}
     r.item = {type = "bubble", entry = e, name = true}
     r.linkHandled = nil
@@ -552,7 +552,7 @@ do
         fn(nil, root)
     end}
     r.scripts.OnMouseUp(r, "LeftButton")
-    assert(called == nil and menuTitle and menuTitle:find("Bonsai") and menuTitle:find("Verzauberkunst"),
+    assert(called == nil and menuTitle and menuTitle:find("Lena") and menuTitle:find("Verzauberkunst"),
         "Berufs-Link: Forever oeffnet kein fremdes Berufsfenster -> Info-Menue: " .. tostring(menuTitle))
     -- kommt der echte Link-Klick doch an, nicht doppelt
     called = nil
@@ -570,10 +570,10 @@ do
     ONE.PlayerMenu.Open = function(_, _, n) opened = n end
     M.lastClick = nil
     r.scripts.OnMouseUp(r, "LeftButton")
-    assert(opened == "Bonsai" and called == nil, "Name -> Namens-Menue")
+    assert(opened == "Lena" and called == nil, "Name -> Namens-Menue")
     -- Doppelklick: Antworten mit Zitat (Nutzer 22.11.2026)
     r.scripts.OnMouseUp(r, "LeftButton")
-    assert(M.replyTo and M.replyTo.name == "Bonsai", "Doppelklick startet die Antwort")
+    assert(M.replyTo and M.replyTo.name == "Lena", "Doppelklick startet die Antwort")
     M:CancelReply()
     M.lastClick = nil
     ONE.PlayerMenu.Open = pm
@@ -584,14 +584,14 @@ end
 -- 23) Klassenfarbe nach /reload (Spieltest 22.11.2026: Namen ohne Farbe/Symbol – Verlauf ohne GUID)
 do
     GetNumGuildMembers = function() return 1, 1 end
-    GetGuildRosterInfo = function() return "Bonsai Mambo-Forever", "", 0, 30, "Magier", "Ort", "", "", true, 0, "MAGE" end
+    GetGuildRosterInfo = function() return "Lena Sturmwind-Forever", "", 0, 30, "Magier", "Ort", "", "", true, 0, "MAGE" end
     M.classCache = nil
-    assert(M.ClassOfGuid(nil, "Bonsai Mambo") == "MAGE", "Klasse ueber die Gildenliste")
+    assert(M.ClassOfGuid(nil, "Lena Sturmwind") == "MAGE", "Klasse ueber die Gildenliste")
     GetNumGuildMembers, GetGuildRosterInfo = nil, nil
     -- Verlauf speichert die Spieler-GUID mit
     local s = Chat:Settings()
     s.keepHistory = true
-    Chat.buffers = {guild = {{time = (time and time()) or os.time(), kind = "guild", event = "CHAT_MSG_GUILD", text = "hi", author = "Bonsai Mambo",
+    Chat.buffers = {guild = {{time = (time and time()) or os.time(), kind = "guild", event = "CHAT_MSG_GUILD", text = "hi", author = "Lena Sturmwind",
         guid = "Player-6945-00B7B687"}}}
     Chat:SaveHistory()
     Chat.buffers = {}
@@ -604,14 +604,14 @@ do
     local names = {[7420] = "Armschiene - Schwache Gesundheit", [7457] = "Armschiene - Schwache Ausdauer"}
     ONE.ns = ONE.ns or {}
     ONE.ns.crafting = {
-        Recipes = {Store = function() return {guild = {["Bonsai Mambo-Forever"] = {Verzauberkunst = {skill = 265, max = 300, recipes = {[7420] = 0}}}}} end,
+        Recipes = {Store = function() return {guild = {["Lena Sturmwind-Forever"] = {Verzauberkunst = {skill = 265, max = 300, recipes = {[7420] = 0}}}}} end,
             Name = function(_, id) return names[id] end},
-        ChatLinks = {Data = function() return {["Bonsai Mambo"] = {recipes = {[7457] = {prof = "Verzauberkunst"}, [999] = {prof = "Schneiderei"}}}} end},
+        ChatLinks = {Data = function() return {["Lena Sturmwind"] = {recipes = {[7457] = {prof = "Verzauberkunst"}, [999] = {prof = "Schneiderei"}}}} end},
     }
-    local info = UI.TradeInfo("trade:Player-1-ABC:13920:333", "[Verzauberkunst]", "Bonsai Mambo")
+    local info = UI.TradeInfo("trade:Player-1-ABC:13920:333", "[Verzauberkunst]", "Lena Sturmwind")
     assert(info.skill == 265 and #info.recipes == 2, "Stufe und beide Rezepte, nicht Schneiderei")
-    UI.ShowTradeInfo(nil, "trade:Player-1-ABC:13920:333", "[Verzauberkunst]", "Bonsai Mambo")
-    assert(UI.lastTradeInfo.head == "Bonsai Mambo – Verzauberkunst 265/300", UI.lastTradeInfo.head)
+    UI.ShowTradeInfo(nil, "trade:Player-1-ABC:13920:333", "[Verzauberkunst]", "Lena Sturmwind")
+    assert(UI.lastTradeInfo.head == "Lena Sturmwind – Verzauberkunst 265/300", UI.lastTradeInfo.head)
     ONE.ns.crafting = nil
     MenuUtil = nil
 end
@@ -624,26 +624,26 @@ do
     assert(M.QuoteText("|cffffd000|Htrade:x|h[Verzauberkunst]|h|r ok") == "[Verzauberkunst] ok", "Links als Text")
     assert(M.QuoteText(M.WithQuote("A", "alt", "neu")) == "neu", "kein Zitat im Zitat")
     assert(M.QuoteText("äöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöü"):find("…$"), "Umlaute heil gekuerzt")
-    local n, qq, rest = M.SplitQuote("@Bonsai „falls wer…“ Ich brauch was!")
-    assert(n == "Bonsai" and qq == "falls wer…" and rest == "Ich brauch was!")
-    assert(M.SplitQuote("@Bonsai hallo") == nil, "normales @ ist kein Zitat")
+    local n, qq, rest = M.SplitQuote("@Lena „falls wer…“ Ich brauch was!")
+    assert(n == "Lena" and qq == "falls wer…" and rest == "Ich brauch was!")
+    assert(M.SplitQuote("@Lena hallo") == nil, "normales @ ist kein Zitat")
     -- Namen mit Leerzeichen (Forever, Spielbild 22.11.2026)
     local n2, q2, r2 = M.SplitQuote("@Mechthild Verfallstag „hallo“ jetzt gehs")
     assert(n2 == "Mechthild Verfallstag" and q2 == "hallo" and r2 == "jetzt gehs", tostring(n2))
     -- Ablauf: Rechtsklick › Antworten -> Leiste, Senden mit Zitat, danach weg
     UI:Show("guild")
-    local orig = {kind = "guild", author = "Bonsai Mambo-Forever", text = "falls wer was braucht", time = os.time()}
+    local orig = {kind = "guild", author = "Lena Sturmwind-Forever", text = "falls wer was braucht", time = os.time()}
     table.insert(Chat:Buffer("guild"), orig)
     M:StartReply(orig)
     assert(M.replyTo and M.replyBar and M.replyBar.shown, "Leiste sichtbar")
-    assert(M.replyBar.text.text:find("Bonsai Mambo", 1, true) and M.replyBar.text.text:find("falls wer was braucht", 1, true), "Gilde: Name + Zitat")
+    assert(M.replyBar.text.text:find("Lena Sturmwind", 1, true) and M.replyBar.text.text:find("falls wer was braucht", 1, true), "Gilde: Name + Zitat")
     assert(not M.replyBar.text.text:find("Antwort an", 1, true), "nur das Zitat (Nutzer 22.11.2026)")
     local sentText
     local oldSend = Chat.Send
     Chat.Send = function(_, _, text) sentText = text return true end
     M.input:SetText("Ich brauch was!")
     M:SendInput()
-    assert(sentText == "@Bonsai Mambo „falls wer was braucht“ Ich brauch was!", tostring(sentText))
+    assert(sentText == "@Lena Sturmwind „falls wer was braucht“ Ich brauch was!", tostring(sentText))
     assert(not M.replyTo and not M.replyBar.shown, "nach dem Senden weg")
     -- Befehle bekommen kein Zitat
     M:StartReply(orig)
@@ -669,14 +669,14 @@ do
     assert(not M.replyTo, "anderes Gespraech: Antwort verworfen")
     -- Blase zeigt den Zitat-Kasten, Klick springt zum Original
     UI:Show("guild")
-    local reply = {kind = "guild", author = "Ich", text = "@Bonsai „falls wer was…“ Ich brauch was!", time = os.time()}
+    local reply = {kind = "guild", author = "Ich", text = "@Lena „falls wer was…“ Ich brauch was!", time = os.time()}
     table.insert(Chat:Buffer("guild"), reply)
     local r = M.bubbles[1]
     M:FillBubble(r, {type = "bubble", entry = reply, out = true}, 300, M:Palette())
-    assert(r.quoted and r.quoted.name == "Bonsai" and r.text.text:find("brauch was!", 1, true) and not r.text.text:find("@Bonsai", 1, true),
+    assert(r.quoted and r.quoted.name == "Lena" and r.text.text:find("brauch was!", 1, true) and not r.text.text:find("@Lena", 1, true),
         "Zitat-Kasten statt @-Text")
     local h0 = r.h
-    assert(r.qbox.shown and r.qbar.shown and r.qname.text == "Bonsai" and r.qtext.text:find("falls wer", 1, true), "Kasten wie WhatsApp")
+    assert(r.qbox.shown and r.qbar.shown and r.qname.text == "Lena" and r.qtext.text:find("falls wer", 1, true), "Kasten wie WhatsApp")
     assert(not r.text.text:find("falls wer", 1, true), "Zitat nicht doppelt im Text")
     -- Farbe: unbekannte Person ruhiges Blau, nicht die (goldene) Leuchtfarbe
     M.classCache = nil
@@ -685,7 +685,7 @@ do
     -- ohne Zitat: Kasten weg, Blase niedriger
     M:FillBubble(r, {type = "bubble", entry = {kind = "guild", author = "Ich", text = "Ich brauch was!", time = os.time()}, out = true}, 300, M:Palette())
     assert(not r.qbox.shown and r.h < h0, "Kasten nur bei Zitat")
-    local orig2 = {kind = "guild", author = "Bonsai-Forever", text = "falls wer was braucht", time = os.time()}
+    local orig2 = {kind = "guild", author = "Lena-Forever", text = "falls wer was braucht", time = os.time()}
     table.insert(Chat:Buffer("guild"), #Chat:Buffer("guild"), orig2)
     assert(M.FindQuoted("guild", reply) == orig2, "Original gefunden")
 end
@@ -711,13 +711,13 @@ do
     Chat:Settings().inputHistory = nil
     M.histPos, M.histDraft = nil, nil
     -- mit Zitat gesendet: im Verlauf steht nur die eigene Eingabe
-    local orig = {kind = "guild", author = "Bonsai-Forever", text = "wer kann Kupfer?", time = os.time()}
+    local orig = {kind = "guild", author = "Lena-Forever", text = "wer kann Kupfer?", time = os.time()}
     M:StartReply(orig)
     M.input:SetText("ich")
     M:SendInput()
-    for _, t in ipairs({"/inv Bonsai", "  ", "hallo", "ich"}) do M.input:SetText(t) M:SendInput() end
+    for _, t in ipairs({"/inv Lena", "  ", "hallo", "ich"}) do M.input:SetText(t) M:SendInput() end
     local h = M.History()
-    assert(#h == 3 and h[1] == "ich" and h[2] == "hallo" and h[3] == "/inv Bonsai", "neueste zuerst, ohne Doppelte/Leere: " .. table.concat(h, ","))
+    assert(#h == 3 and h[1] == "ich" and h[2] == "hallo" and h[3] == "/inv Lena", "neueste zuerst, ohne Doppelte/Leere: " .. table.concat(h, ","))
     for i = 1, 15 do M.AddHistory("nr " .. i) end
     assert(#M.History() == 10 and M.History()[1] == "nr 15", "hoechstens 10")
     -- Alt+Hoch/Runter wie im WoW-Chat, ganz unten kommt der Entwurf zurueck
@@ -783,7 +783,7 @@ do
     assert(list[#list].emote and not list[2].emote, "Emotes zuletzt, Befehl schlaegt Emote")
     assert(#SL.Filter(list, "/") == 7, "alles bei /")
     assert(#SL.Filter(list, "/in") == 2 and #SL.Filter(list, "/INV") == 2, "kuerzer je Buchstabe")
-    assert(SL.Filter(list, "/inv Bonsai") == nil and SL.Filter(list, "hallo") == nil and SL.Filter(list, "/zz") == nil, "sonst keine Liste")
+    assert(SL.Filter(list, "/inv Lena") == nil and SL.Filter(list, "hallo") == nil and SL.Filter(list, "/zz") == nil, "sonst keine Liste")
     -- im Eingabefeld
     SL.list, SL.builtAt = list, GetTime()
     local box = M.input

@@ -65,6 +65,39 @@ Gear.TEXT = {
     {"Ausdauer", "sta"}, {"Stamina", "sta"}, {"Stärke", "str"}, {"Strength", "str"},
     {"Beweglichkeit", "agi"}, {"Agility", "agi"},
 }
+-- Werte, die nur manchmal gelten (Nutzer 07.12.2026: „ist es denn sinnvoll schaden gegen bestimmte monster nicht
+-- mitzuzaehlen?“ → „ja, bau 2 und 3“): eigene Schluessel statt ap/sp. Sie zaehlen nicht im Alltag, aber
+--   – gegen Untote voll in Stratholme, Scholomance, Naxxramas (Gear.VsNow),
+--   – Angriffskraft in Tiergestalt immer fuer Druiden (Wildheit-Staebe),
+-- und der Tooltip nennt sie („dazu +48 Zauberschaden gegen Untote …“).
+Gear.VS_KINDS = {"undead", "demon", "beast"}
+-- Gegnerart einer Zeile („gegen Untote“, „to Undead“, „when fighting Beasts“) oder "form" (Druiden-Gestalt)
+function Gear.VsKind(t)
+    if type(t) ~= "string" then return nil end
+    if t:find("Angriffskraft in ", 1, true) or t:find("[Aa]ttack [Pp]ower in [Cc]at") then return "form" end
+    if t:find("Untote", 1, true) or t:find("Undead", 1, true) then return "undead" end
+    if t:find("Dämonen", 1, true) or t:find("Demons", 1, true) then return "demon" end
+    if t:find("Wildtiere", 1, true) or t:find("Beasts", 1, true) then return "beast" end
+    return nil
+end
+function Gear.IsConditional(t) return Gear.VsKind(t) ~= nil end
+function Gear.VsCreature(t) local k = Gear.VsKind(t) return k ~= nil and k ~= "form" end
+function Gear.IsVsKey(k) return type(k) == "string" and k:find("^%a+_%a+$") ~= nil end
+-- Untote ringsum: Stratholme (329), Scholomance (289), Naxxramas (533)
+Gear.UNDEAD_INSTANCES = {[329] = true, [289] = true, [533] = true,
+    Stratholme = true, Scholomance = true, Naxxramas = true}
+function Gear.VsNow()
+    local name, _, _, _, _, _, _, id = Call(rawget(_G, "GetInstanceInfo"))
+    if Gear.UNDEAD_INSTANCES[id or 0] or Gear.UNDEAD_INSTANCES[name or ""] then return "undead" end
+    return nil
+end
+-- Gewichte fuer die Sonder-Werte: dort, wo sie gelten, so viel wie der normale Wert
+function Gear.VsWeights(w, p)
+    local now = Gear.VsNow()
+    if now then w["ap_" .. now], w["sp_" .. now] = w.ap or 0, w.sp or 0 end
+    if p and p.classFile == "DRUID" then w.ap_form = w.ap or 0 end
+    return w
+end
 -- Zeilen eines Tooltips auswerten. Liefert alle Werte und getrennt die der Verzauberung
 -- (Zeile vom Typ "dauerhafte Verzauberung" oder mit "Verzaubert:" davor).
 function Gear.StatsFromLines(lines)
@@ -87,13 +120,28 @@ function Gear.StatsFromLines(lines)
                     if word:find(m[1], 1, true) then out[m[2]] = (out[m[2]] or 0) + tonumber(n) break end
                 end
             end
+            -- Angriffskraft (Anlegen: +N Angriffskraft.) – NICHT die nur gegen bestimmte Gegner („gegen Wildtiere“,
+            -- „when fighting Beasts“; Spielbild 07.12.2026: Wurfmesser mit +3 gegen Wildtiere galt als besser)
+            local ap = t:match("%+(%d+)%s+Angriffskraft") or t:match("%+(%d+)%s+[Aa]ttack [Pp]ower")
+            if ap then
+                local kind = Gear.VsKind(t)
+                if kind then out["ap_" .. kind] = (out["ap_" .. kind] or 0) + tonumber(ap)
+                elseif not t:find("Distanzangriffskraft", 1, true) and not t:find("[Rr]anged [Aa]ttack") then
+                    out.ap = (out.ap or 0) + tonumber(ap)
+                end
+            end
             local armor = t:match("^(%d+)%s+Rüstung") or t:match("^(%d+)%s+Armor")
             if armor then out.armor = (out.armor or 0) + tonumber(armor) end
             local dps = t:match("%(([%d,%.]+)%s+Schaden pro Sekunde%)") or t:match("%(([%d,%.]+)%s+damage per second%)")
             if dps then out.dps = tonumber((dps:gsub(",", "."))) end
             -- Anlegen: … Heilung … um bis zu N / … Schaden … Zauber … um bis zu N
             local up = t:match("um bis zu (%d+)") or t:match("by up to (%d+)")
-            if up and (t:find("Anlegen") or t:find("Equip")) then
+            if up and (t:find("Anlegen") or t:find("Equip")) and Gear.VsCreature(t) then
+                if t:find("Zauber") or t:find("spell") then
+                    local key = "sp_" .. Gear.VsKind(t)
+                    out[key] = (out[key] or 0) + tonumber(up)
+                end
+            elseif up and (t:find("Anlegen") or t:find("Equip")) then
                 local healing = t:find("Heil") or t:find("heal")
                 local damage = t:find("Schaden") or t:find("damage")
                 -- "Schaden und Heilung" zaehlt fuer beides
@@ -119,13 +167,21 @@ function Gear.StatsFromTooltip(link)
     return (Gear.StatsFromLines(type(data) == "table" and data.lines))
 end
 -- Getragenes Teil: echter Tooltip des Platzes (mit Verzauberung), sonst ueber den Link
+-- Grundwerte auf DEMSELBEN Weg wie beim Teil unter der Maus (Gear.Stats), sonst vergleicht man Aepfel mit Birnen
+-- (Spielbild 07.12.2026: Bogen und Wurfmesser waren jeweils „besser“ als das andere – das getragene wurde nur aus
+-- dem Tooltip gelesen, ohne Angriffskraft). Aus dem Tooltip kommt nur dazu, was die Grundwerte nicht haben
+-- (Verzauberung, je Wert das Hoehere).
 function Gear.WornStats(slot, link)
+    local base = link and Gear.Stats(link) or {}
     local data = Call(C_TooltipInfo and C_TooltipInfo.GetInventoryItem, "player", slot)
     if type(data) == "table" and type(data.lines) == "table" and #data.lines > 0 then
-        local all, enchant = Gear.StatsFromLines(data.lines)
+        local tip, enchant = Gear.StatsFromLines(data.lines)
+        local all = {}
+        for k, v in pairs(base) do all[k] = v end
+        for k, v in pairs(tip) do if v > (all[k] or 0) then all[k] = v end end
         if next(all) then return all, enchant end
     end
-    return Gear.Stats(link), {}
+    return base, {}
 end
 
 -- Werte eines Gegenstands als Gruppen {int = 3, sta = 4, ...}
@@ -138,6 +194,19 @@ function Gear.Stats(link)
             for _, k in ipairs(Gear.KEYS) do
                 if key:find(k[1], 1, true) then out[k[2]] = (out[k[2]] or 0) + value break end
             end
+        end
+    end
+    -- Sonder-Werte (gegen Untote, Tiergestalt) kennt nur der Tooltip; zaehlt das Spiel sie in ap/sp mit
+    -- (Wurfmesser +3 gegen Wildtiere), dort herausrechnen und getrennt fuehren
+    local tip = Gear.StatsFromTooltip(link)
+    for k, v in pairs(tip) do
+        if Gear.IsVsKey(k) then
+            local base = k:match("^(%a+)_")
+            if (out[base] or 0) > 0 then
+                out[base] = math.max(0, out[base] - v)
+                if out[base] == 0 then out[base] = nil end
+            end
+            out[k] = v
         end
     end
     return out
@@ -328,7 +397,7 @@ function Gear:Judge(link, p, def, build)
     local cannot = Gear.Cannot(link, p)
     if cannot then return cannot end
     local role = def.roles and def.roles[p.spec] or "caster"
-    local w = Gear.Weights(build, role)
+    local w = Gear.VsWeights(Gear.Weights(build, role), p)
     local newStats = Gear.Stats(link)
     local newScore = Gear.Score(newStats, w)
     local spec = def.specs and def.specs[p.spec] or ""
@@ -409,7 +478,11 @@ end
 -- Warum? Die Wert-Unterschiede (neu minus getragen), sortiert nach Gewicht fuer die Ausrichtung
 Gear.NAMES = {int = "Intelligenz", spi = "Willenskraft", sta = "Ausdauer", str = "Stärke", agi = "Beweglichkeit",
     sp = "Zauberschaden", heal = "Heilung", ap = "Angriffskraft", crit = "Krit", hit = "Treffer", armor = "Rüstung",
-    dps = "Waffenschaden pro Sek.", mp5 = "Mana alle 5 Sek.", def = "Verteidigung"}
+    dps = "Waffenschaden pro Sek.", mp5 = "Mana alle 5 Sek.", def = "Verteidigung",
+    ap_undead = "Angriffskraft gegen Untote", sp_undead = "Zauberschaden gegen Untote",
+    ap_demon = "Angriffskraft gegen Dämonen", sp_demon = "Zauberschaden gegen Dämonen",
+    ap_beast = "Angriffskraft gegen Wildtiere", sp_beast = "Zauberschaden gegen Wildtiere",
+    ap_form = "Angriffskraft in Tiergestalt"}
 function Gear.Reasons(new, old, w)
     local keys, out = {}, {}
     for k in pairs(new) do keys[k] = true end
@@ -535,6 +608,27 @@ function Gear:UpgradePercent(itemID)
     return math.floor((r.diff or 0) / math.max(1, r.old or 0) * 100 + .5)
 end
 
+-- Sonder-Werte des Teils in Worten (nur, was fuer dich ueberhaupt zaehlen koennte: Zauberschaden fuer Zauberer usw.)
+-- „Guild Trip: dazu +48 Zauberschaden gegen Untote – nicht mitgezählt, stark in Stratholme und Scholomance“
+function Gear.VsHint(stats, w, p)
+    local counted, undead, other = {}, {}, {}
+    for _, key in ipairs({"sp_undead", "ap_undead", "sp_demon", "ap_demon", "sp_beast", "ap_beast"}) do
+        local v = stats and stats[key]
+        local base = key:match("^(%a+)_")
+        if v and v > 0 and (w[base] or 0) > 0 then
+            local text = "+" .. v .. " " .. T(Gear.NAMES[key])
+            if (w[key] or 0) > 0 then counted[#counted + 1] = text
+            elseif key:find("undead", 1, true) then undead[#undead + 1] = text
+            else other[#other + 1] = text end
+        end
+    end
+    local lines = {}
+    if #counted > 0 then lines[#lines + 1] = T("Guild Trip: %s – hier mitgezählt", table.concat(counted, ", ")) end
+    if #undead > 0 then lines[#lines + 1] = T("Guild Trip: dazu %s – nicht mitgezählt, stark in Stratholme und Scholomance", table.concat(undead, ", ")) end
+    if #other > 0 then lines[#lines + 1] = T("Guild Trip: dazu %s – nicht mitgezählt, wirkt nur gegen diese Gegner", table.concat(other, ", ")) end
+    return #lines > 0 and lines or nil
+end
+
 function Gear:OnTooltip(tooltip)
     if ONE.FeatureOn and not ONE:FeatureOn("classes.gear") then return end
     if not (tooltip and tooltip.GetItem and tooltip.AddLine) then return end
@@ -548,6 +642,13 @@ function Gear:OnTooltip(tooltip)
     local r = self:Judge(link, p, def, build)
     local line = self:Line(r)
     if line then tooltip:AddLine(line, 1, 1, 1, true) end
+    -- Sonder-Werte nennen (nur bei Teilen, die deine Klasse tragen kann)
+    if r and r.verdict ~= "cannot" then
+        local role = def.roles and def.roles[p.spec] or "caster"
+        local hints = Gear.VsHint(Gear.Stats(link), Gear.VsWeights(Gear.Weights(build, role), p), p)
+        for _, h in ipairs(hints or {}) do tooltip:AddLine("|cffbbbbbb" .. h .. "|r", 1, 1, 1, true) end
+        if hints then line = line or hints[1] end
+    end
     -- Waffe, die du noch beim Waffenmeister lernen musst (mit dem naechsten Lehrer)
     local learn = Gear.WeaponToLearn(link, p.classFile)
     if learn then

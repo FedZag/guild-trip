@@ -9,6 +9,13 @@ ONE.ns.leveling = lev
 ONE:RegisterModule("leveling", {
     title = "Quest-Führung",
     Initialize = function()
+        -- Stoppuhr fuer /trip leistung und den Ruckler-Messer (07.12.2026: Ruckler beim Annehmen/Abgeben)
+        if ONE.Watch then
+            ONE.Watch(lev.Tracker, "Update", "Kasten: neu aufbauen")
+            ONE.Watch(lev.Journal, "Add", "Tagebuch: Eintrag")
+            ONE.Watch(lev.WorkLog, "Scan", "Leveln: Sammelzeit")
+            ONE.Watch(lev.XPLog, "OnTurnIn", "Leveln: EP merken")
+        end
         lev.Page:Register()
         lev.Tracker:Initialize()
         lev.Guide:Initialize()

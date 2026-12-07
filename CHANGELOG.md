@@ -4,6 +4,32 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
+## 0.9.8-alpha (gebaut 07.12.2026)
+
+```
+## 0.9.8-alpha
+
+**English**
+- WoW Forever armory links: right-click any name › "View in armory", "In armory" on the guild member page, or `/trip armory` for yourself – Guild Trip shows the link to armorywowforever.com, selected for copying (add-ons cannot open web pages). Server type under Options › Guild.
+- Gear advice: two weapons are no longer both called "better for you". Attack power or spell damage only against beasts, undead or demons is no longer counted in everyday comparisons, and worn and hovered items are read the same way. The tooltip still names such bonuses ("plus +48 spell damage against undead – not counted, strong in Stratholme and Scholomance"). Inside Stratholme, Scholomance and Naxxramas, bonuses against undead count in full. For druids, attack power in animal form always counts.
+- Guild page: hovering an entry under "Going on in the guild" or the "Guild window" button no longer causes a Lua error. The armory link window now opens in front of the Guild Trip window.
+- Shift-click links items into chat (Guild Trip chat if open, otherwise WoW chat): gear cards, "Where is it worth it?", professions, "You are missing" and dungeon loot.
+- Gear: items that bind on pickup no longer suggest guild crafting or the auction house – only sources you can use yourself.
+- Quest guide: no more stutter when a quest objective completes – the replanning now runs in small steps (also after clicks). `/trip leistung` now also lists frames over 150 ms.
+- Quest guide: an objective that can be done in several places is now paired with a nearby quest (up to 300 yd), shown as "right at …".
+
+**Deutsch**
+- Links zum WoW-Forever-Arsenal: Rechtsklick auf einen Namen › „Im Arsenal ansehen“, „Im Arsenal“ bei den Gildenmitgliedern oder `/trip arsenal` für dich selbst – Guild Trip zeigt den Link zu armorywowforever.com markiert zum Kopieren (Addons können keine Webseiten öffnen). Server-Art unter Optionen › Gilde.
+- Ausrüstungs-Ratgeber: Zwei Waffen heißen nicht mehr beide „besser für dich“. Angriffskraft oder Zauberschaden nur gegen Wildtiere, Untote oder Dämonen zählt im Alltag nicht mehr mit, und angelegte und gezeigte Gegenstände werden gleich gelesen. Der Tooltip nennt solche Werte trotzdem („dazu +48 Zauberschaden gegen Untote – nicht mitgezählt, stark in Stratholme und Scholomance“). In Stratholme, Scholomance und Naxxramas zählen Werte gegen Untote voll mit. Für Druiden zählt Angriffskraft in Tiergestalt immer.
+- Gilden-Seite: Maus über einen Eintrag bei „In der Gilde los“ oder über den Knopf „Gildenfenster“ löst keinen Lua-Fehler mehr aus. Das Fenster mit dem Arsenal-Link öffnet sich jetzt vor dem Guild-Trip-Fenster statt dahinter.
+- Umschalt+Klick verlinkt Gegenstände in den Chat (GT-Chat, wenn offen, sonst WoW-Chat): Ausrüstungskarten, „Wohin lohnt es sich?“, Berufe, „Fehlt dir“ und Dungeon-Beute.
+- Ausrüstung: Bei beim Aufheben gebundenen Teilen schlägt Guild Trip keine Gilden-Herstellung und kein Auktionshaus mehr vor – nur Quellen, die du selbst nutzen kannst.
+- Quest-Führung: kein Ruckeln mehr, wenn ein Questziel erfüllt ist – die Neuplanung läuft in kleinen Häppchen (auch nach Klicks). `/trip leistung` zeigt jetzt auch Bilder über 150 ms.
+- Quest-Führung: Ein Ziel, das es an mehreren Stellen gibt, kommt gleich zu einer Quest in der Nähe (bis 300 yd), Kasten „gleich bei …“.
+```
+
+---
+
 ## 0.9.7-alpha (gebaut 07.12.2026)
 
 ```

@@ -68,6 +68,25 @@ W.PROF = {
     Engineering = "Ingenieurskunst", Alchemy = "Alchemie", Enchanting = "Verzauberkunst",
     Cooking = "Kochkunst", ["First Aid"] = "Erste Hilfe", Jewelcrafting = "Juwelierskunst",
 }
+-- Beim Aufheben gebunden? (Nutzer 07.12.2026: "Ledergürtel des Grubenkämpfers ist BoP, kann mir also nicht
+-- hergestellt oder verkauft werden") – aus GearBind.lua (Spieltabelle), sonst aus dem Spiel (GetItemInfo, 14. Wert)
+function W.BoP(id)
+    id = tonumber(id)
+    if not id then return false end
+    if not W.bopSet then
+        local set, g = {}, rawget(_G, "GuildTripGear")
+        for n in (type(g) == "table" and type(g.bop) == "string" and g.bop or ""):gmatch("%d+") do set[tonumber(n)] = true end
+        W.bopSet = set
+    end
+    if W.bopSet[id] then return true end
+    local info = (rawget(_G, "C_Item") and C_Item.GetItemInfo) or rawget(_G, "GetItemInfo")
+    if type(info) == "function" then
+        local r = {pcall(info, id)}
+        if r[1] and r[15] == 1 then return true end -- bindType 1 = beim Aufheben
+    end
+    return false
+end
+
 function W.ProfName(en)
     local locale = Try(GetLocale)
     if locale == "deDE" then return W.PROF[en] or en end
@@ -343,6 +362,7 @@ function W:Sources(id, ctx)
     local list = {}
     local P = Planner()
     local Q = QuestDB()
+    local bop = W.BoP(id)
     for _, s in ipairs(d and d.src and d.src[id] or {}) do
         Slice()
         local k = s[1]
@@ -373,13 +393,17 @@ function W:Sources(id, ctx)
             elseif mine and #learn > 0 then status = "soon"
             elseif #who.guild > 0 then status = "guild"
             else status = "none" end
-            list[#list + 1] = {kind = "c", prof = prof, skill = s[3] or 0, spell = s[4], status = status,
-                mine = mine, guild = who.guild, learn = learn, sure = status ~= "none"}
+            -- gebunden: nur selbst herstellen (kann/lernt/bald) – nie "die Gilde stellt es her"
+            if bop and status ~= "self" and status ~= "learn" and status ~= "soon" then status = nil end
+            if status then
+                list[#list + 1] = {kind = "c", prof = prof, skill = s[3] or 0, spell = s[4], status = status,
+                    mine = mine, guild = bop and {} or who.guild, learn = learn, sure = status ~= "none", bop = bop or nil}
+            end
         end
     end
     -- im Auktionshaus gerade zu haben (frischer Preis, 28.11.2026) – als letzte Quelle (Quests/Beute zuerst, kosten nichts)
     local A = ONE.Auction
-    if A and A.Price then
+    if A and A.Price and not bop then
         local unit, age = A.Price(id)
         if unit and age <= (A.MAX_AGE or 0) then list[#list + 1] = {kind = "a", price = unit, age = age, sure = true} end
     end

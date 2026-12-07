@@ -102,6 +102,12 @@ ONE:RegisterModule("nav", {
             ONE.Watch(nav.RouteDots, "RefreshMap", "Navi: Wegpunkte Karte")
             ONE.Watch(nav.RouteDots, "RefreshMinimap", "Navi: Wegpunkte Minimap")
             ONE.Watch(nav.QuestGivers, "OnEvent", "Navi: Questgeber")
+            -- (07.12.2026, Ruckler beim Annehmen/Abgeben: alles, was nach Quest-Ereignissen am Stueck rechnet)
+            ONE.Watch(nav.QuestPins, "Refresh", "Navi: Questorte neu lesen")
+            ONE.Watch(nav.Quests, "Locations", "Navi: Questorte suchen")
+            ONE.Watch(nav.QuestGivers, "Available", "Navi: verfügbare Quests")
+            ONE.Watch(nav.MobInfo, "Rebuild", "Navi: Gegner-Info")
+            ONE.Watch(nav.MobInfo, "RefreshPlates", "Navi: Namensplaketten")
         end
         nav.Flights:Initialize()
         nav.Page:Register()
