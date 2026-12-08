@@ -20,6 +20,7 @@ ONE:RegisterModule("leveling", {
         lev.Tracker:Initialize()
         lev.Guide:Initialize()
         lev.AutoQuest:Initialize()
+        if lev.Escort then lev.Escort:Initialize() end
         lev.Journal:Initialize()
         if lev.Reise then lev.Reise:Initialize() end
         if lev.XPLog then lev.XPLog:Initialize() end

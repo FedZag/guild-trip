@@ -208,7 +208,8 @@ do
         and Q.card.point[4] + Q.card.cardWidth == W, "Detail rechts, gleiche Oberkante, buendig rechts")
     Inside(box, "Quests")
     local cols = Q.list.opts.columns
-    assert(cols[1].width >= 200, "Quest-Titel hat Platz: " .. cols[1].width)
+    -- 6 Pixel Rand rechts seit 08.12.2026 (Kit.FitColumns): 196 statt 202
+    assert(cols[1].width >= 190, "Quest-Titel hat Platz: " .. cols[1].width)
     -- Ziele haengen untereinander (nicht feste 20er-Zeilen) und alles bleibt ueber den Knoepfen
     local chain, prev = 0, nil
     for _, r in ipairs(made) do

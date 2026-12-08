@@ -18,6 +18,8 @@ Tr.NARROW = 260          -- schmaler als das: NPC-Spalte bei "Noch annehmen" nur
 Tr.SCALE, Tr.MIN_SCALE, Tr.MAX_SCALE = 1.15, .8, 1.6
 Tr.MAX_NEXT = 25
 Tr.MAX_NEXT = 3          -- "Als nächstes": hoechstens so viele Schritte (Nutzer 18.11.2026)
+Tr.BLOCK_LIFT = 3        -- Rahmen um so viel hoeher als die Zeilen (Luft ueber der ersten Zeile, Spieltest 08.12.2026)
+Tr.TOP_PAD = 4           -- mehr Luft oben: Kopfzeile klebte am Rand (Spieltest 08.12.2026)
 -- Aussehen (Nutzer 22.11.2026, Regel fuer alle Zusatzfenster): Zahnrad = eigene Optionen des Kastens –
 -- Stil-Vorlage, Farben (vor allem Questgeber-Namen), Hintergrund. Gemeinsamer Baustein: ONE_Core/WindowLook.lua.
 -- Vorlagen sind eigene Gestaltung (nichts von anderen Addons uebernommen); jede schlaegt einen Hintergrund vor.
@@ -176,12 +178,12 @@ function Tr:Create()
         f.border[i] = t
     end
     f.head = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontNormalSmall")
-    f.head:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -7)
+    f.head:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -7 - Tr.TOP_PAD)
     f.head:SetText(T("QUEST-FÜHRUNG"))
     -- Zahnrad: Einstellungen
     local gear = CreateFrame("Button", nil, f)
     gear:SetSize(14, 14)
-    gear:SetPoint("TOPRIGHT", f, "TOPRIGHT", -8, -5)
+    gear:SetPoint("TOPRIGHT", f, "TOPRIGHT", -8, -5 - Tr.TOP_PAD)
     gear.icon = gear:CreateTexture(nil, "ARTWORK")
     gear.icon:SetAllPoints(gear)
     gear.icon:SetTexture("Interface\\Buttons\\UI-OptionsButton")
@@ -194,14 +196,14 @@ function Tr:Create()
     end)
     gear:SetScript("OnLeave", function() Tr:Frame(false) if GameTooltip then GameTooltip:Hide() end end)
     f.gear = gear
-    f.arrow = ONE.Widgets:NaviArrow(f, 18, "TOPRIGHT", -28, -3, function() if Tr.step then G:Navi(Tr.step) end end,
+    f.arrow = ONE.Widgets:NaviArrow(f, 18, "TOPRIGHT", -28, -3 - Tr.TOP_PAD, function() if Tr.step then G:Navi(Tr.step) end end,
         function() return T("Navi zum nächsten Schritt"), Tr.step and G:StepText(Tr.step, true) or "" end)
     f.dist = f:CreateFontString(nil, "OVERLAY", "GTFont_GameFontHighlightSmall")
     f.dist:SetPoint("RIGHT", f.arrow, "LEFT", -4, 0)
     -- Zahnrad nur beim Drueberfahren; Rechtsklick -> Menue (Quest-Seite, Einstellungen, Aussehen) – 22.11.2026
     if ONE.WindowLook and ONE.WindowLook.Attach then
         ONE.WindowLook:Attach(f, gear, {def = Tr.LOOK, frameClick = true, title = "Quest-Führung", category = "leveling",
-            settings = {"lev.trackerBare", "lev.replaceBlizzard", "lev.autoNavi", "lev.autoQuest", "lev.autoQuestAll",
+            settings = {"lev.trackerBare", "lev.replaceBlizzard", "lev.autoNavi", "lev.autoQuest", "lev.autoQuestAll", "lev.escortMark",
                 "lev.recFirst", "lev.journal", "lev.tracker"}, menu = function()
             return {
                 {text = "Quest-Seite öffnen", func = function() if ONE.UI then ONE.UI:Show() ONE.UI:OpenLink("leveling") end end},
@@ -302,7 +304,11 @@ Tr.STROKE = {{-1, 0}, {1, 0}, {0, 1}, {0, -1}, {-1, 1}, {1, 1}, {-1, -1}, {1, -1
 function Tr.StrokeText(text)
     text = tostring(text or "")
     text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-    text = text:gsub("|T([^:|]+):(%d+):(%d+)[^|]*|t", "|T%1:%2:%3:0:0:64:64:0:64:0:64:0:0:0|t")
+    -- Versatz des Symbols mitnehmen (Symbole 2 Pixel tiefer, Spieltest 08.12.2026), sonst sitzt der Umriss daneben
+    text = text:gsub("|T([^:|]+):(%d+):(%d+)([^|]*)|t", function(path, h, w, rest)
+        local ox, oy = rest:match("^:(%-?%d+):(%-?%d+)")
+        return "|T" .. path .. ":" .. h .. ":" .. w .. ":" .. (ox or 0) .. ":" .. (oy or 0) .. ":64:64:0:64:0:64:0:0:0|t"
+    end)
     return text
 end
 
@@ -397,8 +403,11 @@ function Tr:Blocks(list)
         t.bg:SetColorTexture(1, 1, 1, b.color == "now" and .05 or .03)
         t.bar:SetColorTexture(c[1], c[2], c[3], b.color == "now" and .85 or .6)
         t.bg:ClearAllPoints()
-        t.bg:SetPoint("TOPLEFT", f, "TOPLEFT", 4, b.top + 2)
-        t.bg:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", -4, b.bottom - 1)
+        -- oben und unten gleich viel Luft (Spieltest 08.12.2026: Text klebte oben an der Kante, unten war doppelt so
+        -- viel frei – die Zeilenhoehen lassen den Platz unter der Schrift): Rahmen etwas nach oben ruecken
+        local lift = (b.rows or 2) > 1 and Tr.BLOCK_LIFT or 1
+        t.bg:SetPoint("TOPLEFT", f, "TOPLEFT", 4, b.top + 2 + lift)
+        t.bg:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", -4, b.bottom - 1 + lift)
         t.bar:ClearAllPoints()
         t.bar:SetPoint("TOPLEFT", t.bg, "TOPLEFT", 0, 0)
         t.bar:SetPoint("BOTTOMLEFT", t.bg, "BOTTOMLEFT", 0, 0)
@@ -558,7 +567,8 @@ function Tr:Rows(plan, budget)
     end
     if s1 then
         -- grosser Block (Nutzer 18.11.2026): Name gross, darunter was/bei wem, wo, wie weit/wie lange
-        if not preset.noLabels then rows[#rows + 1] = {text = T("JETZT"), kind = "label", block = "now"} end
+        -- Ueberschriften stehen ueber dem Rahmen, wie bei ALS NAECHSTES (Spieltest 08.12.2026)
+        if not preset.noLabels then rows[#rows + 1] = {text = T("JETZT"), kind = "label"} end
         local multi = not group and s1.kind == "obj" and #(s1.actions or {}) > 1
         if multi then
             -- mehrere Quests an einem Ort (Nutzer 21.11.2026: ein Schritt = ein Ort). Nach Quest gruppiert
@@ -633,6 +643,18 @@ function Tr:Rows(plan, budget)
         -- HINWEISE (Spieltest 06.12.2026): alles, was nicht zum Schritt selbst gehoert, unter einer kleinen Luecke
         -- in eigener, ruhiger Schrift – im selben Block wie JETZT (vorher je Hinweis ein eigener gelber Kasten)
         local hintStart = #rows
+        -- Begleitquest (Escort.lua, Nutzer 08.12.2026): bei wem bleiben; gescheitert = Klick bricht ab (mit Rueckfrage)
+        if lev.Escort then
+            local ok, hints = pcall(lev.Escort.Hints, lev.Escort)
+            for _, h in ipairs(ok and hints or {}) do
+                local id = h.id
+                rows[#rows + 1] = h.failed and {text = "|cffff7f3f" .. h.text .. "|r", kind = "who", block = "now",
+                    tip = T("Die Begleitung ist gescheitert. Quest abbrechen (mit Rückfrage) und beim Begleiter neu annehmen – er steht nach kurzer Zeit wieder am Anfang."),
+                    click = function() G:AskAbandon({id}) end}
+                    or {text = "|cffffd100" .. h.text .. "|r", kind = "who", block = "now",
+                    tip = T("Begleitquest: Der Begleiter läuft selbst los – bleib in seiner Nähe und halte Gegner von ihm fern. Er trägt einen Stern über dem Kopf (Optionen › Leveln).")}
+            end
+        end
         -- Vorschlag Dungeon-Fokus (stand frueher ganz oben ueber JETZT und lenkte ab)
         if plan.focusOffer and not plan.focus and not plan.focusPause then
             local fo = plan.focusOffer
@@ -753,7 +775,7 @@ function Tr:Rows(plan, budget)
     local off = (s1 and preset.maxNext ~= 0) and plan.offRoute or {}
     if #off > 0 then
         offRows[1] = {kind = "gap"}
-        if not preset.noLabels then offRows[2] = {text = T("NICHT IM PLAN"), kind = "label", block = "off", blockColor = "next"} end
+        if not preset.noLabels then offRows[2] = {text = T("NICHT IM PLAN"), kind = "label"} end
         local tip = T("Gehört nicht zur Route – du kannst sie nebenbei machen. Klick: Abstecher dorthin (mit Rückfrage), danach führt der Pfeil zurück zum Plan. Rechtsklick: Menü (Navi oder abbrechen, beides mit Rückfrage).")
         for i, o in ipairs(off) do
             if i > Tr.MAX_OFF and #off > Tr.MAX_OFF + 1 then
@@ -1793,13 +1815,15 @@ function Tr:Update(plan, resizing)
     self.step, self.stepPlan = plan.steps[1], plan
     if not resizing then pcall(self.CheckDetour, self, plan) end
     local W = (f.GetWidth and f:GetWidth()) or G:DB().trackerWidth or Tr.WIDTH
-    local H = (f.GetHeight and f:GetHeight()) or G:DB().trackerHeight or Tr.HEIGHT
+    -- gezogene Hoehe = so viel Platz darf der Kasten nehmen; gezeichnet wird er so hoch wie sein Inhalt
+    -- (Spieltest 08.12.2026: alles klebte oben, darunter ein leeres Stueck). Beim Ziehen zaehlt die Zieh-Hoehe.
+    local H = (not resizing and G:DB().trackerHeight) or (f.GetHeight and f:GetHeight()) or G:DB().trackerHeight or Tr.HEIGHT
     if type(W) ~= "number" or W <= 0 then W = G:DB().trackerWidth or Tr.WIDTH end
     if type(H) ~= "number" or H <= 0 then H = G:DB().trackerHeight or Tr.HEIGHT end
     -- Kopfzeile: Titel kuerzen, damit er im schmalen Kasten nicht unter Entfernung/Pfeil/Zahnrad laeuft
     if f.head.SetWidth then f.head:SetWidth(math.max(40, W - 110)) end
     if ONE.Fit and not f.head.__fitLine then ONE.Fit:Line(f.head, false) end
-    local rows = self:Rows(plan, H - 24 - 10)
+    local rows = self:Rows(plan, H - 24 - Tr.TOP_PAD - 10)
     -- schmaler Kasten: Ort und Entfernung in eine Zeile
     if W < Tr.NARROW then
         for i, r in ipairs(rows) do
@@ -1812,7 +1836,7 @@ function Tr:Update(plan, resizing)
             end
         end
     end
-    local y = -24
+    local y = -24 - Tr.TOP_PAD
     local blocks, lastBlock = {}, nil
     local items, itemSeen = {}, {}
     self.etaLine, self.etaNarrow = nil, nil
@@ -1851,8 +1875,9 @@ function Tr:Update(plan, resizing)
         if rw > 0 then right:Show() else right:SetText("") right:Hide() end
         self:Hit(i, r, st, y, W)
         if r.block then
-            if r.block ~= lastBlock then blocks[#blocks + 1] = {top = y, color = r.blockColor or "now"} lastBlock = r.block end
+            if r.block ~= lastBlock then blocks[#blocks + 1] = {top = y, color = r.blockColor or "now", rows = 0} lastBlock = r.block end
             blocks[#blocks].bottom = y - st[5]
+            blocks[#blocks].rows = blocks[#blocks].rows + 1
         else lastBlock = nil end
         if r.kind == "eta" then self.etaLine, self.etaNarrow = i, r.narrow and r.text or nil end
         local item, qid = Tr.RowItem(r)
@@ -1868,8 +1893,8 @@ function Tr:Update(plan, resizing)
     for _, list in ipairs({self.lines, self.rights or {}, self.hits or {}}) do
         for i, w in pairs(list) do if type(i) == "number" and i > #rows and w.Hide then w:Hide() end end
     end
-    -- nie Inhalt abschneiden: reicht die gezogene Hoehe nicht, waechst der Kasten (nicht waehrend des Ziehens)
-    if not resizing and -y + 8 > H then f:SetHeight(-y + 8) end
+    -- so hoch wie der Inhalt: nie abgeschnitten, nie ein leeres Stueck unten (nicht waehrend des Ziehens)
+    if not resizing and f.SetHeight then f:SetHeight(math.max(Tr.MIN_H, -y + 8 + Tr.TOP_PAD)) end
     if self.step and self.step.mapID then f.arrow:Enable() else f.arrow:Disable() end
     self:Frame(false)
     f:Show()

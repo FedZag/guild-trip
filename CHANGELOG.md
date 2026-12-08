@@ -4,7 +4,39 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
-## 1.0.2 (gebaut 07.12.2026, Release-Typ: release)
+## 1.0.3 (gebaut 08.12.2026, Release-Typ: release)
+
+```
+## 1.0.3
+
+**English**
+- New: escort quests. The escorted NPC gets a star above its head as soon as you click it, hover over it or see its nameplate (only if it has no marker yet; can be switched off in Options › Leveling). The quest box says whom to stay with – and if the escort fails, where to pick it up again (click abandons the quest, with a question first). Following an NPC automatically is not possible: WoW only lets you follow players, and addons may not move your character.
+- Professions: before you ask someone to craft an item, Guild Trip checks whether you can actually use it – the required profession (e.g. "needs Engineering 100"), your class, armor and weapon type. If not, it asks first ("Ask anyway", e.g. for an alt or a friend). The recipe card and the item tooltip show the reason; a too-low level is only a note.
+- German texts: "im Navi" instead of the wrong "in der Navi" (button on the professions page and a few tooltips).
+- Glass look: the text in drop-down fields now sits in the vertical middle (it was 1–2 pixels too high).
+- Professions › You are missing: more room between the vendor rows, "Guide me" button centred next to name and place.
+- Leveling › Abandoned: the empty-list hint no longer overlaps the column heading.
+- Navi: no more empty fields – vendors with unknown wares, flight masters and guild members without a known place now say so.
+- Leveling › Plan: tidier list – one line per step with only the quest symbols and names, the quest giver in grey behind; the verbs and full details stay in the card on the right. Zone headings in Plan and Zones no longer run off the edge (minutes and "done" moved to the right column).
+- Quest box: always exactly as tall as its content (no more empty strip at the bottom – dragging the edge still sets how much room it may take), a little more room at the top edge, the text inside each frame (JETZT, ALS NÄCHSTES) no longer sticks to the top of the frame, and the headings JETZT / NICHT IM PLAN now sit above their frame like ALS NÄCHSTES.
+- Lists: the right column (tags like XP / UPGRADE, "in log") no longer slides past the row edge – every list keeps the same small margin on the right as on the left. Quest symbols (?, !, skull and the others) sit vertically centred (2 pixels lower) next to the text.
+
+**Deutsch**
+- Neu: Begleitquests. Der Begleiter bekommt einen Stern über den Kopf, sobald du ihn anklickst, mit der Maus darüberfährst oder seine Namensplakette siehst (nur wenn er noch kein Zeichen hat; abschaltbar unter Optionen › Leveln). Der Quest-Kasten sagt, bei wem du bleiben sollst – und wenn die Begleitung scheitert, wo du sie neu annimmst (Klick bricht die Quest ab, mit Rückfrage). Einem NPC automatisch folgen geht nicht: WoW lässt nur Spielern folgen, und Addons dürfen deine Figur nicht bewegen.
+- Berufe: Bevor du jemanden um einen Gegenstand bittest, prüft Guild Trip, ob du ihn überhaupt nutzen kannst – benötigter Beruf (z. B. „braucht Ingenieurskunst 100“), Klasse, Rüstungs- und Waffenart. Wenn nicht, fragt es erst nach („Trotzdem anfragen“, z. B. für einen Twink oder Freund). Rezeptkarte und Gegenstands-Tooltip nennen den Grund; eine zu niedrige Stufe ist nur ein Hinweis.
+- Deutsche Texte: „im Navi“ statt falsch „in der Navi“ (Knopf auf der Berufe-Seite und einige Tooltips).
+- Glas-Aussehen: Der Text in Auswahlfeldern sitzt jetzt senkrecht mittig (war 1–2 Pixel zu hoch).
+- Berufe › Fehlt dir: mehr Luft zwischen den Händler-Zeilen, „Hinführen“ mittig neben Name und Ort.
+- Leveln › Abgebrochen: Der Hinweis bei leerer Liste liegt nicht mehr über der Spaltenüberschrift.
+- Navi: keine leeren Felder mehr – Händler mit unbekanntem Angebot, Flugmeister und Gildenmitglieder ohne bekannten Ort sagen das jetzt.
+- Leveln › Plan: aufgeräumte Liste – eine Zeile je Schritt nur mit Quest-Symbolen und -Namen, der Questgeber grau dahinter; die Verben und alle Einzelheiten stehen rechts in der Karte. Gebiets-Überschriften in Plan und Gebiete laufen nicht mehr aus dem Bild (Minuten und „erledigt“ stehen in der rechten Spalte).
+- Quest-Kasten: immer genau so hoch wie sein Inhalt (kein leeres Stück mehr unten – Ziehen am Rand legt weiter fest, wie viel Platz er nehmen darf), etwas mehr Luft am oberen Rand, der Text in jedem Rahmen (JETZT, ALS NÄCHSTES) klebt nicht mehr an dessen Oberkante, und die Überschriften JETZT / NICHT IM PLAN stehen jetzt wie ALS NÄCHSTES über ihrem Rahmen.
+- Listen: Die rechte Spalte (Hinweise wie EP / UPGRADE, „im Log“) rutscht nicht mehr über den Zeilenrand – jede Liste hat rechts denselben kleinen Rand wie links. Die Quest-Symbole (?, !, Totenkopf und die anderen) sitzen senkrecht mittig neben dem Text.
+```
+
+---
+
+## 1.0.2 (hochgeladen 08.12.2026, Datei 10123703)
 
 ```
 ## 1.0.2

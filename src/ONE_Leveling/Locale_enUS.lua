@@ -117,8 +117,6 @@ EN["Vorquest fehlt"] = "prerequisite missing"
 EN["später (Stufe %d)"] = "later (level %d)"
 EN["%d/%d erledigt"] = "%d/%d done"
 EN["%d im Plan"] = "%d in plan"
-EN["%d offen"] = "%d open"
-EN["%d gesperrt"] = "%d locked"
 -- Reisetagebuch (0.7.1)
 EN["Tagebuch"] = "Journal"
 EN["Deine Reise: Quests, Stufen, neue Gebiete und Dungeons – nur bei dir gespeichert."] = "Your journey: quests, levels, new zones and dungeons – stored only on your side."
@@ -515,3 +513,13 @@ EN["UNTERWEGS"] = "ON THE WAY"
 -- 07.12.2026: Umschalt+Klick auf Gegenstaende
 EN["Umschalt+Klick: in den Chat"] = "Shift-click: link in chat"
 EN["Klick auf eine Karte: Navi und Anleitung, Umschalt+Klick: in den Chat. Bewertet wie im Tooltip „besser für dich“."] = "Click a card: navigation and instructions, shift-click: link in chat. Rated like the “better for you” tooltip."
+
+-- 08.12.2026: Begleitquests (Escort.lua)
+EN["Begleiter bei Begleitquests markieren"] = "Mark the escort NPC on escort quests"
+EN["Läuft eine Begleitquest, bekommt der Begleiter einen Stern über den Kopf, sobald du ihn anklickst, mit der Maus darüberfährst oder seine Namensplakette siehst. Nur wenn er noch kein Zeichen hat; im Schlachtzug nur als Leiter oder Assistent."] = "During an escort quest the escorted NPC gets a star above its head as soon as you click it, hover over it or see its nameplate. Only if it has no marker yet; in a raid only as leader or assistant."
+EN["Begleitung gescheitert: %s – abbrechen und bei %s neu annehmen (Klick)"] = "Escort failed: %s – abandon and pick it up again from %s (click)"
+EN["Begleitung gescheitert: %s – abbrechen und neu annehmen (Klick)"] = "Escort failed: %s – abandon and pick it up again (click)"
+EN["Begleitung: bei %s bleiben, nicht zu weit weglaufen"] = "Escort: stay with %s, don't run too far ahead"
+EN["Begleitung: beim Begleiter bleiben, nicht zu weit weglaufen"] = "Escort: stay with the escorted NPC, don't run too far ahead"
+EN["Die Begleitung ist gescheitert. Quest abbrechen (mit Rückfrage) und beim Begleiter neu annehmen – er steht nach kurzer Zeit wieder am Anfang."] = "The escort failed. Abandon the quest (you will be asked first) and pick it up again from the NPC – it returns to the start after a short while."
+EN["Begleitquest: Der Begleiter läuft selbst los – bleib in seiner Nähe und halte Gegner von ihm fern. Er trägt einen Stern über dem Kopf (Optionen › Leveln)."] = "Escort quest: the NPC walks on its own – stay close and keep enemies off it. It wears a star above its head (Options › Leveling)."

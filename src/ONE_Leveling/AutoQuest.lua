@@ -88,9 +88,10 @@ function A.NpcAllowed()
     return true
 end
 
+-- Begleitquest? gemeinsame Erkennung in Escort.lua (Enum.QuestTag.Escort = 84)
 local function Escort(id)
+    if lev.Escort then return lev.Escort.Is(id) end
     local tag = Try(C_QuestLog and C_QuestLog.GetQuestTagInfo, id)
-    -- Enum.QuestTag.Escort = 84 (auch als Tabelle {tagID = …})
     local tid = type(tag) == "table" and tag.tagID or tag
     return tid == 84
 end

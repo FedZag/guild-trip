@@ -370,6 +370,15 @@ classes.LootPack = {
             c3840 = {count = 1, instance = "Höhlen des Wehklagens"},
         },
     },
+    [14722] = {
+        ilvl = 17,
+        minLevel = 12,
+        q = 2,
+        slot = "INVTYPE_FEET",
+        sources = {
+            c3386 = {count = 1, kind = "normal", mapID = 1413, name = "Bewahrerin von Theramore", x = 0.616, y = 0.548},
+        },
+    },
     [14723] = {
         ilvl = 17,
         minLevel = 12,
@@ -1284,6 +1293,7 @@ classes.LootPack = {
         slot = "INVTYPE_2HWEAPON",
         sources = {
             c250627 = {count = 1, instance = "Ruinen von Lordaeron"},
+            c3386 = {count = 1, kind = "normal", mapID = 1413, name = "Bewahrerin von Theramore", x = 0.617, y = 0.549},
             c4005 = {count = 1, kind = "normal", mapID = 1442, name = "Kluftmooskrabbler", x = 0.602, y = 0.761},
         },
     },
@@ -1753,6 +1763,14 @@ classes.LootPack = {
         sources = {
             c1782 = {count = 1, kind = "normal", mapID = 1421, name = "Moonrage-Dunkelseele", x = 0.559, y = 0.459},
             c3255 = {count = 1, kind = "normal", mapID = 1413, name = "Bluthornkreischer", x = 0.62, y = 0.233},
+            c3385 = {
+                count = 1,
+                kind = "normal",
+                mapID = 1413,
+                name = "Marinesoldat von Theramore",
+                x = 0.619,
+                y = 0.55,
+            },
             c4127 = {count = 1, kind = "normal", mapID = 1413, name = "Fleischreißerhyäne", x = 0.583, y = 0.393},
         },
     },
@@ -1811,14 +1829,14 @@ classes.LootPack = {
         slot = "INVTYPE_NON_EQUIP_IGNORE",
         sources = {
             c3385 = {
-                count = 2,
+                count = 3,
                 kind = "normal",
                 mapID = 1413,
                 name = "Marinesoldat von Theramore",
-                x = 0.62,
-                y = 0.523,
+                x = 0.613,
+                y = 0.548,
             },
-            c3386 = {count = 1, kind = "normal", mapID = 1413, name = "Bewahrerin von Theramore", x = 0.618, y = 0.537},
+            c3386 = {count = 2, kind = "normal", mapID = 1413, name = "Bewahrerin von Theramore", x = 0.616, y = 0.548},
             o106318 = {count = 1, kind = "object", mapID = 1411, x = 0.684, y = 0.714},
             o106319 = {count = 1, kind = "object", mapID = 1413, x = 0.591, y = 0.244},
         },

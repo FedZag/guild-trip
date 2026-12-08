@@ -121,10 +121,15 @@ for i = label + 1, #rows do assert(not (rows[i] or ""):find(" min") and not (row
 local function Steps() local n = 0 for _, t in ipairs(Tr.blockTex) do if t.bg.shown then n = n + 1 end end return n - 1 end
 local n0 = Steps()
 assert(n0 >= 1 and n0 <= Tr.MAX_NEXT, "hoechstens 3 naechste Schritte: " .. n0)
+f.SetHeight = function(self, h) self.h = h end
 G:DB().trackerHeight = 500 Tr:Update(G.plan)
 assert(Steps() <= Tr.MAX_NEXT, "auch gross gezogen hoechstens 3")
+-- Kasten so hoch wie sein Inhalt, kein leeres Stueck unten (Spieltest 08.12.2026)
+assert(f.h and f.h < 500 and f.h >= Tr.MIN_H, "Hoehe folgt dem Inhalt: " .. tostring(f.h))
+local fullH = f.h
 G:DB().trackerHeight = 60 Tr:Update(G.plan)
 assert(Steps() >= 1, "mindestens einer")
+assert(f.h <= fullH, "klein gezogen: weniger Schritte, niedriger")
 G:DB().trackerHeight = nil Tr:Update(G.plan)
 -- Schriftgroesse in Grenzen
 assert(Tr:SetScale(5) == Tr.MAX_SCALE and Tr:SetScale(.1) == Tr.MIN_SCALE and Tr:SetScale(1.23) == 1.25)
@@ -187,6 +192,8 @@ Tr:Update(G.plan)
 assert(Tr.StrokeText("|cffffd100Gold|r Text") == "Gold Text", "Farbcodes raus")
 assert(Tr.StrokeText("|TInterface\\GossipFrame\\ActiveQuestIcon:14:14|t Quest") ==
     "|TInterface\\GossipFrame\\ActiveQuestIcon:14:14:0:0:64:64:0:64:0:64:0:0:0|t Quest", "Symbol als schwarze Silhouette")
+assert(Tr.StrokeText("|TInterface\\GossipFrame\\ActiveQuestIcon:14:14:0:-1|t Quest") ==
+    "|TInterface\\GossipFrame\\ActiveQuestIcon:14:14:0:-1:64:64:0:64:0:64:0:0:0|t Quest", "Silhouette mit gleichem Versatz")
 lev.Settings:Set("tracker", false)
 assert(not f.shown, "Kasten abschaltbar")
 lev.Settings:Set("tracker", true)
@@ -314,5 +321,28 @@ for k, st in pairs(Tr.STYLE) do
     local gold = st[2] == 1 and st[3] == .82 and st[4] == 0
     local grey = st[2] == st[3] and st[3] == st[4]
     assert(gold or grey, "nur Gold oder Grau in Stil " .. k)
+end
+-- Rahmen: oben so viel Luft wie unten (Spieltest 08.12.2026), einzeilige Rahmen nur leicht
+do
+    local pts = {}
+    local function Tex()
+        local t = {}
+        for _, m in ipairs({"SetWidth", "SetColorTexture", "ClearAllPoints", "Show", "Hide"}) do t[m] = function() end end
+        t.SetPoint = function(self, a, _, _, _, y) if self.isBg then pts[#pts + 1] = {a, y} end end
+        return t
+    end
+    local real, realTex = Tr.frame, Tr.blockTex
+    Tr.frame, Tr.blockTex = {CreateTexture = function() return Tex() end}, nil
+    local savedLook = G:DB().trackerLook
+    G:DB().trackerLook = nil
+    local oldCreate = Tr.frame.CreateTexture
+    local n = 0
+    Tr.frame.CreateTexture = function() n = n + 1 local t = Tex() t.isBg = n % 2 == 1 return t end
+    Tr:Blocks({{top = -50, bottom = -100, color = "now", rows = 4}, {top = -110, bottom = -125, color = "next", rows = 1}})
+    assert(pts[1][1] == "TOPLEFT" and pts[1][2] == -50 + 2 + Tr.BLOCK_LIFT, "mehrzeilig: Rahmen hoeher " .. tostring(pts[1][2]))
+    assert(pts[2][1] == "BOTTOMRIGHT" and pts[2][2] == -100 - 1 + Tr.BLOCK_LIFT, "unten gleich weit mit")
+    assert(pts[3][2] == -110 + 2 + 1, "einzeilig nur 1")
+    Tr.frame, Tr.blockTex, G:DB().trackerLook = real, realTex, savedLook
+    local _ = oldCreate
 end
 print("OK: Quest-Fuehrung im Spiel")

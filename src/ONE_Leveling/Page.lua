@@ -196,10 +196,10 @@ function Page:Build(parent, W, H, getMode)
         for i, s in ipairs(plan.steps) do
             if s.mapID and s.mapID ~= lastMap then
                 lastMap = s.mapID
-                out[#out + 1] = {key = "h" .. i, header = true, text = G.BlockTitle(plan, s)}
+                out[#out + 1] = {key = "h" .. i, header = true, text = G.BlockTitle(plan, s), tags = G.BlockTags(plan, s)}
             end
             local first = s.kind == "dungeon" and s.ids[1] or (s.actions[1] and s.actions[1].id)
-            out[#out + 1] = {key = s.stopKey, step = s, qid = first, current = i == 1, text = G:StepText(s), tags = G:StepTags(s)}
+            out[#out + 1] = {key = s.stopKey, step = s, qid = first, current = i == 1, text = G:ListText(s), tags = G:StepTags(s)}
         end
         return out
     end
@@ -243,6 +243,12 @@ function Page:Build(parent, W, H, getMode)
         end
         if searching then slist:SetItems(items) list:SetItems({}) else list:SetItems(items) slist:SetItems({}) end
         if #items == 0 then
+            -- mit Suchfeld steht die Liste 38 tiefer: Leertext unter ihre Spaltenueberschrift (Spielbild 08.12.2026:
+            -- „Keine abgebrochenen Quests“ lag ueber „ABGEBROCHEN“)
+            if empty.ClearAllPoints then
+                empty:ClearAllPoints()
+                empty:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, searching and -(toolH + 40) or -40)
+            end
             empty:SetText((searching and Query() ~= "") and T("Nichts gefunden. Anderen Suchbegriff probieren.")
                 or mode == "abandoned" and T("Keine abgebrochenen Quests. Brichst du eine Quest ab, steht sie hier – mit dem Ort, wo du sie wieder bekommst.")
                 or mode == "skipped" and T("Nichts ausgelassen.") or mode == "zones" and T("Keine offenen Quests in deiner Nähe.") or mode == "journal" and T("Noch nichts erlebt – gib eine Quest ab, dann geht dein Tagebuch los.") or T("Gerade nichts zu tun – alle passenden Quests sind erledigt. Monster hauen oder ein Gebiet weiter."))

@@ -24,6 +24,7 @@ function Page:Describe(peer)
         local d = g:DescribePeer(peer)
         where = d.place or d.region or d.map or ""
     end
+    if where == "" then where = T("Ort unbekannt") end
     local pc, px, py = Travel.PlayerWorld()
     local tc, tx, ty = Travel.World(peer.mapID, peer.x, peer.y)
     local distance
@@ -172,7 +173,7 @@ function Page:Targets(view)
             if known[id] and node.continent and node.x and node.y then
                 local dist, text = Distance(node.continent, node.x, node.y)
                 local short = node.name:match("^([^,]+)") or node.name
-                items[#items + 1] = {name = short, info = node.name:match(",%s*(.+)$") or "",
+                items[#items + 1] = {name = short, info = node.name:match(",%s*(.+)$") or T("Flugmeister"),
                     dist = dist, distText = text,
                     go = function() nav.Arrow:StartWorld(short, node.continent, node.x, node.y, {service = true, prefix = "Nach %s"}) end}
             end

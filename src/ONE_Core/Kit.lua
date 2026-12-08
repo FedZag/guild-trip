@@ -289,6 +289,19 @@ local function CreateScroll(box)
     return scroll
 end
 
+-- Spalten passen immer in die Zeile, rechts so viel Luft wie links (6): ragen sie hinaus, wird die breiteste
+-- Spalte schmaler (Spieltest 08.12.2026: „EP“/„im Log“ rutschten rechts aus der Leveln-Liste)
+function Kit.FitColumns(columns, usable)
+    local total, widest = 6, nil
+    for i, col in ipairs(columns) do
+        total = total + col.width + (i > 1 and 8 or 0)
+        if not widest or col.width > widest.width then widest = col end
+    end
+    local over = total - (usable - 6)
+    if over > 0 and widest then widest.width = math.max(20, widest.width - over) end
+    return columns
+end
+
 function Kit:List(parent, opts)
     local list = setmetatable({opts = opts, items = {}, rows = {}, rowHeight = opts.rowHeight or 22}, List)
     local box = CreateFrame("Frame", nil, parent)
@@ -296,6 +309,7 @@ function Kit:List(parent, opts)
     box:SetSize(opts.width, opts.height)
     list.box = box
     local usable = opts.width - SCROLLBAR
+    Kit.FitColumns(opts.columns, usable)
     -- Spaltenkoepfe (anklickbar zum Sortieren)
     local x = 6
     list.headers = {}

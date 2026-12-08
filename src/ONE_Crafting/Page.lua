@@ -79,9 +79,15 @@ function Page:RequestText(entry, crafter)
 end
 
 -- Fluesterfenster mit fertigem Text oeffnen (Spieler sendet selbst).
+-- Vorher pruefen, ob du den Gegenstand nutzen kannst (Usable.lua); wenn nicht: erst nachfragen (Nutzer 08.12.2026)
 function Page:Ask(entry, crafter)
-    local text = self:RequestText(entry, crafter)
-    return ONE:Whisper(crafter.name, text)
+    local function Go()
+        local text = self:RequestText(entry, crafter)
+        return ONE:Whisper(crafter.name, text)
+    end
+    local U = crafting.Usable
+    if entry.trade or not (U and entry.itemID) then return Go() end
+    return U.Confirm(entry.itemID, crafting.Recipes:ItemName(entry.itemID), Go)
 end
 
 -- Seitenraster beider Ansichten: 726 x 437, Werkzeugzeile 26 hoch, Spalten darunter ab y = -38.
@@ -147,13 +153,18 @@ local function RowSlot(card, mainMode, text, width, onClick)
     return slot
 end
 -- Zeile ab y setzen; liefert die Oberkante der naechsten Zeile
+-- (Spielbild 08.12.2026 „sieht etwas gequetscht aus“: Zeilen standen 8 auseinander, Knopf klebte an der Namenszeile –
+-- jetzt 3 zwischen Name und Unterzeile, 14 zwischen den Zeilen, Knopf mittig neben beiden)
 local function PlaceRow(card, slot, y)
     local pad = card.inner.x
     Put(slot.main, card, "TOPLEFT", pad, y)
-    Put(slot.button, card, "TOPRIGHT", -pad, y + 2)
-    local subY = y - math.max(Height(slot.main, LineHeight("body")), 20) - 2
+    local mainH = math.max(Height(slot.main, LineHeight("body")), 18)
+    local subY = y - mainH - 3
     Put(slot.sub, card, "TOPLEFT", pad, subY)
-    return subY - (HasText(slot.sub) and Height(slot.sub, LineHeight("small")) or 0) - 8
+    local subH = HasText(slot.sub) and Height(slot.sub, LineHeight("small")) or 0
+    local blockH = mainH + (subH > 0 and (3 + subH) or 0)
+    Put(slot.button, card, "TOPRIGHT", -pad, y - math.floor(math.max(0, blockH - 22) / 2))
+    return y - blockH - 14
 end
 local function ClearRow(slot)
     slot.main:SetText("") slot.sub:SetText("") slot.button:Hide()
@@ -222,7 +233,7 @@ function Page:Build(panel)
     end
     self:BuildMissing(mv, g)
 
-    -- Werkzeugzeile (y = 0): Suche · Beruf · Person ... rechts "Lehrer in der Navi"
+    -- Werkzeugzeile (y = 0): Suche · Beruf · Person ... rechts "Lehrer im Navi"
     local narrow = not self.headerViews
     local searchW, profW, personW = narrow and 140 or 180, narrow and 140 or 150, narrow and 144 or 170
     local okSearch, search = pcall(CreateFrame, "EditBox", nil, rv, "SearchBoxTemplate")
@@ -253,7 +264,7 @@ function Page:Build(panel)
         end,
         get = function() return state.person end, set = function(v) state.person = v end,
         onChange = function() Page:Refresh() end})
-    local toTrainers = ONE.Widgets:Button(rv, T("Lehrer in der Navi"), 150, 22, "TOPRIGHT", 0, -2, function()
+    local toTrainers = ONE.Widgets:Button(rv, T("Lehrer im Navi"), 150, 22, "TOPRIGHT", 0, -2, function()
         Page:OpenTrainers(store.filter)
     end)
     if toTrainers.HookScript then
@@ -427,9 +438,10 @@ function Page:Build(panel)
             for _, slot in ipairs(rows) do ClearRow(slot) end
             return
         end
+        local usable = not e.trade and crafting.Usable and crafting.Usable.Line(crafting.Usable.Check(e.itemID))
         local y = PlaceHead(card, e.label,
             e.trade and T("Im Chat verlinkt – frag per „Anfragen“, was er herstellen kann")
-                or (R:Name(e.recipeID) .. "  ·  " .. e.prof),
+                or (R:Name(e.recipeID) .. "  ·  " .. e.prof .. (usable and ("\n" .. usable) or "")),
             e.trade and T("WER HAT DEN BERUF VERLINKT?") or T("WER KANN ES HERSTELLEN?"))
         FillRows(card, rows, e.crafters, y, function(slot, c)
             slot.main:SetText(c.me and T("%s (du)", Short(c.name)) or Short(c.name))
@@ -618,7 +630,7 @@ end
 function Page:OpenTrainers(prof)
     local navi = ONE.modules and ONE.modules.nav
     if not (navi and navi.ShowTrainers and (not ONE.IsEnabled or ONE:IsEnabled("nav"))) then
-        ONE:Print(T("Die Lehrer stehen in der Navi – das Modul Navigation ist aus.")) return false
+        ONE:Print(T("Die Lehrer stehen im Navi – das Modul Navigation ist aus.")) return false
     end
     local filter = "profession"
     if prof then

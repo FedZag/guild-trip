@@ -26,6 +26,9 @@ S.SECTIONS = {
             tip = "Nimmt eingeplante Quests an und gibt fertige Quests aus deinem Questlog ab (Folgequests inklusive). Bei mehreren Belohnungen wählst du selbst. Shift gedrückt halten = für dieses Gespräch nicht."},
         {key = "autoQuestAll", label = "… auch Quests außerhalb der Führung annehmen", indent = 1,
             tip = "Nimmt alle nicht-grauen, nicht wiederholbaren Quests an."},
+        -- Begleitquests (Escort.lua, Nutzer 08.12.2026)
+        {key = "escortMark", label = "Begleiter bei Begleitquests markieren", default = true,
+            tip = "Läuft eine Begleitquest, bekommt der Begleiter einen Stern über den Kopf, sobald du ihn anklickst, mit der Maus darüberfährst oder seine Namensplakette siehst. Nur wenn er noch kein Zeichen hat; im Schlachtzug nur als Leiter oder Assistent."},
     }},
     {title = "Reisetagebuch", options = {
         {key = "journal", label = "Reisetagebuch führen", default = true,

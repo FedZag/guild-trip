@@ -23,15 +23,15 @@ G.TAGS = {
     xp = {"EP", "4fd14f"}, upgrade = {"UPGRADE", "5aa9ff"}, group = {"GRUPPE", "ff5a4a"}, rec = {"EMPFOHLEN", "ffd100"},
 }
 G.ICON = {
-    accept = "|TInterface\\GossipFrame\\AvailableQuestIcon:14:14|t",
-    turnin = "|TInterface\\GossipFrame\\ActiveQuestIcon:14:14|t",
-    obj = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_8:13:13|t",
-    dungeon = "|TInterface\\Icons\\INV_Misc_Bone_HumanSkull_01:14:14|t",
-    train = "|TInterface\\Icons\\INV_Misc_Book_09:14:14|t",
-    fp = "|TInterface\\Icons\\INV_Misc_Map_01:14:14|t",
-    hearth = "|TInterface\\Icons\\INV_Misc_Rune_01:14:14|t",
-    grind = "|TInterface\\Icons\\INV_Sword_04:14:14|t",
-    vendor = "|TInterface\\Icons\\INV_Misc_Bag_10:14:14|t",
+    accept = "|TInterface\\GossipFrame\\AvailableQuestIcon:14:14:0:-2|t",
+    turnin = "|TInterface\\GossipFrame\\ActiveQuestIcon:14:14:0:-2|t",
+    obj = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_8:13:13:0:-2|t",
+    dungeon = "|TInterface\\Icons\\INV_Misc_Bone_HumanSkull_01:14:14:0:-2|t",
+    train = "|TInterface\\Icons\\INV_Misc_Book_09:14:14:0:-2|t",
+    fp = "|TInterface\\Icons\\INV_Misc_Map_01:14:14:0:-2|t",
+    hearth = "|TInterface\\Icons\\INV_Misc_Rune_01:14:14:0:-2|t",
+    grind = "|TInterface\\Icons\\INV_Sword_04:14:14:0:-2|t",
+    vendor = "|TInterface\\Icons\\INV_Misc_Bag_10:14:14:0:-2|t",
 }
 G.CLASS_DE = {WARRIOR = "Krieger", PALADIN = "Paladin", HUNTER = "Jäger", ROGUE = "Schurke", PRIEST = "Priester",
     SHAMAN = "Schamane", MAGE = "Magier", WARLOCK = "Hexenmeister", DRUID = "Druide"}
@@ -1100,15 +1100,15 @@ function G.NodeName(nr)
 end
 
 -- short = nur Questnamen; plain = ohne NPC-Namen (Kasten zeigt ihn in eigener Zeile)
-G.ICON.travel = "|TInterface\\Icons\\Ability_Mount_Gryphon_01:14:14|t"
-G.ICON.boat = "|TInterface\\Icons\\INV_Misc_Spyglass_02:14:14|t"
+G.ICON.travel = "|TInterface\\Icons\\Ability_Mount_Gryphon_01:14:14:0:-2|t"
+G.ICON.boat = "|TInterface\\Icons\\INV_Misc_Spyglass_02:14:14:0:-2|t"
 
 -- Reise-Schritt: "Fliegen: A › B" bzw. "Schiff ab Auberdine nehmen"
 function G.TravelText(via)
     if not via then return "" end
     if via.kind == "hearth" and via.port and via.port ~= "hearth" then
         local icon = via.spell and Try(rawget(_G, "GetSpellTexture"), via.spell)
-        icon = icon and ("|T" .. icon .. ":14:14|t") or G.ICON.hearth
+        icon = icon and ("|T" .. icon .. ":14:14:0:-2|t") or G.ICON.hearth
         if via.port == "recall" and via.place then return icon .. " " .. T("%s nach %s benutzen", via.name or "?", via.place) end
         return icon .. " " .. T("%s benutzen", via.name or "?")
     end
@@ -1165,6 +1165,24 @@ function G:StepText(step, short, plain)
     if #parts > 1 then return "|cffffd100" .. T("Bei %s:", who) .. "|r " .. text end
     if short then return text .. "  |cffa0a0a0(" .. who .. ")|r" end
     return text .. "  |cffa0a0a0– " .. T("bei %s", who) .. "|r"
+end
+
+-- Zeile in der Plan-Liste (Variante B, Nutzer 08.12.2026): nur Symbol + [Stufe] Questname, keine Verben,
+-- NPC grau hinten dran. Alles Ausfuehrliche steht rechts in der Karte.
+function G:ListText(step)
+    if not step then return "" end
+    if not step.actions or step.kind == "dungeon" or step.kind == "travel" or #step.actions == 0 then
+        return self:StepText(step, true, true)
+    end
+    local parts = {}
+    for _, a in ipairs(step.actions) do
+        local icon = a.kind == "accept" and G.ICON.accept or a.kind == "turnin" and G.ICON.turnin or G.ICON.obj
+        parts[#parts + 1] = icon .. " " .. G.LevelTitle(a.id)
+    end
+    local text = table.concat(parts, "  ")
+    local who = G.NodeName(step.nr)
+    if who and who ~= "" then text = text .. "  |cff9d9d9d· " .. who .. "|r" end
+    return text
 end
 
 -- Zweite Zeile im Kasten: wo/bei wem
@@ -1279,12 +1297,12 @@ function G:ZoneItems(plan, state)
     state.firstZone = zones[1] and zones[1].mapID
     for _, z in ipairs(zones) do
         local open = G.ZoneOpen(state, z.mapID)
-        local parts = {T("%d/%d erledigt", z.done, z.total)}
-        if z.plan > 0 then parts[#parts + 1] = T("%d im Plan", z.plan) end
-        if z.open > 0 then parts[#parts + 1] = T("%d offen", z.open) end
-        if z.locked > 0 then parts[#parts + 1] = T("%d gesperrt", z.locked) end
-        out[#out + 1] = {key = "z" .. z.mapID, header = true, zone = z.mapID,
-            text = (open and "− " or "+ ") .. G.ZoneName(z.mapID):upper() .. "  |cff9d9d9d· " .. table.concat(parts, " · ") .. "|r"}
+        -- Kopfzeile aufgeteilt (Spieltest 08.12.2026: lief rechts aus dem Bild): Name + Plan links,
+        -- erledigt rechts; offen/gesperrt steht an jeder Quest selbst
+        local text = (open and "− " or "+ ") .. G.ZoneName(z.mapID):upper()
+        if z.plan > 0 then text = text .. "  |cff9d9d9d· " .. T("%d im Plan", z.plan) .. "|r" end
+        out[#out + 1] = {key = "z" .. z.mapID, header = true, zone = z.mapID, text = text,
+            tags = "|cff9d9d9d" .. T("%d/%d erledigt", z.done, z.total) .. "|r"}
         if open then
             for _, q in ipairs(z.quests) do
                 out[#out + 1] = {key = "zq" .. q.id, qid = q.id, dim = q.status ~= "plan" and q.status ~= "log",
@@ -1295,7 +1313,7 @@ function G:ZoneItems(plan, state)
     return out
 end
 
--- Ueberschrift eines Gebietsblocks: "WESTFALL · 12 Schritte · ~40 Min."
+-- Ueberschrift eines Gebietsblocks: "WESTFALL · 12 Schritte" (Minuten rechts, BlockTags)
 function G.BlockTitle(plan, step)
     local name = G.ZoneName(step.mapID):upper()
     -- Gebiet (noch) ohne Namen vom Spiel: keine leere Kopfzeile
@@ -1303,7 +1321,14 @@ function G.BlockTitle(plan, step)
     local b = plan.blocks and step.block and plan.blocks[step.block]
     if not b then return name end
     local steps = b.steps == 1 and T("1 Schritt") or T("%d Schritte", b.steps)
-    return name .. "  |cff9d9d9d· " .. steps .. " · " .. T("~%d Min.", math.max(1, math.floor(b.minutes + .5))) .. "|r"
+    return name .. "  |cff9d9d9d· " .. steps .. "|r"
+end
+
+-- rechte Spalte der Gebiets-Kopfzeile: "~40 Min."
+function G.BlockTags(plan, step)
+    local b = plan.blocks and step.block and plan.blocks[step.block]
+    if not b then return "" end
+    return "|cff9d9d9d" .. T("~%d Min.", math.max(1, math.floor(b.minutes + .5))) .. "|r"
 end
 
 -- Warum? Zeilen fuer eine Quest: {{links, rechts}, …}, Urteil
@@ -1679,7 +1704,9 @@ function G.LogSignature()
     for i = 1, n do
         local info = Try(QL.GetInfo, i)
         if type(info) == "table" and info.questID and not info.isHeader then
+            -- gescheitert (Begleitquest) aendert den Kasten auch (Escort.lua, 08.12.2026)
             parts[#parts + 1] = info.questID .. (Try(QL.IsComplete, info.questID) and "+" or "")
+                .. (Try(QL.IsFailed, info.questID) and "x" or "")
         end
     end
     table.sort(parts)

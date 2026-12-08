@@ -10,6 +10,12 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["1.0.3"] = {
+        "Begleitquests: Der Begleiter bekommt einen Stern über den Kopf, der Quest-Kasten sagt, bei wem du bleiben sollst – und was zu tun ist, wenn es scheitert",
+        "Berufe: Vor dem Anfragen prüft Guild Trip, ob du den Gegenstand nutzen kannst (Beruf, Klasse, Rüstung) – sonst fragt es erst nach",
+        "Leveln: aufgeräumte Plan-Liste (nur Questnamen, Questgeber grau dahinter), Quest-Kasten so hoch wie sein Inhalt",
+        "Viele kleine Schönheitskorrekturen: Abstände, Symbole mittig, nichts rutscht mehr aus Listen oder Rahmen",
+    },
     ["1.0.2"] = {
         "Quest-Führung: Lua-Fehler im Quest-Kasten nach dem Abgeben behoben",
     },
@@ -198,7 +204,7 @@ WhatsNew.notes = {
         "Quest-Kasten: Zahnrad öffnet eigenes Aussehen (WoW-Look, Kompakt, Minimal, Farben, Hintergrund)",
         "Ankunftsklang je Ziel-Art; eigene Questklänge wahlweise (Standard aus)",
         "Chat: mehr Farbvorlagen, eigene Blasen- und Textfarbe",
-        "Fußspuren der Navi sind wieder da",
+        "Fußspuren des Navis sind wieder da",
     },
     ["0.7.5-alpha"] = {
         "Chat: Battle.net-Nachrichten kommen an – Flüstern von Battle.net-Freunden mit eigenem Gespräch, antworten direkt dort",

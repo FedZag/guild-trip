@@ -59,7 +59,10 @@ assert(rows[idx.eta + 1].kind == "nxGap", "Luecke vor den Hinweisen")
 -- JETZT ist ein einziger Block (vorher eigener Kasten fuer jeden Hinweis)
 for i = 1, idx.next - 2 do
     local r = rows[i]
-    if r.kind ~= "zone" and r.kind ~= "zoneSub" and not (r.kind == "nxGap" and i < 4) then
+    if r.kind == "label" then
+        -- Ueberschriften stehen ueber dem Rahmen wie ALS NAECHSTES (Spieltest 08.12.2026)
+        assert(r.block == nil, "JETZT-Ueberschrift ausserhalb des Rahmens")
+    elseif r.kind ~= "zone" and r.kind ~= "zoneSub" and not (r.kind == "nxGap" and i < 4) then
         assert(r.block == "now", "Zeile " .. i .. " (" .. tostring(r.kind) .. ") gehoert zum JETZT-Block")
     end
 end

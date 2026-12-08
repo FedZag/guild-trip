@@ -85,7 +85,7 @@ if ONE.RegisterFeature then
     ONE:RegisterFeature("nav.corpse", {module = "nav", section = "Pfeil", order = 14, label = "Nach dem Tod: Pfeil zur Leiche",
         tooltip = "Als Geist zeigt der Pfeil zu deiner Leiche; danach geht es zum vorherigen Ziel weiter. Aus, solange Polestar läuft (eigener Pfeil)."})
     ONE:RegisterFeature("nav.merchants", {module = "nav", section = "Händler", order = 40, label = "Händler-Verzeichnis",
-        tooltip = "Merkt sich Händler, die du öffnest, und zeigt sie in der Navi unter „Händler“."})
+        tooltip = "Merkt sich Händler, die du öffnest, und zeigt sie im Navi unter „Händler“."})
 end
 
 ONE:RegisterModule("nav", {

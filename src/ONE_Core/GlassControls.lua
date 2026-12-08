@@ -247,9 +247,11 @@ function Glass:Dropdown(parent, opts, Options, CurrentText, Select)
     local fs = b.GetFontString and b:GetFontString()
     if fs then
         fs:ClearAllPoints()
-        fs:SetPoint("TOPLEFT", b, "TOPLEFT", 10, 0)
-        fs:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -22, 0)
-        fs.__oneInset = {10, 22} -- Druck-Effekt (Glass:StyleButton) setzt so zurueck
+        -- 1 Punkt tiefer: Grossbuchstaben bis Grundlinie sassen 1,5 Pixel ueber der Mitte (Spielbild 08.12.2026
+        -- „da scheint der text auch nicht mittig zu sitzen“; Unterlaengen zaehlen fuers Auge nicht)
+        fs:SetPoint("TOPLEFT", b, "TOPLEFT", 10, -1)
+        fs:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -22, -1)
+        fs.__oneInset = {10, 22, -1} -- Druck-Effekt (Glass:StyleButton) setzt so zurueck
         fs:SetJustifyH("LEFT")
     end
     local arrow = b:CreateTexture(nil, "OVERLAY")

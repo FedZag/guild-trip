@@ -279,10 +279,11 @@ function Glass:StyleButton(button, variant)
         -- gedrueckt: Text 1 Punkt nach rechts unten (Beschriftung fuellt den Knopf, siehe Widgets CreateLabel)
         local function Press(dx, dy)
             if not (fs and fs.SetPoint and fs.ClearAllPoints) then return end
-            local l, r = (fs.__oneInset or {})[1] or 8, (fs.__oneInset or {})[2] or 8
+            local ins = fs.__oneInset or {}
+            local l, r, y = ins[1] or 8, ins[2] or 8, ins[3] or 0
             fs:ClearAllPoints()
-            fs:SetPoint("TOPLEFT", button, "TOPLEFT", l + dx, dy)
-            fs:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -r + dx, dy)
+            fs:SetPoint("TOPLEFT", button, "TOPLEFT", l + dx, y + dy)
+            fs:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -r + dx, y + dy)
         end
         button:HookScript("OnMouseDown", function() Press(1, -1) end)
         button:HookScript("OnMouseUp", function() Press(0, 0) end)

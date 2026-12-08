@@ -196,7 +196,7 @@ for _, e in ipairs(T:All()) do if e.npc == "Makaru" then makaru = e end end
 -- (seit Startpaket 28.11. ist Makaru im Spiel erfasst – dann bestaetigt mit Titel; sonst Grundliste, unbestaetigt)
 assert(makaru and ((makaru.confirmed and makaru.what:find("Bergbau")) or (not makaru.confirmed and makaru.what == "Bergbau")))
 local toNavi
-for _, r in ipairs(made) do if r.kind == "Button" and r.text == "Lehrer in der Navi" then toNavi = r end end
+for _, r in ipairs(made) do if r.kind == "Button" and r.text == "Lehrer im Navi" then toNavi = r end end
 assert(toNavi, "Knopf zu Navi › Lehrer")
 local shown
 ONE.modules.nav = {ShowTrainers = function(_, filter) shown = filter return true end}

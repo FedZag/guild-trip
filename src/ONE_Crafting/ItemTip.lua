@@ -69,6 +69,10 @@ function Tip.Provider(link, kind)
         if #info.others > 3 then text = text .. " " .. T("und %d weitere", #info.others - 3) end
         lines[#lines + 1] = {text, .9, .8, .5}
     end
+    -- kannst du ihn nutzen? (Nutzer 08.12.2026) – nur wenn jemand ihn herstellen kann
+    local U = crafting.Usable
+    local res = #info.others > 0 and U and info.entry and info.entry.itemID and U.Check(info.entry.itemID)
+    if res and #res.hard > 0 then lines[#lines + 1] = {U.Line(res)} end
     local first = info.others[1]
     local button = first and {label = T("Bei %s anfragen", Short(first.name)), run = function()
         if crafting.Page and crafting.Page.Ask then crafting.Page:Ask(info.entry, first.crafter) end

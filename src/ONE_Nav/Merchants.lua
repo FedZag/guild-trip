@@ -241,6 +241,8 @@ function M.CatText(cats, max)
         if cats[c[1]] and c[1] ~= "misc" then parts[#parts + 1] = T(c[2]) end
     end
     if max and #parts > max then parts = {unpack(parts, 1, max)} parts[#parts + 1] = "…" end
+    -- nur „Sonstiges“ oder gar nichts bekannt: nie ein leeres Feld (Spielbild 08.12.2026, Grizzby)
+    if #parts == 0 then return cats and cats.misc and T("Sonstiges") or T("Angebot noch unbekannt") end
     return table.concat(parts, " · ")
 end
 
@@ -262,7 +264,7 @@ end
 function M:Initialize()
     if ONE.UI and ONE.UI.AddShareOption then
         ONE.UI:AddShareOption({id = "merchants", module = "nav", order = 27, label = "Händler-Funde teilen",
-            tooltip = "Händler, die du öffnest, gehen mit Ort und Angebots-Gruppen (z. B. Phiolen, Munition) an Gildenmitglieder mit Guild Trip – so füllt sich das Händler-Verzeichnis in der Navi für alle.",
+            tooltip = "Händler, die du öffnest, gehen mit Ort und Angebots-Gruppen (z. B. Phiolen, Munition) an Gildenmitglieder mit Guild Trip – so füllt sich das Händler-Verzeichnis im Navi für alle.",
             get = function() return M:IsSharing() end, set = function(on) M:SetSharing(on) end})
     end
     if not CreateFrame then return false end

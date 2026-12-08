@@ -1995,6 +1995,14 @@ nav.Pack = {
             x = 0.519,
             y = 0.303,
         },
+        c3465 = {
+            faction = "Horde",
+            mapID = 1413,
+            name = "Gilthares Firebough",
+            quests = {[898] = {title = "Aus der Gefangenschaft befreit"}},
+            x = 0.619,
+            y = 0.549,
+        },
         c3483 = {
             faction = "Horde",
             mapID = 1413,
@@ -3149,7 +3157,7 @@ nav.Pack = {
             faction = "Horde",
             mapID = 1413,
             name = "Winklespark",
-            x = 0.625,
+            x = 0.626,
             y = 0.376,
         },
         c265575 = {
@@ -3665,8 +3673,8 @@ nav.Pack = {
             faction = "Horde",
             mapID = 1413,
             name = "Lizzarik",
-            x = 0.524,
-            y = 0.308,
+            x = 0.618,
+            y = 0.383,
         },
         c3682 = {
             cats = {armor = true, repair = true, weapon = true},

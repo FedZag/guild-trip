@@ -314,6 +314,14 @@ crafting.TrainerPack = {
         x = 0.797,
         y = 0.314,
     },
+    ["Gur'dok"] = {
+        area = "Flusslande",
+        kind = "profession",
+        map = 2548,
+        what = "Schmiedekunstlehrling",
+        x = 0.599,
+        y = 0.463,
+    },
     ["Hahrana Ironhide"] = {
         area = "Feralas",
         kind = "profession",
@@ -613,7 +621,7 @@ crafting.TrainerPack = {
         map = 1434,
         what = "Überragender Angler",
         x = 0.274,
-        y = 0.771,
+        y = 0.77,
     },
     ["Narv Hidecrafter"] = {area = "Desolace", kind = "other", map = 1443, what = "Ledermacherexperte", x = 0.553, y = 0.563},
     Nogg = {
