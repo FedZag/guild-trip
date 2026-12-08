@@ -614,8 +614,15 @@ end
 -- Beute: ein Rezept fuer dich faellt dir zu -> dasselbe Hinweis-Fenster
 function F:OnLoot(msg)
     if not self:On("popup") or Secret(msg) or type(msg) ~= "string" then return end
-    local mine = type(LOOT_ITEM_SELF) == "string" and LOOT_ITEM_SELF:gsub("%%s", "(.+)"):gsub("%.$", "")
-    if mine and not msg:find("^" .. mine) then return end
+    -- nur eigene Beute (Vorlagen des Spiels ueber ONE.GameText; kennt das Spiel sie nicht, wird nicht gefiltert)
+    local GT = ONE.GameText
+    if GT and GT.Global("LOOT_ITEM_SELF") then
+        local mine = false
+        for _, name in ipairs({"LOOT_ITEM_SELF", "LOOT_ITEM_SELF_MULTIPLE", "LOOT_ITEM_PUSHED_SELF", "LOOT_ITEM_PUSHED_SELF_MULTIPLE"}) do
+            if GT.Match(name, msg) then mine = true break end
+        end
+        if not mine then return end
+    end
     local itemID = tonumber(msg:match("|Hitem:(%d+)"))
     local spell = itemID and self:ByItem()[itemID]
     if not spell then return end

@@ -41,14 +41,15 @@ function Welcome:GetEvents()
     for id, provider in pairs(self.providers) do
         if ONE:IsEnabled(id) then
             count = count + 1
-            local ready, status = true, nil
+            local ready, failed = true, nil
             if provider.getStatus then
-                local success, a, b = pcall(provider.getStatus)
-                if success then ready, status = a, b else ready = false end
+                local success, a, _, c = pcall(provider.getStatus)
+                if success then ready, failed = a, c else ready = false end
             end
+            -- Ausfall als Merkmal (drittes Ergebnis), nicht am Text erkennen: der ist je Sprache anders
             if not ready then
                 loading = true
-            elseif type(status) == "string" and (status:find("nicht zur Verfügung", 1, true) or status:find("nicht verfügbar", 1, true) or status:find("not available", 1, true)) then
+            elseif failed then
                 failures = true
             end
             if ready then

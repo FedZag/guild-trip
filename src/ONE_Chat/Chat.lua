@@ -703,11 +703,10 @@ function Chat.LineSource(stack)
 end
 -- Gilden-Nachricht des Tages aus Blizzards Zeile erkennen (die kommt sonst doppelt: als MOTD und als Systemzeile)
 function Chat.MotdFromLine(text)
-    local t = type(GUILD_MOTD_TEMPLATE) == "string" and GUILD_MOTD_TEMPLATE
-    if not (t and type(text) == "string") then return nil end
-    local pat = "^" .. t:gsub("([%%%^%$%(%)%.%[%]%*%+%-%?])", "%%%1"):gsub("%%%%s", "(.+)") .. "$"
+    local GT = ONE.GameText
+    if not (GT and type(text) == "string") then return nil end
     local plain = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-    return plain:match(pat)
+    return (GT.Match("GUILD_MOTD_TEMPLATE", plain))
 end
 function Chat:AddBlizzardLine(text)
     text = tostring(text or "")
@@ -790,6 +789,10 @@ end
 -- (hoechstens HIST_CONVOS Gespraeche), nichts aelter als HIST_DAYS Tage. Je Charakter, nur auf diesem PC
 -- (ONE.db.chatHistory). Jede Nachricht steht nur einmal drin, die Reiter verweisen auf sie.
 Chat.HIST_TAB, Chat.HIST_WHISPER, Chat.HIST_CONVOS, Chat.HIST_DAYS = 100, 50, 10, 7
+-- Verbesserung 5 (Nutzer 08.12.2026: "1, 2, 4 und 5 bitte bauen"): Speicher sparen. Gemessen 08.12.: rund 600
+-- Zeilen je Figur, gut die Haelfte Handel/System/Beute/Umgebung – die brauchen nach dem Neuladen nur die letzten paar.
+-- Und Verlaeufe von Figuren, die laenger als HIST_DAYS nicht gespielt wurden, laedt niemand mehr: weg damit.
+Chat.HIST_SMALL = {trade = 40, progress = 40, system = 40, near = 40}
 local function Now() return (type(time) == "function" and time()) or 0 end
 function Chat.CharKey()
     local name = type(UnitName) == "function" and UnitName("player") or "?"
@@ -803,13 +806,17 @@ function Chat:SaveHistory()
     local key = Chat.CharKey()
     if not self:KeepHistory() then ONE.db.chatHistory[key] = nil return nil end
     local oldest = Now() - self.HIST_DAYS * 86400
+    -- andere Figuren: zu alt = wird beim Laden ohnehin verworfen
+    for k, h in pairs(ONE.db.chatHistory) do
+        if k ~= key and not (type(h) == "table" and (tonumber(h.saved) or 0) >= oldest) then ONE.db.chatHistory[k] = nil end
+    end
     local entries, index, views = {}, {}, {}
     local convos = {}
     for i, w in ipairs(self.whispers) do if i <= self.HIST_CONVOS then convos[Chat.WhisperView(w.name)] = true end end
     for view, buf in pairs(self.buffers) do
         local whisper = tostring(view):sub(1, 2) == "w:"
         if not whisper or convos[view] then
-            local limit = whisper and self.HIST_WHISPER or self.HIST_TAB
+            local limit = whisper and self.HIST_WHISPER or self.HIST_SMALL[view] or self.HIST_TAB
             local list = {}
             for i = math.max(1, #buf - limit + 1), #buf do
                 local e = buf[i]

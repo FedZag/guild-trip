@@ -3,7 +3,7 @@
 ## Notes: Gemeinsame Plattform für modular aufgebaute WoW-Werkzeuge
 ## Author: Guild Trip
 ## X-License: GPL-3.0-or-later
-## Version: 1.0.3
+## Version: 1.0.4
 ## SavedVariables: ProjectONEDB
 ## IconTexture: Interface\AddOns\ONE_Core\Textures\Common\ONE_Minimap.tga
 ## AddonCompartmentFunc: ProjectONE_Toggle
@@ -12,6 +12,8 @@ Core.lua
 Fonts.lua
 Locale.lua
 Locale_enUS.lua
+SelfTest.lua
+GameText.lua
 BugReport.lua
 Feedback.lua
 Greeting.lua
@@ -29,6 +31,7 @@ Quips.lua
 UI.lua
 Welcome.lua
 WhatsNew.lua
+UpdateCheck.lua
 Sound.lua
 WindowLook.lua
 PlayerMenu.lua

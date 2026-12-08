@@ -42,26 +42,10 @@ function Loot:ApplyLook()
     if self.empty and self.empty.SetTextColor then self.empty:SetTextColor(WL.Color(self.LOOK, "text")) end
 end
 
--- Format-Text von WoW ("%s erhält Beute: %s.") in ein Lua-Muster
-local function Pattern(fmt)
-    if type(fmt) ~= "string" then return nil end
-    local p = fmt:gsub("([%^%$%(%)%.%[%]%*%+%-%?])", "%%%1")
-    p = p:gsub("%%s", "(.+)"):gsub("%%d", "(%%d+)")
-    return "^" .. p .. "$"
-end
-local function Patterns()
-    if Loot.patterns then return Loot.patterns end
-    local list = {}
-    -- {globaler Name, empfaengt "Du" (kein Namensfeld)}
-    for _, def in ipairs({{"LOOT_ITEM_MULTIPLE", false}, {"LOOT_ITEM", false}, {"LOOT_ITEM_PUSHED_MULTIPLE", false}, {"LOOT_ITEM_PUSHED", false},
-            {"LOOT_ITEM_SELF_MULTIPLE", true}, {"LOOT_ITEM_SELF", true}, {"LOOT_ITEM_PUSHED_SELF_MULTIPLE", true}, {"LOOT_ITEM_PUSHED_SELF", true}}) do
-        local fmt = rawget(_G, def[1])
-        local p = Pattern(fmt)
-        if p then list[#list + 1] = {pattern = p, self = def[2]} end
-    end
-    Loot.patterns = list
-    return list
-end
+-- Beute-Vorlagen des Spiels ("%s erhält Beute: %s."), gelesen ueber ONE.GameText (jede Sprache, auch %2$s)
+-- {globaler Name, empfaengt "Du" (kein Namensfeld)}
+Loot.LOOT_FORMATS = {{"LOOT_ITEM_MULTIPLE", false}, {"LOOT_ITEM", false}, {"LOOT_ITEM_PUSHED_MULTIPLE", false}, {"LOOT_ITEM_PUSHED", false},
+    {"LOOT_ITEM_SELF_MULTIPLE", true}, {"LOOT_ITEM_SELF", true}, {"LOOT_ITEM_PUSHED_SELF_MULTIPLE", true}, {"LOOT_ITEM_PUSHED_SELF", true}}
 
 local function QualityOf(link)
     local q
@@ -82,17 +66,20 @@ function Loot.Parse(text, author, guid)
     if not link then return nil end
     local who, count = nil, 1
     local matched = false
-    for _, p in ipairs(Patterns()) do
-        local a = text:match(p.pattern)
+    local GT = ONE.GameText
+    for _, def in ipairs(Loot.LOOT_FORMATS) do
+        local a = GT and GT.Match(def[1], text)
         if a then
             matched = true
-            if p.self then who = "|self" else who = a end
+            if def[2] then who = "|self" else who = a end
             break
         end
     end
     if not matched then
-        -- Globale Texte unbekannt: Meldungen mit Verfasser und Link zaehlen, Wuerfel-Zeilen nicht
-        if text:find("[Ww]ürfel") or text:lower():find("roll") then return nil end
+        -- Globale Beute-Texte unbekannt: Meldungen mit Verfasser und Link zaehlen, Wuerfel-Zeilen nicht
+        -- (nach Vorlage des Spiels; nur wenn auch die fehlt, am deutschen/englischen Wort)
+        local roll = GT and GT.IsRoll(text)
+        if roll or (roll == nil and (text:find("[Ww]ürfel") or text:lower():find("roll"))) then return nil end
         who = (author and author ~= "") and author or "|self"
     end
     local count2 = text:match("|rx(%d+)%.?$")

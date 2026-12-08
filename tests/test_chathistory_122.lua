@@ -44,4 +44,19 @@ Chat4:Settings().keepHistory = false
 assert(Chat4:LoadHistory() == 0)
 Chat4:SaveHistory()
 assert(ONE.db.chatHistory[key] == nil, "geloescht")
+-- Verbesserung 5 (08.12.2026): Handel/System/Beute/Umgebung nur die letzten 40; alte Figuren fallen weg
+local Chat5 = Fresh()
+Chat5:Settings().keepHistory = true
+for i = 1, 80 do Chat5:OnEvent("CHAT_MSG_CHANNEL", "WTS Ware " .. i, "Haendler", "", "2. Handel - Stadt", "", "", 2, 2, "Handel - Stadt", 0, 900 + i, "") end
+for i = 1, 80 do Chat5:OnEvent("CHAT_MSG_GUILD", "Gilde " .. i, "Rexxar", "", "", "", "", 0, 0, "", 0, 1000 + i, "") end
+ONE.db.chatHistory["Alt-Forever"] = {saved = now - 9 * 86400, entries = {{t = now - 9 * 86400, x = "alt"}}, views = {}}
+ONE.db.chatHistory["Neu-Forever"] = {saved = now - 2 * 86400, entries = {}, views = {}}
+ONE.db.chatHistory["Kaputt"] = "Quatsch"
+local h5 = Chat5:SaveHistory()
+local tradeView
+for v, l in pairs(h5.views) do if v == "trade" then tradeView = l end end
+assert(tradeView and #tradeView == 40, "Handel: letzte 40, war " .. tostring(tradeView and #tradeView))
+assert(#h5.views.guild == 80, "Gilde unveraendert (bis 100)")
+assert(ONE.db.chatHistory["Alt-Forever"] == nil and ONE.db.chatHistory["Kaputt"] == nil, "nicht mehr gespielte Figur weg")
+assert(ONE.db.chatHistory["Neu-Forever"], "kuerzlich gespielte Figur bleibt")
 print("OK test_chathistory_122")

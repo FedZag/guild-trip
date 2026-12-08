@@ -78,4 +78,14 @@ GetAddOnMemoryUsage = function(n) return mem[n] or 0 end
 local line = B.MemoryLine()
 assert(line == "Memory: 2.5 MB (Core 2.0, Leveling 0.5)", line)
 assert(B:Build():find("Memory: 2.5 MB", 1, true), "im Bericht")
+-- Wohin melden (08.12.2026): drei Knoepfe, Link markiert im Link-Fenster; Website ohne Konto zuerst
+assert(#B.frame.links == 3 and #B.LINKS == 3)
+assert(B.LINKS[1][2] == "https://hordentlich-planlos.de/fehler.html", "Formular ohne Konto zuerst")
+assert(B.LINKS[2][2]:find("curseforge.com/wow/addons/guildtrip/comments", 1, true) and B.LINKS[3][2]:find("github.com/FedZag/guild-trip/issues/new", 1, true))
+local shown
+ONE.Armory = {ShowLink = function(_, url, label, title) shown = {url, label, title} return true end}
+assert(B:ShowLink(1) and shown[1] == B.LINKS[1][2] and shown[3]:find("Fehler melden", 1, true))
+ONE.Armory = nil
+assert(B:ShowLink(3) and printed[#printed] == B.LINKS[3][2], "ohne Link-Fenster: Adresse im Chat")
+assert(not B:ShowLink(9))
 print("OK test_bugreport_053")

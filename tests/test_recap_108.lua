@@ -38,6 +38,7 @@ local d = {}
 local stamps = {d = {DM = {runs = 1}}}
 d.Passport = {Mine = function() return stamps end}
 d.Entrances = {Match = function(name) if name == "Die Todesminen" then return {{key = "DM"}} end return {} end}
+assert(loadfile(root .. "/ONE_Core/GameText.lua"))("ONE_Core", ONE)
 assert(loadfile(root .. "/ONE_Dungeons/Recap.lua"))("ONE_Dungeons", d)
 local R = d.Recap
 

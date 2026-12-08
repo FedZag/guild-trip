@@ -96,6 +96,13 @@ GetGuildInfo = function() return nil end
 assert(not A:ShowGuild() and printed[#printed] == "Du bist in keiner Gilde.")
 GetGuildInfo = function() return "Die Wanderer" end
 assert(A:ShowGuild() and f.edit.text:find("/g/forever/eu/normal/die-wanderer", 1, true))
+-- gleiches Fenster fuer andere Links (Fehlerbericht), Titel eigen, Arsenal-Knopf weg – danach wieder da
+assert(A:ShowLink("https://example.org/x", "Erklaerung", "Guild Trip – Fehler melden"))
+assert(f.edit.text == "https://example.org/x" and f.title.text == "Guild Trip – Fehler melden" and f.who.text == "Erklaerung")
+if f.server then assert(not f.server.shown, "kein Server-Knopf") end
+assert(A:ShowGuild() and f.title.text == "Guild Trip – Arsenal")
+if f.server then assert(f.server.shown, "Server-Knopf wieder da") end
+assert(not A:ShowLink(nil))
 
 -- 5) Namens-Menue, Befehl, Option
 A:Initialize()

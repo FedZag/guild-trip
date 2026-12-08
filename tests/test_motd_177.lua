@@ -4,6 +4,7 @@ date, time = os.date, function() return 1800000000 end
 GUILD_MOTD_TEMPLATE = "Gildennachricht des Tages: %s"
 local ONE = {db = {}}
 _G.ProjectONE = ONE
+assert(loadfile(root .. "/ONE_Core/GameText.lua"))("ONE_Core", ONE)
 local c = {}
 assert(loadfile(root .. "/ONE_Chat/Chat.lua"))("ONE_Chat", c)
 local Chat = c.Chat

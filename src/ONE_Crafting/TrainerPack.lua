@@ -205,8 +205,8 @@ crafting.TrainerPack = {
         kind = "profession",
         map = 1413,
         what = "Kürschnereifachmann",
-        x = 0.451,
-        y = 0.59,
+        x = 0.45,
+        y = 0.591,
     },
     Duhng = {area = "Brachland", kind = "other", map = 1413, what = "Koch", x = 0.553, y = 0.318},
     ["Eltheen Nightbreeze"] = {
@@ -658,7 +658,7 @@ crafting.TrainerPack = {
         map = 1454,
         what = "Schurkenlehrer",
         x = 0.441,
-        y = 0.545,
+        y = 0.546,
     },
     ["Pa'zula"] = {
         area = "Durotar",
@@ -799,8 +799,8 @@ crafting.TrainerPack = {
         kind = "class",
         map = 1454,
         what = "Schurkenlehrer",
-        x = 0.431,
-        y = 0.536,
+        x = 0.432,
+        y = 0.535,
     },
     ["Sian'dur"] = {
         area = "Orgrimmar",

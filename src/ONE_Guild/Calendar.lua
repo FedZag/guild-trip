@@ -158,14 +158,17 @@ function Calendar:Scan()
     if InCombatLockdown and InCombatLockdown() then return end
     if not (C_Calendar and C_Calendar.GetMonthInfo and C_Calendar.GetNumDayEvents and C_Calendar.GetDayEvent) then
         self.status = T("Die Kalender-API steht nicht zur Verfügung.")
+        self.unavailable = true   -- Merkmal fuer die Begruessung (sprachunabhaengig)
         ONE.UI:Refresh()
         return
     end
 
     local now = self:GetCurrentTime()
     local base = C_Calendar.GetMonthInfo(0)
+    self.unavailable = nil
     if not now or not base then
         self.status = T("Kalenderdaten sind noch nicht verfügbar.")
+        self.unavailable = true   -- Merkmal fuer die Begruessung (sprachunabhaengig)
         ONE.UI:Refresh()
         return
     end
@@ -253,6 +256,7 @@ function Calendar:RequestRefresh()
     if not ONE:IsEnabled("guild") then return end
     if not (C_Calendar and C_Calendar.OpenCalendar) then
         self.status = T("Kalender-API nicht verfügbar.")
+        self.unavailable = true   -- Merkmal fuer die Begruessung (sprachunabhaengig)
         ONE.UI:Refresh()
         return
     end

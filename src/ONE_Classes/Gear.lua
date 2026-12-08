@@ -67,6 +67,20 @@ Gear.TEXT = {
     {"Ausdauer", "sta"}, {"Stamina", "sta"}, {"Stärke", "str"}, {"Strength", "str"},
     {"Beweglichkeit", "agi"}, {"Agility", "agi"},
 }
+-- Werte-Namen in der Spielsprache (SPELL_STAT1_NAME … 5: Stärke, Beweglichkeit, Ausdauer, Intelligenz, Willenskraft)
+-- vorne, DE/EN als Rueckfall (Verbesserung 4, 08.12.2026: Spieltexte ueber die Vorlagen des Spiels)
+Gear.STAT_GLOBALS = {"str", "agi", "sta", "int", "spi"}
+function Gear.StatWords()
+    local list = {}
+    for i, key in ipairs(Gear.STAT_GLOBALS) do
+        local name = rawget(_G, "SPELL_STAT" .. i .. "_NAME")
+        if type(name) == "string" and name ~= "" then list[#list + 1] = {name, key} end
+    end
+    for _, m in ipairs(Gear.TEXT) do list[#list + 1] = m end
+    return list
+end
+local GT = ONE and ONE.GameText
+local function Tpl(name, t) return GT and GT.Match(name, t) end
 -- Werte, die nur manchmal gelten (Nutzer 07.12.2026: „ist es denn sinnvoll schaden gegen bestimmte monster nicht
 -- mitzuzaehlen?“ → „ja, bau 2 und 3“): eigene Schluessel statt ap/sp. Sie zaehlen nicht im Alltag, aber
 --   – gegen Untote voll in Stratholme, Scholomance, Naxxramas (Gear.VsNow),
@@ -104,11 +118,12 @@ end
 function Gear.StatsFromLines(lines)
     local out, enchant = {}, {}
     local enchantType = Enum and Enum.TooltipDataLineType and Enum.TooltipDataLineType.ItemEnchantmentPermanent
+    local words = Gear.StatWords()
     for _, line in ipairs(type(lines) == "table" and lines or {}) do
         local t = type(line) == "table" and line.leftText
         local isEnchant = false
         if type(t) == "string" then
-            local stripped = t:match("^Verzaubert:%s*(.+)$") or t:match("^Enchanted:%s*(.+)$")
+            local stripped = Tpl("ENCHANTED_TOOLTIP_LINE", t) or t:match("^Verzaubert:%s*(.+)$") or t:match("^Enchanted:%s*(.+)$")
             if stripped then t, isEnchant = stripped, true end
             if enchantType and line.type == enchantType then isEnchant = true end
         end
@@ -117,7 +132,7 @@ function Gear.StatsFromLines(lines)
         if type(t) == "string" then
             local n, word = t:match("^%+(%d+)%s+(.+)$")
             if n then
-                for _, m in ipairs(Gear.TEXT) do
+                for _, m in ipairs(words) do
                     if word:find(m[1], 1, true) then out[m[2]] = (out[m[2]] or 0) + tonumber(n) break end
                 end
             end
@@ -131,18 +146,20 @@ function Gear.StatsFromLines(lines)
                     out.ap = (out.ap or 0) + tonumber(ap)
                 end
             end
-            local armor = t:match("^(%d+)%s+Rüstung") or t:match("^(%d+)%s+Armor")
+            local armor = tonumber(Tpl("ARMOR_TEMPLATE", t) or "") or t:match("^(%d+)%s+Rüstung") or t:match("^(%d+)%s+Armor")
             if armor then out.armor = (out.armor or 0) + tonumber(armor) end
-            local dps = t:match("%(([%d,%.]+)%s+Schaden pro Sekunde%)") or t:match("%(([%d,%.]+)%s+damage per second%)")
+            local dps = Tpl("DPS_TEMPLATE", t) or t:match("%(([%d,%.]+)%s+Schaden pro Sekunde%)") or t:match("%(([%d,%.]+)%s+damage per second%)")
             if dps then out.dps = tonumber((dps:gsub(",", "."))) end
+            -- „Anlegen:“ nach Vorlage des Spiels (ITEM_SPELL_TRIGGER_ONEQUIP), DE/EN als Rueckfall
+            local equip = (GT and GT.StartsWith("ITEM_SPELL_TRIGGER_ONEQUIP", t)) or t:find("Anlegen") or t:find("Equip")
             -- Anlegen: … Heilung … um bis zu N / … Schaden … Zauber … um bis zu N
             local up = t:match("um bis zu (%d+)") or t:match("by up to (%d+)")
-            if up and (t:find("Anlegen") or t:find("Equip")) and Gear.VsCreature(t) then
+            if up and equip and Gear.VsCreature(t) then
                 if t:find("Zauber") or t:find("spell") then
                     local key = "sp_" .. Gear.VsKind(t)
                     out[key] = (out[key] or 0) + tonumber(up)
                 end
-            elseif up and (t:find("Anlegen") or t:find("Equip")) then
+            elseif up and equip then
                 local healing = t:find("Heil") or t:find("heal")
                 local damage = t:find("Schaden") or t:find("damage")
                 -- "Schaden und Heilung" zaehlt fuer beides
@@ -150,9 +167,9 @@ function Gear.StatsFromLines(lines)
                 if damage and (t:find("Zauber") or t:find("spell")) then out.sp = (out.sp or 0) + tonumber(up) end
             end
             local crit = t:match("kritische.-um (%d+)%%") or t:match("critical.-by (%d+)%%")
-            if crit and (t:find("Anlegen") or t:find("Equip")) then out.crit = (out.crit or 0) + tonumber(crit) * 14 end
+            if crit and equip then out.crit = (out.crit or 0) + tonumber(crit) * 14 end
             local hit = t:match("Trefferchance.-um (%d+)%%") or t:match("chance to hit.-by (%d+)%%")
-            if hit and (t:find("Anlegen") or t:find("Equip")) then out.hit = (out.hit or 0) + tonumber(hit) * 10 end
+            if hit and equip then out.hit = (out.hit or 0) + tonumber(hit) * 10 end
         end
         if isEnchant then
             for k, v in pairs(out) do

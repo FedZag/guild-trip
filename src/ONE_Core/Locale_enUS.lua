@@ -88,8 +88,6 @@ EN["Das Kalendermodul ist nicht installiert."] = "The calendar module is not ins
 
 -- Fehlerbericht
 EN["Guild Trip – Fehler melden"] = "Guild Trip – report a bug"
-EN["Text ist markiert: Strg+C drücken und auf CurseForge in die Kommentare einfügen. Kurz dazuschreiben, was du gemacht hast."] =
-    "The text is selected: press Ctrl+C and paste it into the comments on CurseForge. Add a short note on what you were doing."
 EN["Alles markieren"] = "Select all"
 EN["Liste leeren"] = "Clear list"
 EN["Fehlerliste geleert."] = "Error list cleared."
@@ -865,7 +863,8 @@ EN["DEIN TAG IN AZEROTH"] = "YOUR DAY IN AZEROTH"
 EN["GUILD TRIP  |  TAGESÜBERBLICK"] = "GUILD TRIP  |  DAILY OVERVIEW"
 EN["Los"] = "Go"
 -- 06.12.2026: Leitfaden (Leitfaden.lua)
-EN["Rechtsklick: Menü (Gilde, Karte, Chat, Fertigkeiten, Leitfaden, Optionen)"] = "Right-click: menu (guild, map, chat, skills, guide, options)"
+EN["Rechtsklick: Menü (Gilde, Karte, Chat, Fertigkeiten, Leitfaden, Fehler melden, Optionen)"] = "Right-click: menu (guild, map, chat, skills, guide, report a bug, options)"
+EN["Fehler melden"] = "Report a bug"
 EN["Leitfaden"] = "Guide"
 EN["Start"] = "Start"
 EN["Kalender & Gilde"] = "Calendar & guild"
@@ -941,3 +940,33 @@ EN["Link zum WoW-Forever-Arsenal: ohne Name = du, „gilde“ = deine Gilde, son
 EN["Server fürs Arsenal"] = "Server for the armory"
 EN["Für die Links zu armorywowforever.com: Region und Server-Art deines Servers. Die Region kommt aus dem Spiel, die Server-Art (Normal, PvP, RP) kennt nur die Webseite."] = "For the links to armorywowforever.com: region and server type of your server. The region comes from the game, the server type (Normal, PvP, RP) only the website knows."
 EN["Arsenal"] = "Armory"
+
+-- 08.12.2026: Hinweis auf neue Versionen (UpdateCheck.lua)
+EN["Neue Guild-Trip-Version %s verfügbar (du hast %s)"] = "New Guild Trip version %s available (you have %s)"
+EN["Update über die CurseForge-App oder als Datei: %s"] = "update via the CurseForge app or as a file: %s"
+EN["Auf neue Guild-Trip-Versionen hinweisen"] = "Tell me about new Guild Trip versions"
+EN["Guild Trip vergleicht beim Einloggen leise die Versionsnummer mit Gildenmitgliedern. Hat jemand eine neuere, steht einmal im Chat, wo du sie bekommst. Gesendet wird nur die Versionsnummer."] = "When you log in, Guild Trip quietly compares its version number with guild members. If someone has a newer one, a chat line tells you once where to get it. Only the version number is sent."
+
+-- 08.12.2026: Selbsttest nach Spiel-Updates (SelfTest.lua)
+EN["Spiel-Update erkannt: %d Spielfunktionen fehlen, betroffen: %s. Bitte mit /trip bug melden."] = "Game update detected: %d game functions are missing, affected: %s. Please report it with /trip bug."
+EN["Spiel-Update erkannt – Guild Trip hat sich geprüft: alles da."] = "Game update detected – Guild Trip checked itself: everything is there."
+EN["Quest-Automatik"] = "Quest automation"
+EN["Begleitquests"] = "Escort quests"
+EN["Addon-Nachrichten"] = "Addon messages"
+EN["Gegenstände"] = "Items"
+EN["Zeitgeber"] = "Timers"
+EN["Spielmeldungen"] = "Game messages"
+
+-- 08.12.2026: Fehlerbericht – wohin melden (BugReport.lua)
+EN["So meldest du: 1. Unten wählen, wo – Link kopieren und im Browser öffnen. 2. Zurück im Spiel diesen Bericht kopieren (Strg+C) und dort einfügen. Kurz dazuschreiben, was du gemacht hast."] = "How to report: 1. Pick where below – copy the link and open it in your browser. 2. Back in the game, copy this report (Ctrl+C) and paste it there. Add a short note on what you were doing."
+EN["Ohne Konto (Website)"] = "No account (website)"
+EN["Formular, kein Konto nötig – kommt direkt bei den Entwicklern an."] = "Form, no account needed – goes straight to the developers."
+EN["Kommentare auf CurseForge (CurseForge-Konto nötig)."] = "Comments on CurseForge (CurseForge account needed)."
+EN["Neue Meldung auf GitHub (GitHub-Konto nötig)."] = "New issue on GitHub (GitHub account needed)."
+EN["Guild Trip – Link"] = "Guild Trip – Link"
+
+-- 08.12.2026: Neuigkeiten 1.0.4 (WhatsNew.lua)
+EN["Neue Version da? Guild Trip sagt es dir – über Gildenmitglieder, einmal im Chat und am Minimap-Knopf"] = "New version out? Guild Trip tells you – through guild members, once in chat and on the minimap button"
+EN["Fehler melden ohne Konto: /trip bug oder Rechtsklick auf den Minimap-Knopf › Fehler melden"] = "Report bugs without an account: /trip bug or right-click the minimap button › Report a bug"
+EN["Selbsttest nach Forever-Patches: Guild Trip sagt Bescheid, wenn ein Patch etwas Nötiges entfernt hat"] = "Self-check after Forever patches: Guild Trip tells you if a patch removed something it needs"
+EN["Zuverlässiger: Spielmeldungen über die Textvorlagen des Spiels, Chatverlauf braucht weniger Speicher"] = "More reliable: game messages read through the game's text templates, chat history uses less memory"

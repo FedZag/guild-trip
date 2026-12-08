@@ -83,6 +83,7 @@ ONE.Widgets = {CloseButton = function() return Obj("Button") end,
     Button = function(_, parent, text, w, h, point, x, y, cb) local b = Obj("Button") b.label, b.onClick = text, cb return b end}
 ONE.Kit = {ShowScrollBar = function(_, needed) ONE.scrollShown = needed end}
 
+assert(loadfile(root .. "/ONE_Core/GameText.lua"))("ONE_Core", ONE)
 assert(loadfile(root .. "/ONE_Core/Skills.lua"))("ONE_Core", ONE)
 local S = ONE.Skills
 assert(S and S.W >= 300 and S.W <= 420, "kompakt: 300–420 px breit, ist " .. tostring(S.W))
@@ -266,6 +267,9 @@ assert(S.levelSeen == 31 and S.Level() == 31)
 local mm = assert(io.open(root .. "/ONE_Core/MinimapButton.lua")):read("*a")
 assert(mm:find('{T("Fertigkeiten"),function()', 1, true) and mm:find("ONE.Skills:Toggle()", 1, true))
 assert(mm:find("menu:SetHeight(24+#items*47)", 1, true), "Menue-Hoehe wird aus der Zahl der Eintraege berechnet")
+-- Eintrag „Fehler melden“ (08.12.2026) oeffnet /trip bug, steht vor „Optionen“ (die bleiben zuletzt)
+local fm, op = mm:find('{T("Fehler melden"),function()', 1, true), mm:find('{T("Optionen"),function()', 1, true)
+assert(fm and op and fm < op and mm:find("ONE.BugReport:Open()", 1, true))
 -- 9) Forever (Spieltest 06.12.2026): keine Fertigkeitenliste, nur GetProfessions/GetProfessionInfo
 local keepN, keepI = GetNumSkillLines, GetSkillLineInfo
 GetNumSkillLines, GetSkillLineInfo = nil, nil
@@ -293,6 +297,10 @@ assert(S.ParseRankUp("Eure Fertigkeit in Kochkunst hat sich auf 121 erhöht.") =
 assert(S.ParseRankUp("Irgendwas anderes") == nil)
 SKILL_RANK_UP = "Fertigkeit %1$s jetzt %2$d."
 assert(S.ParseRankUp("Fertigkeit Dolche jetzt 7.") == "Dolche", "Vorlage des Spiels mit %1$s")
+-- umgestellte Platzhalter (andere Sprachen): Reihenfolge der Argumente zaehlt, nicht die im Satz
+SKILL_RANK_UP = "Auf %2$d gestiegen: %1$s."
+local nm, rk = S.ParseRankUp("Auf 33 gestiegen: Äxte.")
+assert(nm == "Äxte" and rk == 33, tostring(nm))
 SKILL_RANK_UP = nil
 S:OnEvent("CHAT_MSG_SKILL", "Eure Fertigkeit in Streitkolben hat sich auf 45 erhöht.")
 S:OnEvent("CHAT_MSG_SKILL", "Eure Fertigkeit in Verteidigung hat sich auf 50 erhöht.")

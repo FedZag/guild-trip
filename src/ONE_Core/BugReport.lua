@@ -11,6 +11,23 @@ ONE.BugReport = BugReport
 
 BugReport.maxEntries = 8
 BugReport.maxLength = 600
+-- Wohin melden (Nutzer 08.12.2026: „button mit dem direkten link“, „ohne konto … über die website“): Addons koennen
+-- keine Webseiten oeffnen, der Knopf zeigt den Link markiert zum Kopieren (Fenster aus Armory.lua).
+-- Website-Formular braucht kein Konto, landet im Discord der Gilde (Adresse vom Nutzer freigegeben 08.12.2026).
+BugReport.LINKS = {
+    {"Ohne Konto (Website)", "https://hordentlich-planlos.de/fehler.html", "Formular, kein Konto nötig – kommt direkt bei den Entwicklern an."},
+    {"CurseForge", "https://www.curseforge.com/wow/addons/guildtrip/comments", "Kommentare auf CurseForge (CurseForge-Konto nötig)."},
+    {"GitHub", "https://github.com/FedZag/guild-trip/issues/new", "Neue Meldung auf GitHub (GitHub-Konto nötig)."},
+}
+function BugReport:ShowLink(i)
+    local l = self.LINKS[i]
+    if not l then return false end
+    if ONE.Armory and ONE.Armory.ShowLink then
+        return ONE.Armory:ShowLink(l[2], T(l[3]), T("Guild Trip – Fehler melden"))
+    end
+    ONE:Print(l[2])
+    return true
+end
 
 local function Log()
     local db = ONE.db
@@ -122,6 +139,12 @@ function BugReport:Build()
     Add("Modules: " .. (#modules > 0 and table.concat(modules, ", ") or "-"))
     local mem = BugReport.MemoryLine()
     if mem then Add(mem) end
+    -- Selbsttest nach Spiel-Updates (SelfTest.lua): fehlende Spielfunktionen
+    local st = ONE.SelfTest
+    if st then
+        local ok, line = pcall(st.ReportLine, st)
+        if ok and line then Add(line) end
+    end
     for _, id in ipairs(ONE.moduleOrder or {}) do
         local def = ONE.modules[id]
         if def.error then Add("Start error " .. id .. ": " .. def.error) end
@@ -149,7 +172,7 @@ function BugReport:CreateFrame()
     local ok, frame
     if not glass then ok, frame = pcall(CreateFrame, "Frame", "GuildTripBugReport", UIParent, "BasicFrameTemplateWithInset") end
     if not ok or not frame then frame = CreateFrame("Frame", "GuildTripBugReport", UIParent) end
-    frame:SetSize(560, 360)
+    frame:SetSize(560, 400)
     frame:SetPoint("CENTER")
     frame:SetFrameStrata("DIALOG")
     frame:SetMovable(true)
@@ -170,12 +193,12 @@ function BugReport:CreateFrame()
     hint:SetPoint("TOPLEFT", 14, -32)
     hint:SetPoint("TOPRIGHT", -14, -32)
     hint:SetJustifyH("LEFT")
-    hint:SetText(T("Text ist markiert: Strg+C drücken und auf CurseForge in die Kommentare einfügen. Kurz dazuschreiben, was du gemacht hast."))
+    hint:SetText(T("So meldest du: 1. Unten wählen, wo – Link kopieren und im Browser öffnen. 2. Zurück im Spiel diesen Bericht kopieren (Strg+C) und dort einfügen. Kurz dazuschreiben, was du gemacht hast."))
 
     local okScroll, scroll = pcall(CreateFrame, "ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
     if not okScroll or not scroll then scroll = CreateFrame("ScrollFrame", nil, frame) end
-    scroll:SetPoint("TOPLEFT", 14, -62)
-    scroll:SetPoint("BOTTOMRIGHT", -34, 44)
+    scroll:SetPoint("TOPLEFT", 14, -78)
+    scroll:SetPoint("BOTTOMRIGHT", -34, 80)
 
     local edit = CreateFrame("EditBox", nil, scroll)
     edit:SetMultiLine(true)
@@ -191,24 +214,31 @@ function BugReport:CreateFrame()
     frame.edit = edit
 
     local Widgets = ONE.Widgets
-    local function Button(text, x, callback)
+    local function Button(text, x, callback, y, w)
         local b
+        y, w = y or 12, w or 150
         if Widgets and Widgets.Button then
-            b = Widgets:Button(frame, text, 150, 24, "BOTTOMLEFT", x, 12, callback)
+            b = Widgets:Button(frame, text, w, 24, "BOTTOMLEFT", x, y, callback)
         else
             b = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-            b:SetSize(150, 24); b:SetPoint("BOTTOMLEFT", x, 12); b:SetText(text)
+            b:SetSize(w, 24); b:SetPoint("BOTTOMLEFT", x, y); b:SetText(text)
             b:SetScript("OnClick", callback)
         end
         return b
     end
-    Button(T("Alles markieren"), 14, function() edit:SetFocus(); edit:HighlightText() end)
-    Button(T("Liste leeren"), 172, function()
+    -- Reihe „Wo melden?“ ueber den anderen Knoepfen
+    frame.links = {}
+    for i, l in ipairs(BugReport.LINKS) do
+        frame.links[i] = Button(T(l[1]), 14 + (i - 1) * 180, function() BugReport:ShowLink(i) end, 46, 172)
+    end
+    -- untere Reihe auf demselben Raster wie die Melde-Knoepfe (drei Spalten 172 breit, 8 Abstand)
+    Button(T("Alles markieren"), 14, function() edit:SetFocus(); edit:HighlightText() end, 12, 172)
+    Button(T("Liste leeren"), 194, function()
         BugReport:Clear()
         BugReport:Open()
         ONE:Print(T("Fehlerliste geleert."))
-    end)
-    Button(T("Schließen"), 396, function() frame:Hide() end)
+    end, 12, 172)
+    Button(T("Schließen"), 374, function() frame:Hide() end, 12, 172)
     if glass then
         ONE.Themes:RegisterWindow(frame, nil, title)
         -- Textfeld auf einer eingelassenen Karte; das mehrzeilige Feld selbst bleibt ohne eigenen Rahmen

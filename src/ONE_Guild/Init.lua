@@ -35,7 +35,7 @@ ONE:RegisterModule("guild", {
             end
             return today
         end, function()
-            return guild.Calendar.ready, guild.Calendar.status
+            return guild.Calendar.ready, guild.Calendar.status, guild.Calendar.unavailable
         end)
         guild.UI:RegisterTabs()
         guild.Calendar:Initialize()

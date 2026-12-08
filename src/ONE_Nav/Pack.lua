@@ -1778,6 +1778,7 @@ nav.Pack = {
             name = "Jorn Skyseer",
             quests = {
                 [1130] = {level = 30, title = "Melor schickt Kunde"},
+                [6382] = {level = 20, title = "Die Jagd in Ashenvale"},
                 [874] = {title = "Mahren Skyseer"},
                 [882] = {title = "Ishamuhale"},
                 [907] = {title = "Wütende Donnerechsen"},
@@ -1824,6 +1825,18 @@ nav.Pack = {
             },
             x = 0.627,
             y = 0.363,
+        },
+        c3401 = {
+            faction = "Horde",
+            mapID = 1454,
+            name = "Shenthul",
+            quests = {
+                [2379] = {level = 16, title = "Zando'zan"},
+                [2458] = {title = "Undercover"},
+                [2460] = {level = 20, title = "Der Shattered-Gruß"},
+            },
+            x = 0.432,
+            y = 0.535,
         },
         c3412 = {
             faction = "Horde",
@@ -1895,7 +1908,7 @@ nav.Pack = {
                 [95774] = {title = "Ihr Name ist Olgra"},
             },
             x = 0.52,
-            y = 0.316,
+            y = 0.315,
         },
         c3433 = {
             faction = "Horde",
@@ -2458,6 +2471,14 @@ nav.Pack = {
             },
             x = 0.356,
             y = 0.105,
+        },
+        c7233 = {
+            faction = "Horde",
+            mapID = 1413,
+            name = "Zuchtmeister Fizzule",
+            quests = {[2478] = {level = 24, title = "Mission: möglich  aber nicht sehr wahrscheinlich"}},
+            x = 0.555,
+            y = 0.057,
         },
         c7311 = {
             faction = "Horde",

@@ -4,7 +4,31 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
-## 1.0.3 (gebaut 08.12.2026, Release-Typ: release)
+## 1.0.4 (gebaut 08.12.2026, Release-Typ: release)
+
+```
+## 1.0.4
+
+**English**
+- New: Guild Trip tells you when there is a newer version. When you log in, it quietly compares its version number with guild members (only the number is sent). If someone has a newer one, a chat line tells you once where to get it, and the minimap button shows it until you update. Can be switched off in Options › General.
+- Every release is now also available as a direct download without CurseForge: github.com/FedZag/guild-trip/releases/latest (file GuildTrip.zip, always the newest version).
+- New: self-check after game updates. The first time you log in after a WoW Forever patch, Guild Trip checks whether all game functions it needs are still there. If a patch removed one, a chat line names the affected part (e.g. quest guide, navigation) once, and /trip bug lists the details.
+- Game messages (skill-ups, loot, rolls, guild message of the day, item tooltips) are now read through the game's own text templates instead of fixed German/English texts – more reliable, and the groundwork for more languages.
+- Reporting bugs is easier: /trip bug (also "Report a bug" in the minimap button's right-click menu) now has buttons for where to report – a form on our website (no account needed), CurseForge comments or GitHub. Addons can't open web pages, so the button shows the link ready to copy.
+- Chat history uses less memory: Trade, System & Addons, Loot & progress and Nearby keep the last 40 lines after a reload (other tabs 100 as before), and saved history of characters you haven't played for over a week is removed.
+
+**Deutsch**
+- Neu: Guild Trip sagt dir, wenn es eine neuere Version gibt. Beim Einloggen vergleicht es leise die Versionsnummer mit Gildenmitgliedern (gesendet wird nur die Nummer). Hat jemand eine neuere, steht einmal im Chat, wo du sie bekommst, und der Minimap-Knopf zeigt es, bis du aktualisiert hast. Abschaltbar unter Optionen › Allgemein.
+- Jede Version gibt es jetzt auch direkt ohne CurseForge: github.com/FedZag/guild-trip/releases/latest (Datei GuildTrip.zip, immer die neueste Version).
+- Neu: Selbsttest nach Spiel-Updates. Beim ersten Einloggen nach einem WoW-Forever-Patch prüft Guild Trip, ob alle Spielfunktionen noch da sind, die es braucht. Hat ein Patch eine entfernt, nennt eine Chatzeile einmal den betroffenen Teil (z. B. Quest-Führung, Navi), /trip bug zeigt die Einzelheiten.
+- Spielmeldungen (Fertigkeit gestiegen, Beute, Würfeln, Gildennachricht, Gegenstands-Tooltips) liest Guild Trip jetzt über die Textvorlagen des Spiels statt über feste deutsche/englische Texte – zuverlässiger und die Grundlage für weitere Sprachen.
+- Fehler melden geht leichter: /trip bug (auch „Fehler melden“ im Rechtsklick-Menü des Minimap-Knopfs) hat jetzt Knöpfe, wohin – ein Formular auf unserer Website (ohne Konto), die Kommentare auf CurseForge oder GitHub. Addons können keine Webseiten öffnen, deshalb zeigt der Knopf den Link fertig zum Kopieren.
+- Chatverlauf braucht weniger Speicher: Handel, System & Addons, Beute & Fortschritt und In der Nähe behalten nach dem Neuladen die letzten 40 Zeilen (andere Reiter wie bisher 100), und gespeicherte Verläufe von Figuren, die länger als eine Woche nicht gespielt wurden, werden entfernt.
+```
+
+---
+
+## 1.0.3 (hochgeladen 08.12.2026, Datei 10125255, Release-Typ: release)
 
 ```
 ## 1.0.3

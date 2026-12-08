@@ -8,6 +8,7 @@ GetItemInfo = function(link) if link:find("1234") then return "Schwert", link, 4
 local ONE = {db = {}}
 _G.ProjectONE = ONE
 local c = {Chat = {}, UI = {}}
+assert(loadfile(root .. "/ONE_Core/GameText.lua"))("ONE_Core", ONE)
 assert(loadfile(root .. "/ONE_Chat/Chat.lua"))("ONE_Chat", c)
 assert(loadfile(root .. "/ONE_Chat/LootWindow.lua"))("ONE_Chat", c)
 local L = c.Loot

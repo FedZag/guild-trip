@@ -10,6 +10,12 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["1.0.4"] = {
+        "Neue Version da? Guild Trip sagt es dir – über Gildenmitglieder, einmal im Chat und am Minimap-Knopf",
+        "Fehler melden ohne Konto: /trip bug oder Rechtsklick auf den Minimap-Knopf › Fehler melden",
+        "Selbsttest nach Forever-Patches: Guild Trip sagt Bescheid, wenn ein Patch etwas Nötiges entfernt hat",
+        "Zuverlässiger: Spielmeldungen über die Textvorlagen des Spiels, Chatverlauf braucht weniger Speicher",
+    },
     ["1.0.3"] = {
         "Begleitquests: Der Begleiter bekommt einen Stern über den Kopf, der Quest-Kasten sagt, bei wem du bleiben sollst – und was zu tun ist, wenn es scheitert",
         "Berufe: Vor dem Anfragen prüft Guild Trip, ob du den Gegenstand nutzen kannst (Beruf, Klasse, Rüstung) – sonst fragt es erst nach",

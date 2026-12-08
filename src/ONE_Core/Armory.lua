@@ -178,12 +178,21 @@ function Armory:Show(url, label)
     local f = self:Frame()
     self.url = url
     f.title:SetText(T("Guild Trip – Arsenal"))
+    if f.server then f.server:Show() end
     f.who:SetText(label or "")
     f.edit:SetText(url)
     f:Show()
     if f.Raise then f:Raise() end
     f.edit:SetFocus()
     f.edit:HighlightText()
+    return true
+end
+-- dasselbe Fenster fuer andere Links (Fehlerbericht: wohin melden), ohne Arsenal-Knopf „Server …“
+function Armory:ShowLink(url, label, title)
+    if not self:Show(url, label) then return false end
+    local f = self.frame
+    f.title:SetText(title or T("Guild Trip – Link"))
+    if f.server then f.server:Hide() end
     return true
 end
 function Armory:ShowCharacter(name)

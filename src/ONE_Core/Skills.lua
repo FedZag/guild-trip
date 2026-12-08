@@ -172,25 +172,19 @@ function S:ReadProfessions()
 end
 
 -- ===== Waffen aus Chat-Meldungen =====
--- Vorlage („Eure Fertigkeit in %s hat sich auf %d erhöht.“) -> Lua-Muster mit zwei Fangstellen
-function S.Pattern(fmt)
-    if type(fmt) ~= "string" or fmt == "" then return nil end
-    local p = fmt:gsub("%%%d%$", "%%")                      -- %1$s -> %s
-    p = p:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1")         -- Lua-Sonderzeichen schuetzen
-    p = p:gsub("%%s", "(.+)"):gsub("%%d", "(%%d+)")
-    return "^" .. p .. "$"
-end
+-- Vorlage des Spiels SKILL_RANK_UP („Eure Fertigkeit in %s hat sich auf %d erhöht.“), gelesen ueber ONE.GameText
+-- (jede Spielsprache, auch umgestellte Platzhalter); DE/EN nur als Rueckfall, falls die Vorlage fehlt
 S.RANK_UP = {"Eure Fertigkeit in %s hat sich auf %d erhöht.", "Your skill in %s has increased to %d."}
 function S.ParseRankUp(msg)
     if type(msg) ~= "string" or Secret(msg) then return nil end
+    local GT = ONE.GameText
+    if not GT then return nil end
     local list = {}
-    local g = G("SKILL_RANK_UP")
-    if type(g) == "string" then list[1] = g end
+    local g = GT.Global("SKILL_RANK_UP")
+    if g then list[1] = g end
     for _, f in ipairs(S.RANK_UP) do list[#list + 1] = f end
     for _, fmt in ipairs(list) do
-        local pat = S.Pattern(fmt)
-        local name, rank
-        if pat then name, rank = msg:match(pat) end
+        local name, rank = GT.MatchFormat(fmt, msg)
         if name and tonumber(rank) then return name, tonumber(rank) end
     end
 end

@@ -6,6 +6,7 @@ local clock = 100
 GetTime = function() return clock end
 local ONE = {db = {}}
 _G.ProjectONE = ONE
+assert(loadfile(root .. "/ONE_Core/GameText.lua"))("ONE_Core", ONE)
 local c = {}
 assert(loadfile(root .. "/ONE_Chat/Chat.lua"))("ONE_Chat", c)
 local Chat = c.Chat

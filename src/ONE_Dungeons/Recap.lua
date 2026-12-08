@@ -25,12 +25,6 @@ local function Me() return Short(Call(G("UnitName"), "player")) end
 local function FeatureOn() return not ONE.FeatureOn or ONE:FeatureOn("dungeons.recap") end
 
 -- ===== Beute-Zeilen (CHAT_MSG_LOOT) =====
-local function Pattern(fmt)
-    if type(fmt) ~= "string" then return nil end
-    local p = fmt:gsub("([%^%$%(%)%.%[%]%*%+%-%?])", "%%%1")
-    p = p:gsub("%%s", "(.+)"):gsub("%%d", "(%%d+)")
-    return "^" .. p .. "$"
-end
 local HEX = {["1eff00"] = 2, ["0070dd"] = 3, ["a335ee"] = 4, ["ff8000"] = 5}
 local function Quality(link)
     local _, _, q = Call(G("GetItemInfo"), link)
@@ -45,12 +39,15 @@ function R.ParseLoot(text, author)
     if not link then return nil end
     for _, def in ipairs({{"LOOT_ITEM_MULTIPLE"}, {"LOOT_ITEM"}, {"LOOT_ITEM_PUSHED_MULTIPLE"}, {"LOOT_ITEM_PUSHED"},
             {"LOOT_ITEM_SELF_MULTIPLE", true}, {"LOOT_ITEM_SELF", true}, {"LOOT_ITEM_PUSHED_SELF_MULTIPLE", true}, {"LOOT_ITEM_PUSHED_SELF", true}}) do
-        local p = Pattern(G(def[1]))
-        local who = p and text:match(p)
+        -- Vorlagen des Spiels ueber ONE.GameText (jede Sprache, auch umgestellte Platzhalter)
+        local who = ONE.GameText and ONE.GameText.Match(def[1], text)
         if who then return def[2] and Me() or Short(who), link end
     end
-    -- Kennt das Spiel die Beute-Texte, war es keine Beute-Zeile (z. B. Wuerfeln)
-    if G("LOOT_ITEM") or text:find("[Ww]ürfel") or text:lower():find("roll") then return nil end
+    -- Kennt das Spiel die Beute-Texte, war es keine Beute-Zeile (z. B. Wuerfeln); ohne Vorlagen Wuerfeln nach Vorlage
+    -- erkennen, erst zuletzt am deutschen/englischen Wort
+    if G("LOOT_ITEM") then return nil end
+    local roll = ONE.GameText and ONE.GameText.IsRoll(text)
+    if roll or (roll == nil and (text:find("[Ww]ürfel") or text:lower():find("roll"))) then return nil end
     return (author and author ~= "") and Short(author) or Me(), link
 end
 

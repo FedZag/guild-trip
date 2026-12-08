@@ -2,6 +2,7 @@
 local root = arg[1] or "src"
 local ONE = {db = {}}
 _G.ProjectONE = ONE
+assert(loadfile(root .. "/ONE_Core/GameText.lua"))("ONE_Core", ONE)
 local c = {}
 assert(loadfile(root .. "/ONE_Classes/Data.lua"))("ONE_Classes", c)
 assert(loadfile(root .. "/ONE_Classes/DataClasses.lua"))("ONE_Classes", c)

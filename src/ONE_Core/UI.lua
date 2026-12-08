@@ -1300,6 +1300,7 @@ end
 -- Kern-Funktionen in ihre Bereiche lenken (stehen in Core.lua/Vendor.lua/Book.lua)
 local CORE_FEATURE_PLACE={
     ["core.loginSummary"]={"general","Hinweise",12},
+    ["core.updateCheck"]={"general","Hinweise",13},
     ["core.sounds"]={"look","Klänge",40},
     ["core.questSounds"]={"look","Klänge",42},
     ["core.greeting"]={"look","Klänge",43},
