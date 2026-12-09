@@ -100,7 +100,8 @@ function Welcome:Initialize()
         if isInitialLogin == nil and isReloadingUi == nil and not self.seenWorld then isInitialLogin = true end
         self.seenWorld = true
         if isInitialLogin and not isReloadingUi and not self.shownAtLogin then
-            self.pendingLogin = ONE.db.loginSummaryEnabled
+            -- (Erstinstallation: nur das Willkommensfenster, der Tagesueberblick kommt ab dem naechsten Einloggen)
+            self.pendingLogin = ONE.db.loginSummaryEnabled and not ONE.freshInstall
             if self.pendingLogin then
                 -- Der Blizzard-Kalender braucht nach dem Laden einige Sekunden.
                 C_Timer.After(22, function()

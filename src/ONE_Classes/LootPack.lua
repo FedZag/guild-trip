@@ -1107,6 +1107,13 @@ classes.LootPack = {
             c4007 = {count = 1, kind = "normal", mapID = 1442, name = "Kluftmoosgiftspucker", x = 0.618, y = 0.641},
         },
     },
+    [2079] = {
+        ilvl = 17,
+        minLevel = 12,
+        q = 2,
+        slot = "INVTYPE_WEAPON",
+        sources = {c1953 = {count = 1, kind = "normal", mapID = 1421, name = "Seeschleicher", x = 0.699, y = 0.382}},
+    },
     [21164] = {
         ilvl = 35,
         minLevel = 0,

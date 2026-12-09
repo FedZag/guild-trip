@@ -95,6 +95,10 @@ zone_names = read_entries(section("zones", None))
 
 stats = dict(era)
 stats.update(forever_stats)  # Forever-Werte gehen vor
+# Polestar fuehrt seit 09.12.2026 auch Berufsanforderungen in den Werten ("skill182 skillRank100"):
+# Guild Trip nimmt die aus ItemSparse (G.reqSkill), darum hier weglassen
+SKILL_TOKEN = re.compile(r"\s*\bskill(?:Rank)?-?\d+\b")
+stats = {k: SKILL_TOKEN.sub("", v) if isinstance(v, str) else v for k, v in stats.items()}
 src = defaultdict(list)
 npcs = {}
 unknown_areas = defaultdict(int)

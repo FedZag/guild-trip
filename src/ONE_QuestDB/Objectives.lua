@@ -1,5 +1,5 @@
 -- Guild Trip Questdatenbank – automatisch erzeugt von scripts/import_questiedb.lua, NICHT von Hand aendern.
--- Quelle: QuestieDB (Forever) vom Questie-Team, GPLv3 mit Erlaubnis (Questie/Questie#8365); Stand c889913 2026-12-09
+-- Quelle: QuestieDB (Forever) vom Questie-Team, GPLv3 mit Erlaubnis (Questie/Questie#8365); Stand 5f7377e 2026-12-09
 -- obj[quest] = {m = {{npc,…} je Toetungsziel}, o = {{-objekt} je Objektziel}, i = {{npc/-objekt,…} je Gegenstandsziel}}
 -- in der Reihenfolge der Quest-Ziele je Art (wie das Spiel sie listet)
 local D = GuildTripQuestDB

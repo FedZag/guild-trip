@@ -1458,7 +1458,7 @@ function G:AskAbandon(ids)
         end,
         timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
     }
-    StaticPopup_Show("GUILDTRIP_ABANDON")
+    ONE:ShowPopup("GUILDTRIP_ABANDON")
     return true
 end
 
@@ -1483,7 +1483,7 @@ function G:AskSkip(ids)
         end,
         timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
     }
-    StaticPopup_Show("GUILDTRIP_SKIP")
+    ONE:ShowPopup("GUILDTRIP_SKIP")
     return true
 end
 

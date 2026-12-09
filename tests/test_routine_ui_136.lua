@@ -14,6 +14,7 @@ UnitFactionGroup = function() return "Horde" end
 GetItemCount = function() return 1 end
 local ONE = {db = {}, modules = {}, ns = {}}
 _G.ProjectONE = ONE
+function ONE:ShowPopup(n, ...) return StaticPopup_Show(n, ...) end -- wie ONE_Core/Core.lua (ohne Ebene)
 function ONE:Print() end
 GuildTripQuestDB = {q = {[1] = {14, 10, 0, 0, false, {}, {}, {}, false, false, 500, 0, 0, 1}}, n = {}, names = {}}
 GuildTripLeveling = {r = {}, i = {}, dz = {}}

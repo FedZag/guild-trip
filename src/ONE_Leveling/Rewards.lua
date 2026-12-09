@@ -1,12 +1,12 @@
 -- Guild Trip Quest-Fuehrung: Belohnungen + Aufwand – automatisch erzeugt von scripts/import_rewards.py, NICHT von Hand aendern.
--- Quellen: QuestieDB Forever c889913 2026-12-09 (GPLv3, Erlaubnis Questie/Questie#8365), cmangos classic-db e4825cf (GPL-3.0),
+-- Quellen: QuestieDB Forever 5f7377e 2026-12-09 (GPLv3, Erlaubnis Questie/Questie#8365), cmangos classic-db e4825cf (GPL-3.0),
 -- wago.tools ItemSparse Forever-Build 1.60.1.71346 (Spieltabelle).
 -- Kompakt als Text (spart Speicher im Spiel, gelesen erst bei Bedarf ueber Planner.Rew/Planner.Item):
 -- r[quest] = "kupfer|aufwand (Toetungen/Aktionen)|art (1 Gruppe/Elite, 2 Dungeon, 4 Schlachtzug, 8 PvP, 16 Gruppe empfohlen)|feste Gegenstaende (a,b)|Auswahl (a,b)"
 -- i[gegenstand] = "platz (InventoryType)|qualitaet|gegenstandsstufe|mindeststufe|klasse|unterklasse|taschenplaetze|verkauf (kupfer)|klassenmaske (0 = alle)|werte-arten (a,b)"
 GuildTripLeveling = GuildTripLeveling or {}
 local D = GuildTripLeveling
-D.source = "QuestieDB c889913 2026-12-09 + cmangos classic-db e4825cf + ItemSparse 1.60.1.71346"
+D.source = "QuestieDB 5f7377e 2026-12-09 + cmangos classic-db e4825cf + ItemSparse 1.60.1.71346"
 D.r = {
 [6]="0|1|0||6076,60,3070",
 [7]="25|10|0||",

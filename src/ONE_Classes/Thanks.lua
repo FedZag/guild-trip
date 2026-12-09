@@ -7,7 +7,7 @@
 --   * mehrere Buffs derselben Person kurz hintereinander = ein Emote
 --   * je Spieler hoechstens eins in COOLDOWN Sekunden, insgesamt hoechstens eins je GAP Sekunden
 --   * nicht fuer Gruppen-/Schlachtzugsmitglieder, nicht fuer eigene Buffs, nicht im Kampf (danach, wenn noch frisch)
--- Schalter: Optionen › Klasse › "Für Buffs bedanken".
+-- Schalter: Optionen › Klasse › "Für Buffs bedanken" und "Für Wiederbelebung bedanken".
 local _, classes = ...
 local ONE = _G.ProjectONE
 
@@ -72,7 +72,7 @@ function Thanks:Flush(key)
 end
 
 -- WoW-Emote an den Spieler (nie ohne Ziel: ohne Namen ginge es an dein aktuelles Ziel)
-function Thanks:Emote(name, pick)
+function Thanks:Emote(name, pick, fixed)
     if type(name) ~= "string" or name == "" then return false end
     -- NUR C_ChatInfo.PerformEmote: das alte DoEmote sperrt der Forever-Client ("ONE_Classes wurde geblockt",
     -- Spieltest 19.11.2026); so macht es auch "Thanks for the Buff". Fehlt es, lieber kein Danke.
@@ -80,7 +80,7 @@ function Thanks:Emote(name, pick)
     local fn = type(ci) == "table" and ci.PerformEmote
     if type(fn) ~= "function" then return false end
     local r = pick or math.random
-    local token = self.EMOTES[r(#self.EMOTES)]
+    local token = fixed or self.EMOTES[r(#self.EMOTES)]
     local ok = pcall(fn, token, name)
     if ok then self.sent = {token, name} end
     return ok
@@ -137,15 +137,45 @@ function Thanks:Pause()
     else self.ready = true end
 end
 
+-- Danke fuer die Wiederbelebung (Nutzer 09.12.2026: „auch, wenn ich es nicht automatisch einschalte“):
+-- RESURRECT_REQUEST merkt sich, wer belebt; bist du danach wieder lebendig (selbst angenommen oder
+-- automatisch, Optionen › Allgemein), bekommt er ein /danke – auch in der Gruppe, im Kampf erst danach.
+-- Gehst du stattdessen als Geist zum Friedhof, verfaellt es (kein falsches Danke nach dem Leichenlauf).
+Thanks.RES_WINDOW = 70   -- so lange steht das WoW-Fenster „… möchte Euch wiederbeleben“ (60 s) plus Luft
+function Thanks:ResEnabled() return not ONE.FeatureOn or ONE:FeatureOn("classes.thanksRes") end
+local function Dead() return Call(G("UnitIsDeadOrGhost"), "player") == true end
+function Thanks:OnResRequest(name)
+    if type(name) ~= "string" or name == "" then return end
+    self.res = {name = Short(name), at = Now()}
+end
+function Thanks:OnAlive()
+    local r = self.res
+    if not r then return end
+    if Dead() then self.res = nil return end   -- Geist freigelassen: Angebot nicht angenommen
+    if Now() - r.at > self.RES_WINDOW then self.res = nil return end
+    if InCombat() then r.waiting = true return end
+    self.res = nil
+    if not self:ResEnabled() then return end
+    if self:Emote(r.name, nil, "THANK") then
+        self.last = self.last or {}
+        self.last[r.name] = Now()
+        self.lastAny = Now()
+    end
+end
+
 -- Forever sperrt das Kampflog fuer Addons (COMBAT_LOG_EVENT_UNFILTERED -> "wurde geblockt", pcall hilft nicht;
 -- Spieltest 19.11.2026, belegt in der Doku von "Thanks for the Buff", MIT) – darum UNIT_AURA.
 function Thanks:Initialize()
     local f = CreateFrame("Frame")
     pcall(f.RegisterUnitEvent or f.RegisterEvent, f, "UNIT_AURA", "player")
-    for _, ev in ipairs({"PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "LOADING_SCREEN_DISABLED"}) do pcall(f.RegisterEvent, f, ev) end
+    for _, ev in ipairs({"PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "LOADING_SCREEN_DISABLED",
+        "RESURRECT_REQUEST", "PLAYER_ALIVE", "PLAYER_UNGHOST"}) do pcall(f.RegisterEvent, f, ev) end
     f:SetScript("OnEvent", function(_, event, a, b)
         if event == "UNIT_AURA" then Thanks:OnAura(a, b)
+        elseif event == "RESURRECT_REQUEST" then Thanks:OnResRequest(a)
+        elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then Thanks:OnAlive()
         elseif event == "PLAYER_REGEN_ENABLED" then
+            if Thanks.res and Thanks.res.waiting then Thanks:OnAlive() end
             if Thanks.waiting then
                 Thanks.waiting = nil
                 for key in pairs(Thanks.pending or {}) do Thanks:Flush(key) end

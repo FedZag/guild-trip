@@ -26,6 +26,7 @@ UIParent = Region("Frame")
 
 local ONE = {db = {}, modules = {}}
 _G.ProjectONE = ONE
+function ONE:ShowPopup(n, ...) return StaticPopup_Show(n, ...) end -- wie ONE_Core/Core.lua (ohne Ebene)
 local tabs = {}
 ONE.UI = {AddTab = function(_, id, title, builder) tabs[id] = {title = title, refresh = builder(Region("Frame"))} return true end,
     -- 0.6.9: Situation in Optionen › Klasse; Ausrichtung nur noch auf der Seite (nicht doppelt)

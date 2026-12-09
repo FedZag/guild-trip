@@ -6,7 +6,7 @@
       "name": "Questdaten (QuestieDB, Forever)",
       "repo": "Questie/QuestieDB",
       "local": "~/Projekte/quellen/QuestieDB",
-      "base": "c889913",
+      "base": "5f7377e",
       "importance": "hoch",
       "paths": [
         "data/Forever/foreverQuestDB.lua",
@@ -77,7 +77,7 @@
       "id": "polestar-items",
       "name": "Leveling-Ausrüstung (Polestar_ItemDB, forever-db)",
       "repo": "fitzforge/polestar",
-      "base": "0648033",
+      "base": "ca47a79",
       "importance": "mittel",
       "paths": [
         "addon/Polestar_ItemDB/Forever.lua",
@@ -94,7 +94,7 @@
       "id": "polestar-inns",
       "name": "Gastwirte (forever-db)",
       "repo": "fitzforge/polestar",
-      "base": "f8fbe4c",
+      "base": "ca47a79",
       "importance": "niedrig",
       "paths": [
         "forever-db/data/npc.jsonl",

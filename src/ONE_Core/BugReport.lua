@@ -79,13 +79,100 @@ function BugReport:Clear()
     self.pending = nil
 end
 
--- Blizzards Fehlerbehandlung bleibt erhalten; wir lesen nur mit.
+-- ===== Fehler seit dem Laden (1.0.7, Nutzer 09.12.2026: Gildenleute verdaechtigen nach dem Installieren sofort
+-- Guild Trip und deinstallieren) =====
+-- * „War das Guild Trip?“: /trip bug sagt klar, ob seit dem Laden ein Fehler aus Guild Trip kam – und nennt Fehler
+--   ANDERER Addons mit Namen (Ordner aus dem Fehlertext).
+-- * Keine roten Fehlerfenster aus Guild Trip: eigene Fehler gehen nicht an Blizzards Fehlerfenster, sondern in die
+--   Liste fuer /trip bug; EINE ruhige Chatzeile je Sitzung. Wiederholt ein Teil Fehler, ein Hinweis, ihn statt
+--   Guild Trip abzuschalten (Optionen › Allgemein › Teile von Guild Trip).
+--   Weitergereicht wird nur, wenn der Spieler es will (Optionen › Allgemein, „für Tester“) oder ein Fehler-Sammler
+--   wie BugGrabber/BugSack mitliest (der zeigt nichts ungefragt an).
+BugReport.REPEAT = 10
+BugReport.session = {ours = 0, byPart = {}, foreign = {}, hinted = {}}
+-- Ordner -> Teil (Modul-ID wie in den Optionen)
+BugReport.PART = {ONE_Guild = "guild", ONE_Dungeons = "dungeons", ONE_Nav = "nav", ONE_Routes = "nav",
+    ONE_Crafting = "crafting", ONE_Classes = "classes", ONE_Chat = "chat", ONE_Leveling = "leveling",
+    ONE_QuestDB = "leveling", ONE_Core = "core", ONE_Dev = "core"}
+function BugReport.PartOf(message)
+    local folder = type(message) == "string" and message:match("(ONE_%u%a+)")
+    return folder and (BugReport.PART[folder] or "core") or nil
+end
+-- Name des fremden Addons aus dem Fehlertext ("Interface/AddOns/<Name>/…"); Spiel-eigene Teile = "Blizzard"
+function BugReport.ForeignAddon(message)
+    if type(message) ~= "string" then return nil end
+    local name = message:match("[Aa][Dd][Dd][Oo][Nn][Ss][/\\]([^/\\]+)[/\\]")
+    if not name or name:match("^ONE_") then return nil end
+    if name:match("^Blizzard_") then return "Blizzard" end
+    return name
+end
+-- Name eines Teils fuer Spieler ("Navi", "Gilde" …)
+function BugReport.PartName(part)
+    local c = ONE.UI and ONE.UI.MODULE_CATEGORY and ONE.UI.MODULE_CATEGORY[part]
+    return T(c and c[1] or "Kern")
+end
+local function Later(fn)
+    if C_Timer and C_Timer.After then C_Timer.After(0, function() pcall(fn) end) else pcall(fn) end
+end
+function BugReport:Noted(message)
+    self:Record("lua", message)
+    local s = self.session
+    s.ours = s.ours + 1
+    local part = BugReport.PartOf(message) or "core"
+    s.byPart[part] = (s.byPart[part] or 0) + 1
+    if not s.told then
+        s.told = true
+        Later(function() ONE:Print(T("Guild Trip hatte einen Fehler (Teil: %s). Dein Spiel läuft normal weiter – Details: /trip bug", BugReport.PartName(part))) end)
+    end
+    if part ~= "core" and s.byPart[part] >= self.REPEAT and not s.hinted[part] then
+        s.hinted[part] = true
+        Later(function() ONE:Print(T("Der Teil „%s“ meldet wiederholt Fehler. Stört er dich, schalte nur ihn aus (Optionen › Allgemein › Teile von Guild Trip) – der Rest läuft weiter. /trip bug zeigt Details.", BugReport.PartName(part))) end)
+    end
+end
+function BugReport:NoteForeign(message)
+    local name = BugReport.ForeignAddon(message)
+    if not name then return end
+    local f = self.session.foreign
+    f[name] = (f[name] or 0) + 1
+end
+-- Eigene Fehler an Blizzards Fehlerfenster weiterreichen? Nur auf Wunsch oder wenn ein Fehler-Sammler mitliest.
+function BugReport.PassOn()
+    if rawget(_G, "BugGrabber") then return true end
+    return ONE.db and ONE.db.errorPopups == true or false
+end
+-- Antwort auf „War das Guild Trip?“ (Chat und Fehlerbericht)
+function BugReport:VerdictLines()
+    local s, out = self.session, {}
+    if s.ours == 0 then
+        out[1] = T("Seit dem Laden kein Fehler aus Guild Trip.")
+    else
+        local parts = {}
+        for part, n in pairs(s.byPart) do parts[#parts + 1] = ("%s %d"):format(BugReport.PartName(part), n) end
+        table.sort(parts)
+        out[1] = T("Seit dem Laden %d Fehler aus Guild Trip (%s).", s.ours, table.concat(parts, ", "))
+    end
+    local list = {}
+    for name, n in pairs(s.foreign) do list[#list + 1] = {name = name, n = n} end
+    table.sort(list, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.name < b.name end)
+    if #list == 0 then
+        out[2] = T("Keine Fehler anderer Addons seit dem Laden.")
+    else
+        local parts = {}
+        for i = 1, math.min(6, #list) do parts[i] = ("%s (%d)"):format(list[i].name, list[i].n) end
+        out[2] = T("Fehler anderer Addons seit dem Laden: %s", table.concat(parts, ", "))
+    end
+    return out
+end
+
+-- Blizzards Fehlerbehandlung bleibt fuer alle anderen Fehler erhalten; eigene nur auf Wunsch (s. o.).
 function BugReport:HookErrors()
     if self.hooked or type(geterrorhandler) ~= "function" or type(seterrorhandler) ~= "function" then return end
     self.hooked = true
     local previous = geterrorhandler()
     seterrorhandler(function(message, ...)
-        if BugReport:IsOurs(message) then pcall(BugReport.Record, BugReport, "lua", message) end
+        local ours = BugReport:IsOurs(message)
+        if ours then pcall(BugReport.Noted, BugReport, message) else pcall(BugReport.NoteForeign, BugReport, message) end
+        if ours and not BugReport.PassOn() then return end
         if previous then return previous(message, ...) end
     end)
 end
@@ -127,6 +214,7 @@ function BugReport:Build()
     local lines = {}
     local function Add(text) lines[#lines + 1] = text end
     Add("Guild Trip " .. tostring(ONE.version) .. " – Bug report / Fehlerbericht")
+    for _, line in ipairs(BugReport:VerdictLines()) do Add(line) end
     local gameVersion, build = Try(GetBuildInfo)
     Add((T("Game: %s (%s) · Locale: %s · %s")):format(tostring(gameVersion or "?"), tostring(build or "?"),
         tostring(Try(GetLocale) or "?"), Try(date, "%Y-%m-%d") or "?"))
@@ -271,12 +359,19 @@ function BugReport:Slash(rest)
         self:Clear()
         ONE:Print(T("Fehlerliste geleert."))
     else
+        for _, line in ipairs(self:VerdictLines()) do ONE:Print(line) end
         self:Open()
     end
 end
 
 -- Schon beim Laden mithoeren, damit Fehler anderer Guild-Trip-Teile beim Start nicht fehlen.
 BugReport:HookErrors()
+if ONE.RegisterFeature then
+    ONE:RegisterFeature("core.errorPopups", {label = "Guild-Trip-Fehler sofort als Fenster zeigen (für Tester)",
+        tooltip = "Aus (Standard): Fehler aus Guild Trip landen still in /trip bug, eine Zeile im Chat sagt Bescheid – kein rotes Fehlerfenster mitten im Spiel. An: WoW zeigt sie im Fehlerfenster (nur, wenn „Lua-Fehler anzeigen“ im Spiel eingeschaltet ist).",
+        get = function() return ONE.db and ONE.db.errorPopups == true or false end,
+        set = function(on) if ONE.db then ONE.db.errorPopups = on and true or false end end})
+end
 
 -- /trip leistung (28.11.2026, Klagen „WoW ruckelt mit Guild Trip“): wie viel Rechenzeit Guild Trip braucht.
 -- Zeigt die letzte Neuplanung der Quest-Fuehrung (laengstes Stueck in einem Bild) und – wenn das Spiel es
@@ -324,8 +419,48 @@ function ONE.PerfTop(max)
     return list
 end
 
+-- Klartext oben in /trip leistung (1.0.7, Nutzer 09.12.2026: Ruckel-Verdacht schnell klaeren): rechnet Guild Trip
+-- viel – und wer rechnet sonst am meisten? (Spiel-Messung C_AddOnProfiler, wenn vorhanden)
+ONE.PERF_BUSY_MS = 1
+function ONE.PerfVerdict()
+    local P = rawget(_G, "C_AddOnProfiler")
+    local E = rawget(_G, "Enum") and Enum.AddOnProfilerMetric
+    local A = rawget(_G, "C_AddOns")
+    local on = P and P.GetAddOnMetric and E and E.RecentAverageTime and (not P.IsEnabled or Try(P.IsEnabled))
+    if not on then
+        return {T("Das Spiel misst die Rechenzeit der Addons hier nicht – unten stehen Speicher und gemessene Ruckler.")}
+    end
+    local ours, list = 0, {}
+    for _, name in ipairs(BugReport.ADDONS) do
+        local ms = Try(P.GetAddOnMetric, name, E.RecentAverageTime)
+        if type(ms) == "number" then ours = ours + ms end
+    end
+    list[#list + 1] = {name = "Guild Trip", ms = ours}
+    if A and A.GetNumAddOns and A.GetAddOnInfo then
+        for i = 1, Try(A.GetNumAddOns) or 0 do
+            local name = Try(A.GetAddOnInfo, i)
+            if name and not name:match("^ONE_") and (not A.IsAddOnLoaded or Try(A.IsAddOnLoaded, name)) then
+                local ms = Try(P.GetAddOnMetric, name, E.RecentAverageTime)
+                if type(ms) == "number" and ms > 0 then list[#list + 1] = {name = name, ms = ms} end
+            end
+        end
+    end
+    table.sort(list, function(a, b) return a.ms > b.ms end)
+    local out = {}
+    if ours < ONE.PERF_BUSY_MS then
+        out[1] = T("Guild Trip rechnet kaum (im Schnitt %.2f ms pro Bild) – Ruckeln kommt sehr wahrscheinlich nicht von Guild Trip.", ours)
+    else
+        out[1] = T("Guild Trip rechnet gerade spürbar (im Schnitt %.2f ms pro Bild) – schick bitte /trip bug, dann sehen wir nach.", ours)
+    end
+    local parts = {}
+    for i = 1, math.min(4, #list) do parts[i] = ("%s %.2f ms"):format(list[i].name, list[i].ms) end
+    if #parts > 1 then out[2] = T("Am meisten rechnen gerade: %s", table.concat(parts, ", ")) end
+    return out
+end
+
 function ONE.PerfLines()
     local out = {}
+    for _, line in ipairs(ONE.PerfVerdict()) do out[#out + 1] = line end
     local lev = ONE.ns and ONE.ns.leveling
     local G = lev and lev.Guide
     local a = G and G.lastAsync

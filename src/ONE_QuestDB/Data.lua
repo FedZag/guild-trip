@@ -1,6 +1,6 @@
 -- Guild Trip Questdatenbank – automatisch erzeugt von scripts/import_questiedb.lua, NICHT von Hand aendern.
--- Quelle: QuestieDB (Forever) vom Questie-Team, GPLv3 mit Erlaubnis (Questie/Questie#8365); Stand c889913 2026-12-09
-GuildTripQuestDB = {source = "QuestieDB c889913 2026-12-09"}
+-- Quelle: QuestieDB (Forever) vom Questie-Team, GPLv3 mit Erlaubnis (Questie/Questie#8365); Stand 5f7377e 2026-12-09
+GuildTripQuestDB = {source = "QuestieDB 5f7377e 2026-12-09"}
 local D = GuildTripQuestDB
 D.q = {
 [2]={30,20,178,0,{6383},{},{12696},{},false,false,2450,0,0,331,false,16305,16305},

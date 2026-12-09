@@ -6,6 +6,7 @@ local ONE = {db = {}, slashCommands = {}}
 function ONE:Print(s) printed[#printed + 1] = s end
 function ONE:RegisterSlash(name, fn) self.slashCommands[name] = fn return true end
 _G.ProjectONE = ONE
+function ONE:ShowPopup(n, ...) return StaticPopup_Show(n, ...) end -- wie ONE_Core/Core.lua (ohne Ebene)
 local frames = {}
 CreateFrame = function()
     local f = {RegisterEvent = function() end, UnregisterEvent = function() end, scripts = {}}
@@ -109,7 +110,61 @@ assert(cvars.graphicsQuality == "9" and cvars.raidGraphicsQuality == "6" and not
 -- 6) passt schon: nichts fragen
 cvars.graphicsQuality, cvars.raidGraphicsQuality, cvars.graphicsViewDistance, cvars.graphicsParticleDensity = "6", "3", "6", "6"
 local r, changes = G:AutoFinish(43)
-assert(r and changes == nil and printed[#printed]:find("passt schon", 1, true))
+assert(r and changes == nil and printed[#printed]:find("passt schon", 1, true), "ohne Spiel-Dialog: Chat")
+-- mit Spiel-Dialog: Fenster mit OK statt nur Chat (Nutzer 09.12.2026)
+local shown
+StaticPopupDialogs, StaticPopup_Show = {}, function(name) shown = name end
+local nPrinted = #printed
+G:AutoFinish(43)
+local d = StaticPopupDialogs.GUILDTRIP_GRAPHICS_INFO
+assert(shown == "GUILDTRIP_GRAPHICS_INFO" and d.button1 == "OK" and not d.button2 and d.text:find("passt schon", 1, true)
+    and d.text:find("Bilder pro Sekunde", 1, true) and #printed == nPrinted, "Fenster statt Chat")
+StaticPopupDialogs, StaticPopup_Show = nil, nil
+-- Messen mit Fenster: Countdown 5 › 1, Fenster zu, dann Ergebnis; Abbrechen stoppt (Nutzer 09.12.2026: „einen timer“)
+do
+    local hidden, label = {}, {}
+    function label:SetText(v) self.v = v end
+    StaticPopupDialogs = {}
+    StaticPopup_Show = function(name) shown = name return {text = label} end
+    StaticPopup_Hide = function(name) hidden[#hidden + 1] = name end
+    InCombatLockdown = nil
+    local n0 = #printed
+    assert(G:AutoStart())
+    local md = StaticPopupDialogs.GUILDTRIP_GRAPHICS_MEASURE
+    assert(shown == "GUILDTRIP_GRAPHICS_MEASURE" and md.text:find("Noch 5 Sekunden", 1, true) and md.button1 == "Abbrechen", "Fenster mit Countdown")
+    assert(#printed == n0, "keine Chat-Zeile, wenn das Fenster da ist")
+    local mf = G.measureFrame
+    local seen = {}
+    for _ = 1, 49 do mf.scripts.OnUpdate(mf, .1) seen[label.v or ""] = true end
+    assert(seen[G.MeasureText(4)] and seen[G.MeasureText(2)] and seen[G.MeasureText(1)], "zaehlt herunter")
+    assert(G.MeasureText(1):find("Noch 1 Sekunde", 1, true) and not G.MeasureText(1):find("Sekunden", 1, true), "Einzahl")
+    mf.scripts.OnUpdate(mf, .2)
+    assert(not G.measuring and hidden[1] == "GUILDTRIP_GRAPHICS_MEASURE", "Fenster zu nach der Messung")
+    -- Abbrechen
+    assert(G:AutoStart())
+    StaticPopupDialogs.GUILDTRIP_GRAPHICS_MEASURE.OnAccept()
+    assert(not G.measuring and mf.scripts.OnUpdate == nil and printed[#printed]:find("abgebrochen", 1, true), "Abbrechen stoppt")
+    StaticPopupDialogs, StaticPopup_Show, StaticPopup_Hide = nil, nil, nil
+end
+-- echter Helfer aus Core.lua: Dialog VOR dem Guild-Trip-Fenster (Nutzer 09.12.2026: Fenster „taucht nicht auf“)
+do
+    local core = {}
+    local src = assert(io.open(root .. "/ONE_Core/Core.lua")):read("*a")
+    local body = assert(src:match("(function ONE:ShowPopup.-\nend\n)"), "ONE:ShowPopup in Core.lua")
+    assert(loadstring("local ONE = ...\n" .. body))(core)
+    local hooks = {}
+    local dlg = {strata = "DIALOG"}
+    function dlg:SetFrameStrata(v) self.strata = v end
+    function dlg:GetFrameStrata() return self.strata end
+    function dlg:Raise() self.raised = true end
+    function dlg:HookScript(k, fn) hooks[k] = fn end
+    StaticPopup_Show = function() return dlg end
+    assert(core:ShowPopup("X") == dlg and dlg.strata == "FULLSCREEN_DIALOG" and dlg.raised, "nach vorne")
+    hooks.OnHide(dlg)
+    assert(dlg.strata == "DIALOG", "nach dem Schliessen alte Ebene")
+    StaticPopup_Show = nil
+end
+
 
 -- 7) im Kampf nicht
 InCombatLockdown = function() return true end

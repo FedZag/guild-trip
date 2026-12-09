@@ -865,8 +865,8 @@ crafting.TrainerPack = {
         kind = "class",
         map = 1454,
         what = "Schurkenlehrer",
-        x = 0.432,
-        y = 0.535,
+        x = 0.433,
+        y = 0.534,
     },
     ["Sian'dur"] = {
         area = "Orgrimmar",

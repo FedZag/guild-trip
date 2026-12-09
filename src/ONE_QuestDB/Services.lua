@@ -1,5 +1,5 @@
 -- Guild Trip Questdatenbank – automatisch erzeugt von scripts/import_questiedb.lua, NICHT von Hand aendern.
--- Quelle: QuestieDB (Forever) vom Questie-Team, GPLv3 mit Erlaubnis (Questie/Questie#8365); Stand c889913 2026-12-09
+-- Quelle: QuestieDB (Forever) vom Questie-Team, GPLv3 mit Erlaubnis (Questie/Questie#8365); Stand 5f7377e 2026-12-09
 -- NPC-Verzeichnis: Lehrer [npc]={art, was, karte, x‰, y‰, fraktion}; Händler [npc]={karte, x‰, y‰, fraktion,
 -- "kategorien"}. Lehrer-Art aus Shortest Path Forever Data/Services.lua (classic-db, GPL). Fraktion 1 A, 2 H, 3 beide.
 local D = GuildTripQuestDB

@@ -4,7 +4,7 @@ local function T(text, ...) if ONE.T then return ONE.T(text, ...) end if select(
 
 -- Andere AddOns haben eigene Namespace-Tabellen. Die Bruecke ist nur das Core-API.
 _G.ProjectONE = ONE
-ONE.version = "1.0.6"
+ONE.version = "1.0.7"
 ONE.modules = {}
 ONE.moduleOrder = {}
 ONE.slashCommands = {}
@@ -35,6 +35,25 @@ local function MergeDefaults(target, defaults)
     end
 end
 
+-- Spiel-Dialog (StaticPopup) VOR dem Guild-Trip-Fenster zeigen: beide liegen sonst auf derselben Ebene, das
+-- Hauptfenster (Toplevel) schiebt sich davor (Nutzer 09.12.2026: Grafik-Fenster „taucht nicht auf“). Nach dem
+-- Schliessen bekommt der Dialog seine alte Ebene zurueck (er wird auch von WoW und anderen Addons benutzt).
+function ONE:ShowPopup(name, ...)
+    if type(StaticPopup_Show) ~= "function" then return nil end
+    local d = StaticPopup_Show(name, ...)
+    if type(d) == "table" and d.SetFrameStrata then
+        if not d.__gtRaiseHook and d.HookScript then
+            d.__gtRaiseHook = true
+            d:HookScript("OnHide", function(self)
+                if self.__gtStrata then self:SetFrameStrata(self.__gtStrata) self.__gtStrata = nil end
+            end)
+        end
+        if not d.__gtStrata then d.__gtStrata = d.GetFrameStrata and d:GetFrameStrata() or "DIALOG" end
+        d:SetFrameStrata("FULLSCREEN_DIALOG")
+        if d.Raise then d:Raise() end
+    end
+    return d
+end
 function ONE:Print(message)
     if DEFAULT_CHAT_FRAME then
         DEFAULT_CHAT_FRAME:AddMessage("|cff66d9ff[Guild Trip]|r " .. tostring(self.T and self.T(message) or message))
@@ -95,8 +114,32 @@ function ONE:RegisterModule(id, def)
     self.modules[id] = def
     self.moduleOrder[#self.moduleOrder + 1] = id
     def.id = id
+    self:AddPartSwitch(id)
     if self.started then self:StartModule(id) end
     return true
+end
+
+-- Teile einzeln abschalten statt Guild Trip zu entfernen (1.0.7, Nutzer 09.12.2026): alle Modul-Hauptschalter
+-- gesammelt unter Optionen › Allgemein › „Teile von Guild Trip“ (dieselben Schalter wie oben in jedem Bereich).
+function ONE:AddPartSwitch(id)
+    local UI = self.UI
+    if not (UI and UI.AddSetting) then return false end
+    if not self.partIntro then
+        self.partIntro = true
+        UI:AddSetting({id = "parts.intro", category = "general", section = "Teile von Guild Trip", kind = "text", order = 40,
+            label = "Stört dich ein Teil von Guild Trip? Schalte nur ihn aus, statt das ganze Addon zu entfernen – alles andere läuft weiter. Wirkt nach dem Neuladen."})
+    end
+    local cat = UI.MODULE_CATEGORY and UI.MODULE_CATEGORY[id]
+    local def = self.modules[id] or {}
+    return UI:AddSetting({id = "parts." .. id, category = "general", section = "Teile von Guild Trip",
+        order = 41 + (cat and cat[2] or 80) / 100, label = cat and cat[1] or def.title or id,
+        tooltip = "Ganzen Teil an oder aus. Wirkt nach dem Neuladen.",
+        get = function() return ONE:IsEnabled(id) end,
+        set = function(on)
+            ONE.db.modules[id] = on and true or false
+            UI.moduleReload = true
+            UI:AskReload("modules")
+        end})
 end
 
 -- Optional modules add their own /one subcommands without editing Core.
@@ -141,6 +184,17 @@ function ONE:StartModule(id)
 end
 
 function ONE:Initialize()
+    -- Erstinstallation (1.0.7): noch nie Guild Trip auf diesem Konto (keine Einstellungen, nie Neuigkeiten gesehen).
+    -- Dann gibt es beim ersten Einloggen nur das Willkommensfenster (FirstRun.lua) – kein Tagesueberblick, keine
+    -- Neuigkeiten. Bei einem Update bleibt alles, wie der Spieler es hatte.
+    self.freshInstall = type(ProjectONEDB) ~= "table" or ProjectONEDB.seenVersion == nil
+    -- Figuren, die Guild Trip schon kennt (vor diesem Einloggen): neue Figuren bekommen das Gilden-Teilen als Standard
+    self.knownChars = {}
+    if type(ProjectONEDB) == "table" and type(ProjectONEDB.alts) == "table" then
+        for realm, chars in pairs(ProjectONEDB.alts) do
+            if type(chars) == "table" then for name in pairs(chars) do self.knownChars[realm .. "|" .. name] = true end end
+        end
+    end
     ProjectONEDB = ProjectONEDB or {}
     MergeDefaults(ProjectONEDB, self.defaults)
     self.db = ProjectONEDB
@@ -158,6 +212,7 @@ function ONE:Initialize()
     self.Themes:Initialize()
     self.Notifications:Initialize()
     self.UI:Initialize()
+    for _, id in ipairs(self.moduleOrder) do self:AddPartSwitch(id) end
     if self.MinimapButton then self.MinimapButton:Initialize() end
     self.Welcome:Initialize()
     if self.WhatsNew then self.WhatsNew:Initialize() end
@@ -170,6 +225,7 @@ function ONE:Initialize()
     if self.Alts then self.Alts:Initialize() end
     if self.Skills then self.Skills:Initialize() end
     if self.Leitfaden then self.Leitfaden:Initialize() end
+    if self.FirstRun then self.FirstRun:Initialize() end
     if self.Legacy then self.Legacy:Initialize() end
     if self.Armory then pcall(self.Armory.Initialize, self.Armory) end
     if self.Graphics then self.Graphics:Initialize() end

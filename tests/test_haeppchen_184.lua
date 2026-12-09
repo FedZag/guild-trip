@@ -73,8 +73,10 @@ Enum = {AddOnProfilerMetric = {RecentAverageTime = 1, PeakTime = 4}}
 C_AddOnProfiler = {IsEnabled = function() return true end, GetAddOnMetric = function(n, m) return m == 4 and 12 or .05 end}
 assert(loadfile(root .. "/ONE_Core/BugReport.lua"))("ONE_Core", ONE)
 local lines = ONE.PerfLines()
-assert(ONE.cmd == "leistung" and lines[1]:find("280 ms verteilt auf 47 Bilder, längstes Stück 6 ms (Navi)", 1, true), lines[1])
-assert(lines[2] == "Core: Schnitt 0.05 ms, Spitze 12 ms", lines[2])
+-- (seit 1.0.7 zuerst der Klartext, test_vertrauen_232)
+assert(lines[1]:find("rechnet kaum", 1, true), lines[1])
+assert(ONE.cmd == "leistung" and lines[2]:find("280 ms verteilt auf 47 Bilder, längstes Stück 6 ms (Navi)", 1, true), lines[2])
+assert(lines[3] == "Core: Schnitt 0.05 ms, Spitze 12 ms", lines[3])
 print("OK test_haeppchen_184 (leistung)")
 -- Stoppuhr je Stelle: Watch misst, reicht Rueckgaben durch, wickelt nicht doppelt; PerfTop ab 5 ms
 local clock = 0
@@ -93,7 +95,7 @@ assert(x == 5 and y == "zwei", "Rueckgaben durchgereicht")
 local top = ONE.PerfTop(6)
 assert(#top == 1 and top[1].label == "Klasse: Leisten-Ränge" and top[1].worst == 40, "nur ab 5 ms")
 lines = ONE.PerfLines()
-assert(lines[2] == "Teuerste Stellen seit dem Laden: Klasse: Leisten-Ränge 40 ms", lines[2])
+assert(lines[3] == "Teuerste Stellen seit dem Laden: Klasse: Leisten-Ränge 40 ms", lines[3])
 debugprofilestop = nil
 local srcN, srcC, srcCore = src("/ONE_Nav/Init.lua"), src("/ONE_Classes/Init.lua"), src("/ONE_Core/Core.lua")
 assert(srcN:find('ONE.Watch(nav.Routes, "FindStep"', 1, true) and srcC:find('ONE.Watch(classes.Buffs, "Update"', 1, true))

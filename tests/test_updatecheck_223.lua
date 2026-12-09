@@ -57,6 +57,24 @@ U.started = nil
 U:Initialize()
 assert(ONE.db.newestVersion == nil)
 
+-- 1.0.7: jede Gildenmeldung bekommt einmal eine leise Antwort (auch von Aelteren) – Zaehlung der Gilden-Nutzer
+assert(sent[2] and sent[2][4] == "Testheld-Testrealm" and sent[2][3] == "WHISPER", "auch Neuere bekommen Antwort")
+GetGuildInfo = function() return "Testgilde" end
+UnitName = function() return "Ich" end
+time = function() return 1000000 end
+local changed = 0
+U:OnUsersChanged(function() changed = changed + 1 end)
+U:Receive("ONEVER1", "V|1.0.5", "GUILD", "Anna-Testrealm")
+U:Receive("ONEVER1", "V|1.0.5", "WHISPER", "Bert-Testrealm")
+U:Receive("ONEVER1", "V|1.0.5", "GUILD", "Ich-Testrealm")
+assert(U:GuildCount() == 2 and changed == 2, "zwei andere, ich selbst zaehle nicht")
+U:Receive("ONEVER1", "V|1.0.5", "GUILD", "Anna-Testrealm")
+assert(changed == 2, "schon bekannt: keine neue Meldung")
+time = function() return 1000000 + 31 * 86400 end
+assert(U:GuildCount() == 0, "nach 30 Tagen vergessen")
+GetGuildInfo = function() return nil end
+assert(U:GuildCount() == nil, "ohne Gilde: keine Zahl")
+
 -- Einbindung
 local function Read(p) return assert(io.open(root .. "/" .. p)):read("*a") end
 assert(Read("ONE_Core/ONE_Core.toc"):find("WhatsNew.lua\nUpdateCheck.lua", 1, true))

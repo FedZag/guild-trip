@@ -371,5 +371,5 @@ function Bars:Confirm(text, onAccept)
         OnAccept = function() onAccept() end,
         timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
     }
-    StaticPopup_Show("GUILDTRIP_BARS")
+    ONE:ShowPopup("GUILDTRIP_BARS")
 end

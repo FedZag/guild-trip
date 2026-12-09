@@ -15,6 +15,7 @@ local tests = root:gsub("src$", "") .. "tests"
 -- Bekannte Ausnahmen: Name = Grund
 local KEEP_FUNCTIONS = {
     OnAccept = "StaticPopupDialogs-Feld, ruft das Spiel auf",
+    OnCancel = "StaticPopupDialogs-Feld, ruft das Spiel auf (Escape)",
     -- nur von Tests genutzt (Pruefhilfen oder kleine Bausteine, die der Test einzeln prueft)
     AddOption = "Weiterleitung fuer aeltere Aufrufe, Test 101",
     AssertAligned = "Pruefhilfe Raster, test_geometry_grid",

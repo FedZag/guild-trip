@@ -131,6 +131,6 @@ function U.Confirm(itemID, name, go)
         OnAccept = function() go() end,
         timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
     }
-    StaticPopup_Show("GUILDTRIP_ASK_UNUSABLE")
+    ONE:ShowPopup("GUILDTRIP_ASK_UNUSABLE")
     return false
 end

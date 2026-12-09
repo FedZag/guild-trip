@@ -3,6 +3,7 @@
 local root = arg[1] or "src"
 local ONE = {T = function(t, ...) if select("#", ...) > 0 then return t:format(...) end return t end}
 _G.ProjectONE = ONE
+function ONE:ShowPopup(n, ...) return StaticPopup_Show(n, ...) end -- wie ONE_Core/Core.lua (ohne Ebene)
 local c = {Finder = {LINES = {Ingenieurskunst = 202, Engineering = 202, ["Erste Hilfe"] = 129, Schneiderei = 197}}}
 assert(loadfile(root .. "/ONE_Crafting/ItemReq.lua"))("ONE_Crafting", c)
 assert(loadfile(root .. "/ONE_Crafting/Usable.lua"))("ONE_Crafting", c)

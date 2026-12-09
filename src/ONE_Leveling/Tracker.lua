@@ -1484,7 +1484,7 @@ function Tr:AskDetour(id)
         OnAccept = function() Tr:Detour(id) end,
         timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
     }
-    StaticPopup_Show("GUILDTRIP_DETOUR")
+    ONE:ShowPopup("GUILDTRIP_DETOUR")
     return true
 end
 -- bei jedem Neuplanen: Abstecher weiterfuehren (fertig -> zur Abgabe) oder beenden (abgegeben -> zurueck zum Plan)

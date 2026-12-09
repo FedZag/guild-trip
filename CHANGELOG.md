@@ -4,7 +4,41 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
-## 1.0.6 (gebaut 09.12.2026, noch nicht hochgeladen)
+## 1.0.7 (gebaut 09.12.2026, noch nicht hochgeladen)
+
+```
+## 1.0.7
+
+**English**
+- Graphics for your computer: if your settings already fit, Guild Trip now says so in a window (with your graphics card and measured frames per second) instead of only a chat line.
+- Graphics for your computer: while Guild Trip measures (5 seconds), a window with a countdown now shows – with a Cancel button.
+- New: "Was it Guild Trip?" – `/trip bug` now starts with a clear answer: whether Guild Trip had an error since loading, and which other add-ons had errors (by name).
+- New: no more red error windows from Guild Trip. Its errors quietly go into `/trip bug`, one chat line tells you; if a part keeps failing, Guild Trip suggests switching off just that part. Testers can turn the error window back on (Options › General).
+- New: Options › General › "Parts of Guild Trip" – switch off single parts (guild, dungeons, professions, class, levelling, navi, chat) instead of removing the whole add-on.
+- `/trip leistung` starts with one plain sentence: does Guild Trip use noticeable CPU – and which add-on uses the most right now.
+- New welcome window on first install (instead of the "new in this version" list): what Guild Trip is, what it shares with your guild, a question about sharing your position and a big "Open the guide" button. `/trip willkommen` shows it any time. On the very first login there is no daily overview yet – updates stay exactly as before.
+- Sharing with your guild (quests, recipes, dungeon progress, vendor finds, milestones, Legacy) is now on for new characters. Characters you already played keep their settings; your position is only shared if you say yes; spell data for the developer stays off.
+- The welcome window and the guide show how many players in your guild use Guild Trip.
+- New: whoever resurrects you gets a /thank emote – whether you accept yourself or automatically. Switch: Options › Class › "Thank for resurrection".
+- Data update: levelling gear from the Forever item data of 9 December – 257 new items and 530 with updated values (Forever changed several items).
+- Guild Trip question windows (graphics, set up bars, abandon quest, share recipes …) now always open in front of the Guild Trip window instead of behind it.
+
+**Deutsch**
+- Grafik für deinen Rechner: Passen deine Einstellungen schon, sagt Guild Trip das jetzt in einem Fenster (mit Grafikkarte und gemessenen Bildern pro Sekunde) statt nur mit einer Chat-Zeile.
+- Grafik für deinen Rechner: Während Guild Trip misst (5 Sekunden), zeigt jetzt ein Fenster einen Countdown – mit Knopf „Abbrechen“.
+- Neu: „War das Guild Trip?“ – `/trip bug` beginnt mit einer klaren Antwort: ob seit dem Laden ein Fehler aus Guild Trip kam und welche anderen Addons Fehler hatten (mit Namen).
+- Neu: keine roten Fehlerfenster mehr aus Guild Trip. Seine Fehler landen still in `/trip bug`, eine Chatzeile sagt Bescheid; macht ein Teil immer wieder Fehler, schlägt Guild Trip vor, nur diesen Teil abzuschalten. Tester können das Fehlerfenster wieder einschalten (Optionen › Allgemein).
+- Neu: Optionen › Allgemein › „Teile von Guild Trip“ – einzelne Teile (Gilde, Dungeons, Berufe, Klasse, Leveln, Navi, Chat) abschalten, statt das ganze Addon zu entfernen.
+- `/trip leistung` beginnt mit einem Satz in Klartext: Rechnet Guild Trip spürbar – und welches Addon rechnet gerade am meisten?
+- Neues Willkommensfenster bei der Erstinstallation (statt der Liste „Neu in dieser Version“): was Guild Trip ist, was es mit deiner Gilde teilt, Frage nach dem Teilen der Position und ein großer Knopf „Leitfaden öffnen“. `/trip willkommen` zeigt es jederzeit. Beim allerersten Einloggen gibt es noch keinen Tagesüberblick – bei Updates bleibt alles wie bisher.
+- Teilen mit der Gilde (Quests, Rezepte, Dungeon-Fortschritt, Händler-Funde, Meilensteine, Klassisch) ist für neue Figuren jetzt an. Bereits gespielte Figuren behalten ihre Einstellungen; die Position wird nur nach deinem Ja geteilt; Zauberdaten für den Entwickler bleiben aus.
+- Willkommensfenster und Leitfaden zeigen, wie viele Spieler aus deiner Gilde Guild Trip nutzen.
+- Neu: Wer dich wiederbelebt, bekommt ein „/danke“ – egal ob du selbst annimmst oder automatisch. Schalter: Optionen › Klasse › „Für Wiederbelebung bedanken“.
+- Daten-Update: Leveling-Ausrüstung aus den Forever-Gegenstandsdaten vom 9. Dezember – 257 neue Gegenstände und 530 mit geänderten Werten (Forever hat einige Gegenstände angepasst).
+- Rückfrage-Fenster von Guild Trip (Grafik, Leisten einrichten, Quest abbrechen, Rezepte teilen …) öffnen sich jetzt immer vor dem Guild-Trip-Fenster statt dahinter.
+```
+
+## 1.0.6 (hochgeladen 09.12.2026, Datei 10161847, Release-Typ: release)
 
 ```
 ## 1.0.6

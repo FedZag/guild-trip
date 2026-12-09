@@ -180,7 +180,7 @@ nav.Pack = {
             name = "Theodore Griffs",
             quests = {[95216] = {level = 22, title = "Die neue Seuche"}},
             x = 0.466,
-            y = 0.714,
+            y = 0.716,
         },
         c11857 = {
             faction = "Horde",
@@ -285,7 +285,7 @@ nav.Pack = {
             name = "Marukai",
             quests = {[6442] = {title = "Die Naga am Zoramstrand"}},
             x = 0.117,
-            y = 0.348,
+            y = 0.349,
         },
         c12721 = {
             faction = "Horde",
@@ -413,8 +413,8 @@ nav.Pack = {
             mapID = 1413,
             name = "Sulhasa",
             quests = {[98093] = {title = "Das Feld säubern"}},
-            x = 0.48,
-            y = 0.775,
+            x = 0.479,
+            y = 0.774,
         },
         c1442 = {
             faction = "Horde",
@@ -953,7 +953,7 @@ nav.Pack = {
                 [571] = {title = "Mok'Thardins Verzauberung"},
                 [572] = {title = "Mok'Thardins Verzauberung"},
             },
-            x = 0.322,
+            x = 0.321,
             y = 0.292,
         },
         c2487 = {
@@ -1017,12 +1017,14 @@ nav.Pack = {
             mapID = 1434,
             name = "Nimboya",
             quests = {
+                [2932] = {title = "Grausige Botschaft"},
                 [581] = {title = "Die Suche nach Yenniku"},
                 [582] = {title = "Kopfjägerei"},
+                [584] = {title = "Köpfe des Bloodscalpklans"},
                 [638] = {title = "Trollbane"},
                 ["t:Grausige Botschaft"] = {level = 42, title = "Grausige Botschaft"},
             },
-            x = 0.321,
+            x = 0.322,
             y = 0.277,
         },
         c2498 = {
@@ -2245,8 +2247,8 @@ nav.Pack = {
                 [846] = {title = "Ganns Rache"},
                 [849] = {title = "Ganns Rache"},
             },
-            x = 0.461,
-            y = 0.808,
+            x = 0.46,
+            y = 0.79,
         },
         c3347 = {
             faction = "Horde",
@@ -3395,7 +3397,7 @@ nav.Pack = {
             name = "Ausgebrannte Überreste",
             quests = {[79007] = {title = "... und diese Notiz  die Ihr gefunden habt."}},
             x = 0.463,
-            y = 0.74,
+            y = 0.739,
         },
         o417353 = {
             faction = "Horde",
@@ -3556,7 +3558,7 @@ nav.Pack = {
             faction = "Horde",
             mapID = 1434,
             name = "Uthok",
-            x = 0.316,
+            x = 0.315,
             y = 0.28,
         },
         c12027 = {
@@ -4014,7 +4016,7 @@ nav.Pack = {
             mapID = 2521,
             name = "Valiena Swiftgale",
             x = 0.593,
-            y = 0.763,
+            y = 0.762,
         },
         c257006 = {
             cats = {food = true, recipe = true, trade = true},
@@ -5679,7 +5681,7 @@ nav.Pack = {
             mapID = 1421,
             name = "Gastwirt Bates",
             x = 0.432,
-            y = 0.411,
+            y = 0.413,
         },
         c6741 = {
             cats = {food = true},

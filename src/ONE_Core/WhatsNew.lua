@@ -10,6 +10,15 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["1.0.7"] = {
+        "Etwas geht nicht? /trip bug sagt sofort, ob Guild Trip beteiligt war – oder welches andere Addon",
+        "Keine roten Fehlerfenster mehr aus Guild Trip: eine ruhige Zeile im Chat, Einzelheiten in /trip bug",
+        "Einzelne Teile von Guild Trip abschalten statt alles zu entfernen: Optionen › Allgemein › Teile von Guild Trip",
+        "/trip leistung sagt in einem Satz, ob Guild Trip rechnet – und welches Addon am meisten",
+        "Neue Figuren teilen von Anfang an mit der Gilde (deine bisherigen Einstellungen bleiben, wie sie sind)",
+        "Grafik für deinen Rechner: Fenster mit Countdown beim Messen; Rückfragen von Guild Trip erscheinen immer vorn",
+        "Wer dich wiederbelebt, bekommt automatisch ein /danke (Optionen › Klasse, auch ohne automatisches Annehmen)",
+    },
     ["1.0.6"] = {
         "Quest-Führung mit frischen Questdaten (Stand 9. Dezember): fast 300 neue Quests, viele Zielorte korrigiert",
         "Quest-Führung bleibt im Gebiet, bis dort alle passenden Quests erledigt sind – kein Hin-und-her-Fliegen mehr",
@@ -409,6 +418,15 @@ end
 -- Beim Einloggen: neue Version → Fenster; sonst, wenn Teilen noch aus ist → Chat-Hinweis
 function WhatsNew:Check()
     if not ONE.db then return end
+    -- Gilden-Teilen fuer neue Figuren (FirstRun.lua), vor allem anderen
+    local FR = ONE.FirstRun
+    if FR then pcall(FR.ApplyShareDefaults, FR) end
+    -- Erstinstallation: Willkommensfenster statt Neuigkeiten (die Aenderungen von 1.0.x sagen Neuen nichts)
+    if ONE.freshInstall and FR then
+        ONE.db.seenVersion = ONE.version
+        pcall(FR.Show, FR)
+        return
+    end
     if ONE.db.seenVersion ~= ONE.version and Notes() then
         ONE.db.seenVersion = ONE.version
         self:Show()

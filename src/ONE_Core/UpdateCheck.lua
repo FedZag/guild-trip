@@ -1,7 +1,8 @@
 -- Guild Trip: Hinweis auf eine neuere Version (08.12.2026, Nutzer: „ohne CurseForge herunterladen lassen und
 -- auch aktuell halten“). Ein Addon kann nicht ins Internet – deshalb vergleichen Gildenmitglieder ihre Versionen:
 --   * beim Einloggen (einmal, nach kurzer Wartezeit) schickt jeder „V|<version>“ in den Gildenkanal;
---   * wer eine NEUERE Version hat als der Absender, antwortet ihm einmal je Sitzung per Flüstern (unsichtbar);
+--   * jeder mit Guild Trip antwortet dem Absender einmal je Sitzung per Flüstern (unsichtbar) mit seiner Version
+--     (seit 1.0.7 alle, nicht nur Neuere: so weiss auch ein neuer Spieler, wer aus der Gilde Guild Trip hat);
 --   * hast du eine aeltere Version, erscheint EINMAL je neuer Version eine Chatzeile mit dem Weg zum Update,
 --     und am Minimap-Knopf steht es, bis du aktualisiert hast.
 -- Gesendet wird nur die Versionsnummer, nichts sonst.
@@ -66,15 +67,59 @@ function U:Notice(v)
     end
 end
 
+-- ===== Wer aus der Gilde nutzt Guild Trip? (1.0.7, Willkommensfenster und Leitfaden) =====
+-- Jede Versionsmeldung verraet nur: dieser Spieler hat Guild Trip. Gemerkt je Gilde mit Zeitpunkt (30 Tage).
+U.KEEP_DAYS = 30
+U.listeners = {}
+local function Short(name) return type(name) == "string" and (name:match("^[^-]+") or name) or nil end
+local function GuildName()
+    local g = Try(rawget(_G, "GetGuildInfo"), "player")
+    return type(g) == "string" and g ~= "" and g or nil
+end
+local function Clock() local t = rawget(_G, "time") return type(t) == "function" and t() or 0 end
+function U:Users()
+    local db, g = ONE.db, GuildName()
+    if not (db and g) then return nil end
+    db.gtUsers = type(db.gtUsers) == "table" and db.gtUsers or {}
+    db.gtUsers[g] = type(db.gtUsers[g]) == "table" and db.gtUsers[g] or {}
+    return db.gtUsers[g]
+end
+function U:Saw(sender)
+    local name, me = Short(sender), Short(Try(rawget(_G, "UnitName"), "player"))
+    if not name or name == me then return end
+    local users = self:Users()
+    if not users then return end
+    local fresh = users[name] == nil
+    users[name] = Clock()
+    if fresh then for _, fn in ipairs(self.listeners) do pcall(fn) end end
+end
+-- Zahl der Gildenmitglieder mit Guild Trip (ohne dich), gesehen in den letzten U.KEEP_DAYS Tagen; nil = keine Gilde
+function U:GuildCount()
+    local users = self:Users()
+    if not users then return nil end
+    local now, n = Clock(), 0
+    for name, t in pairs(users) do
+        if type(t) == "number" and now - t <= self.KEEP_DAYS * 86400 then n = n + 1 else users[name] = nil end
+    end
+    return n
+end
+function U:OnUsersChanged(fn) if type(fn) == "function" then self.listeners[#self.listeners + 1] = fn end end
+
 function U:Receive(prefix, msg, channel, sender)
     if prefix ~= self.prefix or type(msg) ~= "string" or #msg > 40 or not self:On() then return end
     local v = msg:match("^V|(.+)$")
     if not (v and U.Parse(v)) then return end
-    if U.Newer(v, ONE.version) then self:Notice(v) return end
-    -- der andere ist aelter: einmal je Sitzung leise Bescheid geben
-    if channel == "GUILD" and type(sender) == "string" and U.Newer(ONE.version, v) and not self.answered[sender] then
+    if channel == "GUILD" or channel == "WHISPER" then self:Saw(sender) end
+    if U.Newer(v, ONE.version) then self:Notice(v) end
+    -- Meldung im Gildenkanal: einmal je Sitzung leise mit der eigenen Version antworten (die anderen sehen, dass du
+    -- Guild Trip hast, und eine aeltere Version erfaehrt von der neueren) – nach kurzer, zufaelliger Pause, damit nicht
+    -- alle gleichzeitig antworten. Fluester-Antworten werden nie beantwortet (keine Schleife).
+    local me = Short(Try(rawget(_G, "UnitName"), "player"))
+    if channel == "GUILD" and type(sender) == "string" and Short(sender) ~= me and not self.answered[sender] then
         self.answered[sender] = true
-        self:Send("V|" .. tostring(ONE.version), "WHISPER", sender)
+        local function Answer() self:Send("V|" .. tostring(ONE.version), "WHISPER", sender) end
+        local rnd = rawget(_G, "math") and math.random
+        if C_Timer and C_Timer.After then C_Timer.After(1 + (rnd and rnd() * 5 or 0), Answer) else Answer() end
     end
 end
 
@@ -98,7 +143,9 @@ function U:Initialize()
         elseif not U.sent then
             U.sent = true
             local function Go() pcall(U.Announce, U) end
-            if C_Timer and C_Timer.After then C_Timer.After(U.delay, Go) else Go() end
+            -- (Erstinstallation: frueher melden, damit das Willkommensfenster die Gilden-Zahl bald zeigt)
+            local wait = ONE.freshInstall and 6 or U.delay
+            if C_Timer and C_Timer.After then C_Timer.After(wait, Go) else Go() end
         end
     end)
 end

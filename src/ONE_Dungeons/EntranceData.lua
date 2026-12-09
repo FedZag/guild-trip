@@ -1,5 +1,5 @@
 -- Guild Trip Dungeon-Eingänge – ERZEUGT von scripts/import_entrances.lua, nicht von Hand ändern.
--- Quelle: QuestieDB (Forever) vom Questie-Team, GPLv3 mit Erlaubnis (Questie/Questie#8365), Stand c889913 2026-12-09.
+-- Quelle: QuestieDB (Forever) vom Questie-Team, GPLv3 mit Erlaubnis (Questie/Questie#8365), Stand 5f7377e 2026-12-09.
 -- schluessel = {uiMapID, x, y} (Kartenanteile 0..1). Düsterbruch-Flügel: eigene Startwerte (Questie: ein Punkt).
 local _, dungeons = ...
 dungeons.EntranceData = {

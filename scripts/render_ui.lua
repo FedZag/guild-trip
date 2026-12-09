@@ -715,6 +715,10 @@ local function DumpWindows()
         if not ok then errors[#errors + 1] = id .. ": " .. tostring(e) end
     end
     local guild, classes, dg = namespaces.ONE_Guild, namespaces.ONE_Classes, namespaces.ONE_Dungeons
+    Try("willkommen", function()
+        ONE.FirstRun:Show()
+        Add("willkommen", ONE.FirstRun.frame)
+    end)
     Try("hilferuf", function()
         guild.Help:Show({name = "Bob", full = "Bob", level = 19, dist = 420, text = "Elite am Wegkreuz, schnell!"})
         Add("hilferuf", guild.Help.frame)

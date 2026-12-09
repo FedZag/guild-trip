@@ -206,6 +206,7 @@ do
     UIParent = Stub()
     local ONE = {db = {}, modules = {}, ns = {}}
     _G.ProjectONE = ONE
+    function ONE:ShowPopup(n, ...) return StaticPopup_Show(n, ...) end
     local L2 = {}
     assert(loadfile(root .. "/ONE_Leveling/Planner.lua"))("ONE_Leveling", L2)
     assert(loadfile(root .. "/ONE_Leveling/Guide.lua"))("ONE_Leveling", L2)

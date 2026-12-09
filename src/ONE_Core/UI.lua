@@ -688,7 +688,7 @@ function UI:AskReload(look)
     StaticPopupDialogs.GUILDTRIP_RELOAD={text=text,button1=T("Neu laden"),button2=T("Später"),
         OnAccept=function() if type(ReloadUI)=="function" then ReloadUI() end end,
         timeout=0,whileDead=1,hideOnEscape=1,preferredIndex=3}
-    StaticPopup_Show("GUILDTRIP_RELOAD")
+    ONE:ShowPopup("GUILDTRIP_RELOAD")
 end
 
 -- ===== Optionen: ALLE Einstellungen an einem Ort (0.6.9, Nutzer-OK 17.11.2026) =====

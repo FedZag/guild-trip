@@ -9,6 +9,7 @@ CreateFrame = function() return Stub() end
 UIParent = Stub()
 local ONE = {db = {}, modules = {}, ns = {}}
 _G.ProjectONE = ONE
+function ONE:ShowPopup(n, ...) return StaticPopup_Show(n, ...) end -- wie ONE_Core/Core.lua (ohne Ebene)
 GuildTripQuestDB = {
     q = {
         -- {stufe, mindest, volk, klasse, vorq, geber, abgabe, ziele, vorq_alle, schliesst_aus, EP, naechste, max, gebiet}

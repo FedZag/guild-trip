@@ -460,11 +460,46 @@ local function Confirm(text, onAccept)
         OnAccept = function() onAccept() end,
         timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
     }
-    StaticPopup_Show("GUILDTRIP_GRAPHICS")
+    ONE:ShowPopup("GUILDTRIP_GRAPHICS")
+end
+-- Ergebnis ohne Rueckfrage (Nutzer 09.12.2026: „nur eine nachricht im chat, wenn die optimalen einstellungen schon
+-- getan sind. ein pop-up fenster fuer solche situationen ist besser“): Fenster mit OK, ohne Spiel-Dialog Chat
+local function Info(text)
+    if type(StaticPopupDialogs) ~= "table" or type(StaticPopup_Show) ~= "function" then return ONE:Print((text:gsub("\n+", " "))) end
+    StaticPopupDialogs.GUILDTRIP_GRAPHICS_INFO = {
+        text = text, button1 = T("OK"),
+        timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
+    }
+    ONE:ShowPopup("GUILDTRIP_GRAPHICS_INFO")
 end
 
--- Knopf: messen (5 s), dann Vorschlag mit Rueckfrage
+-- Knopf: messen (5 s), dann Vorschlag mit Rueckfrage. Waehrend der Messung ein Fenster mit Countdown (Nutzer
+-- 09.12.2026: „nicht jeder liest den tool tip … einen timer vielleicht?“) – mit Abbrechen; ohne Spiel-Dialog Chat
 G.MEASURE_SECONDS = 5
+function G.MeasureText(left)
+    return T("Guild Trip misst, wie flüssig das Spiel läuft.") .. "\n" .. T("Bitte kurz nichts tun …") .. "\n\n"
+        .. (math.ceil(left) <= 1 and T("Noch 1 Sekunde") or T("Noch %d Sekunden", math.ceil(left)))
+end
+function G:AutoCancel()
+    if not self.measuring then return end
+    self.measuring = nil
+    if self.measureFrame then self.measureFrame:SetScript("OnUpdate", nil) end
+    ONE:Print(T("Grafik-Messung abgebrochen."))
+end
+local function MeasureWindow()
+    if type(StaticPopupDialogs) ~= "table" or type(StaticPopup_Show) ~= "function" then return nil end
+    StaticPopupDialogs.GUILDTRIP_GRAPHICS_MEASURE = {
+        text = G.MeasureText(G.MEASURE_SECONDS), button1 = T("Abbrechen"),
+        OnAccept = function() G:AutoCancel() end, OnCancel = function() G:AutoCancel() end,
+        timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
+    }
+    local d = ONE:ShowPopup("GUILDTRIP_GRAPHICS_MEASURE")
+    local fs = type(d) == "table" and (rawget(d, "text") or (d.GetName and d:GetName() and rawget(_G, d:GetName() .. "Text"))) or nil
+    return type(fs) == "table" and fs.SetText and fs or nil, d
+end
+local function CloseMeasureWindow()
+    if type(StaticPopup_Hide) == "function" then pcall(StaticPopup_Hide, "GUILDTRIP_GRAPHICS_MEASURE") end
+end
 function G:AutoStart()
     if type(InCombatLockdown) == "function" and InCombatLockdown() then
         ONE:Print(T("Bitte nach dem Kampf.")) return false
@@ -472,16 +507,20 @@ function G:AutoStart()
     if self.measuring then return false end
     if type(CreateFrame) ~= "function" or type(GetFramerate) ~= "function" then return false end
     self.measuring = true
-    ONE:Print(T("Guild Trip misst 5 Sekunden, wie flüssig das Spiel läuft – bitte kurz nichts tun …"))
-    local samples, t = {}, 0
+    local label = MeasureWindow()
+    if not label then ONE:Print(T("Guild Trip misst 5 Sekunden, wie flüssig das Spiel läuft – bitte kurz nichts tun …")) end
+    local samples, t, shown = {}, 0, math.ceil(G.MEASURE_SECONDS)
     local f = self.measureFrame or CreateFrame("Frame")
     self.measureFrame = f
     f:SetScript("OnUpdate", function(_, elapsed)
         t = t + (elapsed or 0)
         if t >= (#samples + 1) * .1 then samples[#samples + 1] = GetFramerate() end
+        local left = math.ceil(G.MEASURE_SECONDS - t)
+        if label and left ~= shown and left >= 1 then shown = left label:SetText(G.MeasureText(left)) end
         if t < G.MEASURE_SECONDS then return end
         f:SetScript("OnUpdate", nil)
         G.measuring = nil
+        CloseMeasureWindow()
         local sum = 0
         for _, v in ipairs(samples) do sum = sum + (tonumber(v) or 0) end
         G:AutoFinish(#samples > 0 and sum / #samples or nil)
@@ -496,7 +535,7 @@ function G:AutoFinish(fps)
     local head = T("Grafikkarte: %s", name or T("unbekannt")) .. (laptop and (" (" .. T("Laptop") .. ")") or "")
         .. "\n" .. T("Bilder pro Sekunde gerade: %d", math.floor((fps or 0) + .5))
     if #changes == 0 then
-        ONE:Print(T("Deine Grafik passt schon zu deinem Rechner – nichts zu ändern."))
+        Info(head .. "\n\n" .. T("Deine Grafik passt schon zu deinem Rechner – nichts zu ändern."))
         return rec
     end
     Confirm(head .. "\n\n" .. T("Guild Trip schlägt vor:") .. "\n" .. table.concat(changes, "\n")

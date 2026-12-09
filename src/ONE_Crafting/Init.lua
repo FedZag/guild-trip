@@ -83,7 +83,7 @@ ONE:RegisterModule("crafting", {
                 OnAccept = function() crafting.Share:SetSharing(true) end,
                 timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
             }
-            StaticPopup_Show("GUILDTRIP_SHARE_RECIPES")
+            ONE:ShowPopup("GUILDTRIP_SHARE_RECIPES")
             return true
         end
         events:SetScript("OnEvent", function(_, event)

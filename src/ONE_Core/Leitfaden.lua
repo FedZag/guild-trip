@@ -34,7 +34,7 @@ L.CHAPTERS = {
         {"Aussehen des Pfeils, Wegpunkte auf Minimap und Karte und Koordinaten stellst du unter Optionen › Navi ein.", {opt = "nav"}},
     }},
     {title = "Leveln", items = {
-        {"Quest-Führung für Twinks: Stützpunkt für Stützpunkt nach deiner echten Stufe, mit dem Kasten unter der Minimap (JETZT und ALS NÄCHSTES).", {tab = "leveling"}},
+        {"Quest-Führung: Stützpunkt für Stützpunkt nach deiner echten Stufe, mit dem Kasten unter der Minimap (JETZT und ALS NÄCHSTES).", {tab = "leveling"}},
         {"Rechtsklick auf eine Quest im Kasten wählt sie ab. Die Ansicht „Ausgelassen“ zeigt jede weggelassene Quest mit Grund."},
         {"Fährst du mit der Maus über den Kasten (oder ein anderes schwebendes Fenster), erscheint ein Zahnrad für sein Aussehen; Rechtsklick öffnet sein Menü. Ziehen an den Kanten macht ihn größer."},
         {"Im selben Reiter: dein Questlog mit EP je Quest, die beste Ausrüstung für deine Stufe und dein Tagebuch."},
@@ -72,7 +72,10 @@ L.CHAPTERS = {
     }},
     {title = "Hilfe", items = {
         {"/trip hilfe zeigt alle Befehle im Chat."},
-        {"Fehler gefunden? /trip bug öffnet einen kurzen Bericht zum Kopieren – ohne Namen von Figur, Gilde oder Server.", {bug = true}},
+        {"Etwas geht nicht mehr? /trip bug sagt zuerst, ob seit dem Laden ein Fehler aus Guild Trip kam – oder aus welchem anderen Addon – und öffnet einen kurzen Bericht zum Kopieren, ohne Namen von Figur, Gilde oder Server.", {bug = true}},
+        {"Stört dich ein Teil? Schalte nur ihn aus, statt Guild Trip zu entfernen: Optionen › Allgemein › Teile von Guild Trip.", {search = "Teile von Guild Trip"}},
+        {"Ruckelt es? /trip leistung sagt, wie viel Guild Trip gerade rechnet – und welches Addon am meisten.", {slash = "leistung"}},
+        {"Das Willkommensfenster vom ersten Start noch einmal sehen: /trip willkommen.", {slash = "willkommen"}},
         {"Wünsche und Ideen schickst du mit /trip feedback direkt an den Entwickler.", {slash = "feedback"}},
     }},
 }
@@ -321,6 +324,18 @@ function L:IsShown() return self.frame and self.frame.IsShown and self.frame:IsS
 function L:Open()
     if not CreateFrame then return nil end
     local f = self:Frame()
+    -- Fusszeile mit der Zahl der Gildenmitglieder, die Guild Trip nutzen (UpdateCheck, letzte 30 Tage)
+    if f.foot and f.foot.SetText then
+        local U = ONE.UpdateCheck
+        local n = U and U.GuildCount and U:GuildCount()
+        local base = T("Öffnen: /trip leitfaden oder Minimap-Menü › Leitfaden")
+        -- (statt des Oeffnen-Hinweises – den kennt, wer den Leitfaden offen hat; beides passt nicht in eine Zeile)
+        if type(n) == "number" and n > 0 then
+            base = n == 1 and T("1 Spieler aus deiner Gilde nutzt Guild Trip schon.")
+                or T("%d Spieler aus deiner Gilde nutzen Guild Trip schon.", n)
+        end
+        f.foot:SetText(base)
+    end
     f:Show()
     self:Render()
     return f

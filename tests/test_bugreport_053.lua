@@ -39,10 +39,11 @@ ONE.db = {modules = {nav = false}}
 B:Attach()
 assert(#ONE.db.bugLog == 1 and ONE.db.bugLog[1].msg:find("frueh"), "frueher Fehler uebernommen")
 
--- 2) Fehlerbehandlung: nur eigene Fehler, Blizzards Behandlung laeuft weiter
+-- 2) Fehlerbehandlung: nur eigene Fehler in die Liste; fremde gehen weiter an Blizzard, eigene seit 1.0.7 nicht
+-- (kein rotes Fehlerfenster aus Guild Trip, test_vertrauen_232)
 geterrorhandler()("Interface/AddOns/ONE_Nav/Arrow.lua:5: kaputt")
 geterrorhandler()("Interface/AddOns/OtherAddon/x.lua:1: fremd")
-assert(passedOn == 2, "vorherige Fehlerbehandlung weiter aufgerufen")
+assert(passedOn == 1, "nur der fremde Fehler geht an die vorherige Fehlerbehandlung")
 assert(#ONE.db.bugLog == 2 and ONE.db.bugLog[1].msg:find("kaputt"), "eigener Fehler vorn")
 geterrorhandler()("Interface/AddOns/ONE_Nav/Arrow.lua:5: kaputt")
 assert(#ONE.db.bugLog == 2 and ONE.db.bugLog[1].count == 2, "gleiche Fehler zusammengefasst")

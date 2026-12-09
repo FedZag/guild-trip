@@ -106,4 +106,41 @@ handler(nil, "UNIT_AURA", "player", {isFullUpdate = true})
 assert(#emotes == 2)
 -- 8) nie ohne Namen (sonst ginge das Emote an das aktuelle Ziel)
 assert(not Th:Emote(nil) and not Th:Emote(""))
+-- 9) Wiederbelebung (09.12.2026): /danke an den Beleber, auch in der Gruppe, egal ob selbst oder automatisch angenommen
+local dead = true
+UnitIsDeadOrGhost = function() return dead end
+inParty["Heila"] = true
+local n0 = #emotes
+handler(nil, "RESURRECT_REQUEST", "Heila-Forever")
+dead = false clock = clock + 3
+handler(nil, "PLAYER_ALIVE")
+assert(#emotes == n0 + 1 and emotes[#emotes][1] == "THANK" and emotes[#emotes][2] == "Heila", "Danke fuer die Wiederbelebung")
+handler(nil, "PLAYER_UNGHOST")
+assert(#emotes == n0 + 1, "nur einmal")
+-- Geist freigelassen statt angenommen -> nach dem Leichenlauf kein falsches Danke
+dead = true
+handler(nil, "RESURRECT_REQUEST", "Heila")
+handler(nil, "PLAYER_ALIVE")          -- als Geist auf dem Friedhof
+dead = false
+handler(nil, "PLAYER_UNGHOST")        -- selbst an der Leiche wiederbelebt
+assert(#emotes == n0 + 1, "kein Danke nach Leichenlauf")
+-- im Kampf (Wiedergeburt): erst danach
+dead = true
+handler(nil, "RESURRECT_REQUEST", "Druida")
+dead, combat = false, true
+handler(nil, "PLAYER_ALIVE")
+assert(#emotes == n0 + 1)
+combat = false
+handler(nil, "PLAYER_REGEN_ENABLED")
+assert(#emotes == n0 + 2 and emotes[#emotes][2] == "Druida", "nach dem Kampf")
+-- zu spaet / abgeschaltet
+dead = true
+handler(nil, "RESURRECT_REQUEST", "Alt")
+clock = clock + 200 dead = false
+handler(nil, "PLAYER_ALIVE")
+assert(#emotes == n0 + 2, "abgelaufenes Angebot")
+ONE.off = {["classes.thanksRes"] = true}
+dead = true handler(nil, "RESURRECT_REQUEST", "Aus") dead = false handler(nil, "PLAYER_ALIVE")
+assert(#emotes == n0 + 2, "Schalter aus")
+ONE.off = nil
 print("OK test_thanks_118")

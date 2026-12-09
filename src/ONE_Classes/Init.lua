@@ -19,6 +19,8 @@ if ONE.RegisterFeature then
         get = function() return classes.Nearby:AutoEnabled() end, set = function(on) classes.Nearby:SetAuto(on) end})
     ONE:RegisterFeature("classes.thanks", {module = "classes", section = "Leisten", order = 24, label = "Für Buffs bedanken (Emote)",
         tooltip = "Bufft dich ein anderer Spieler, antwortet Guild Trip mit einem WoW-Emote an ihn – z. B. „Grimmbart dankt Lunara.“, „verbeugt sich“, „jubelt“ oder „winkt“. Das sehen alle in der Nähe. Höchstens einmal je Spieler in 15 Minuten, nicht für deine Gruppe, nicht im Kampf."})
+    ONE:RegisterFeature("classes.thanksRes", {module = "classes", section = "Leisten", order = 25, label = "Für Wiederbelebung bedanken (Emote)",
+        tooltip = "Belebt dich jemand wieder, bedankt sich Guild Trip mit „/danke“ bei ihm – egal ob du selbst annimmst oder automatisch (Optionen › Allgemein). Auch in deiner Gruppe; im Kampf erst danach. Das sehen alle in der Nähe."})
     ONE:RegisterFeature("classes.autoRank", {module = "classes", section = "Leisten", order = 21, label = "Leisten automatisch aktuell halten",
         tooltip = "Neue Ränge tauscht Guild Trip auf deinen Leisten aus. Neu gelernte Zauber aus dem Vorschlag legt es auf ihren freien Platz (sobald du einmal „Leisten einrichten“ benutzt hast). Makros und absichtlich niedrige Ränge bleiben unverändert. Im Kampf erst danach.",
         get = function() return classes.Ranks:Enabled() end, set = function(on) classes.Ranks:SetEnabled(on) end})
