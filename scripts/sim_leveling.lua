@@ -388,6 +388,9 @@ local function Run(sc)
         for _, nr in ipairs(nodes or {}) do local n = Q.n[nr] for i = 2, n and #n or 0, 3 do set[n[i]] = true end end
         return set
     end
+    -- Zielgebiet wie der Stuetzpunkt (Hubs.ObjZones, abgestimmte Regel: Gebiete, in denen die Ziele wirklich liegen –
+    -- nicht jedes Gebiet irgendeines Fundorts)
+    local function ObjIn(id, e, z) return HUB.ObjZones(Q, World, e[8], id)[z] ~= nil end
     function OpenWork(z, L)
         local grey = P.GreyBelow(L)
         local isDone = function(q) return done[q] == true end
@@ -399,10 +402,10 @@ local function Run(sc)
             elseif log[id] == "done" then
                 if MapsOf(e[7])[z] and (#(e[8] or {}) > 0 or e[1] <= L + HUB.AHEAD) then list[#list + 1] = id end
             elseif log[id] then
-                if e[1] <= L + HUB.AHEAD and e[1] > grey and MapsOf(e[8])[z] then list[#list + 1] = id end
+                if e[1] <= L + HUB.AHEAD and e[1] > grey and ObjIn(id, e, z) then list[#list + 1] = id end
             elseif (e[1] or 0) > grey and e[1] <= L + HUB.AHEAD and (e[2] or 0) <= L and (e[11] or 0) > 0 and not (RW.dz or {})[e[14] or 0]
                 and not P.IsDrop(e) and FirstMap(e[6]) == z and P.Fits(id, e, me, isDone, isLog) and not P.IsClassQuest(e)
-                and ((#(e[8] or {}) > 0 and MapsOf(e[8])[z]) or (#(e[8] or {}) == 0 and MapsOf(e[7])[z]))
+                and ((#(e[8] or {}) > 0 and ObjIn(id, e, z)) or (#(e[8] or {}) == 0 and MapsOf(e[7])[z]))
                 and not ((e[12] or 0) > 0 and (done[e[12]] or log[e[12]])) then
                 -- (Regeln wie abgestimmt: Ziel im Gebiet, Klassenquests sind Abstecher, Folgequest nicht schon angenommen)
                 local rew = P.Rew(RW, id)

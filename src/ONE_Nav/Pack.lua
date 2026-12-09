@@ -699,7 +699,7 @@ nav.Pack = {
                 [97291] = {title = "Endlose Qual"},
                 [97292] = {title = "Endlose Qual"},
             },
-            x = 0.484,
+            x = 0.485,
             y = 0.695,
         },
         c211022 = {
@@ -1484,7 +1484,7 @@ nav.Pack = {
             mapID = 1458,
             name = "Morbin Lightbane",
             quests = {[92421] = {level = 22, title = "Die Gerechtigkeit des Lichts"}},
-            x = 0.579,
+            x = 0.58,
             y = 0.889,
         },
         c266847 = {

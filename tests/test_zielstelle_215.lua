@@ -77,6 +77,22 @@ assert(not tostring(G:StepWho(s7)):find("gleich bei", 1, true), tostring(G:StepW
 -- eigener Schritt neben dem Ziel einer anderen Quest: Hinweis im Kasten
 local who = G:StepWho({kind = "obj", nr = 28, near = 5, actions = {{kind = "obj", id = 7}}})
 assert(who and who:find("gleich bei Offiziere der Harpyien", 1, true), tostring(who))
+-- Stuetzpunkt-Fuehrung: nie auf eine andere Karte verlegen (Nachstellung 09.12.2026, "A Noble Brew" Daemmerwald/Sumpfland:
+-- endloses Hin-und-her-Fliegen zwischen Daemmerwald und Eisenschmiede)
+do
+    local spots = {{0, 100, 100, 1431, .78, .36, -321}, {0, 105, 100, 1431, .79, .36, -321}, {0, 5000, 5000, 1437, .64, .75, -2084}}
+    local same = P.SameMap(spots, {0, 101, 100})
+    assert(#same == 2 and same[1][4] == 1431 and same[2][4] == 1431, "nur Daemmerwald-Stellen")
+    local other = P.SameMap(spots, {0, 4990, 5000})
+    assert(#other == 1 and other[1][4] == 1437, "nur Sumpfland-Stelle")
+    assert(#P.SameMap(spots, {1, 0, 0}) == 3, "anderer Kontinent: unveraendert")
+    -- Anker im Sumpfland gleich neben der Sumpfland-Stelle: mit SameMap keine Verlegung dorthin
+    local anchor = {{{0, 5001, 5001}, {kind = "obj", id = 98310}}}
+    local p1 = P.BestSpot(spots, anchor, {}, nil, nil, nil, P.SPOT_NEAR)
+    assert(p1 and p1[4] == 1437, "ohne Sperre: verlegt ins Sumpfland")
+    local p2 = P.BestSpot(P.SameMap(spots, {0, 101, 100}), anchor, {}, nil, nil, nil, P.SPOT_NEAR)
+    assert(p2 == nil, "mit Sperre: bleibt in Daemmerwald")
+end
 print("OK test_zielstelle_215")
 
 -- 4) echte Daten (Questie-Datenbank): Raptorhoerner (Sonnenschuppen-Sichelklauen u. a.) und Offiziere der Harpyien

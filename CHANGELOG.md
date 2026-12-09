@@ -4,7 +4,24 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
-## 1.0.5 (gebaut 09.12.2026, Release-Typ: release)
+## 1.0.6 (gebaut 09.12.2026, noch nicht hochgeladen)
+
+```
+## 1.0.6
+
+**English**
+- Data update: quest data from QuestieDB (Forever) as of 9 December – 293 new quests, 723 updated (218 with new objective locations), trainers, vendors, quest rewards and dungeon entrances refreshed. Flight masters: Nighthaven (Moonglade) added, Mount Hyjal flight points now know their zone. Innkeeper positions refreshed.
+- Fix: the quest guide could keep flying back and forth between two zones when one quest's objective lay in two zones (e.g. "A Noble Brew" in Duskwood and the Wetlands) – it now stays with the spot in the current zone.
+- Fix: the quest guide sometimes moved on to the next zone although a quest there was still open – quests whose item can also drop from chests elsewhere (e.g. "Caught!" in the Searing Gorge) now count for the zone where their objectives really are.
+
+**Deutsch**
+- Daten-Update: Questdaten aus QuestieDB (Forever) vom 9. Dezember – 293 neue Quests, 723 aktualisiert (218 mit neuen Zielorten), Lehrer, Händler, Quest-Belohnungen und Dungeon-Eingänge aufgefrischt. Flugmeister: Nachthafen (Mondlichtung) neu, die Flugpunkte am Hyjal kennen jetzt ihr Gebiet. Gastwirt-Positionen aufgefrischt.
+- Behoben: Die Quest-Führung konnte endlos zwischen zwei Gebieten hin und her fliegen, wenn das Ziel einer Quest in zwei Gebieten lag (z. B. „A Noble Brew“ in Dämmerwald und im Sumpfland) – sie bleibt jetzt bei der Stelle im aktuellen Gebiet.
+- Behoben: Die Quest-Führung zog manchmal ins nächste Gebiet weiter, obwohl dort noch eine Quest offen war – Quests, deren Gegenstand auch aus Truhen anderswo kommt (z. B. „Caught!“ in der Sengenden Schlucht), zählen jetzt für das Gebiet, in dem ihre Ziele wirklich liegen.
+```
+
+## 1.0.5 (hochgeladen 09.12.2026, Datei 10157965, Release-Typ: release)
+
 
 ```
 ## 1.0.5

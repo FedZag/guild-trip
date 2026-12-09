@@ -137,6 +137,73 @@ local function Basic(P, Q, R, id, e)
     return true
 end
 
+-- Ziele: die Gebiete, in denen die meisten Ziel-Teile liegen – nicht jedes Gebiet irgendeines Teils (Nachstellung
+-- 06.12.2026: "Bartolos Yetifellumhang" – Yetifelle nur im Huegelland, ein Teil auch im Sumpfland – galt in beiden
+-- Gebieten als machbar, die Fuehrung flog endlos Suedstrom <-> Menethil)
+-- Mit Zieltabelle (Q.obj, Nachstellung 09.12.2026): jedes Ziel zaehlt EINMAL, verteilt auf die Gebiete seiner
+-- Fundorte (1 / Zahl der Gebiete). "Caught!" (4449): Dunkeleisen-Geologen nur in der Sengenden Schlucht, der
+-- Gegenstand laut Daten aus zwoelf Truhenarten in der ganzen Welt – nach Knoten gezaehlt gewannen die Truhen-Gebiete,
+-- die Schlucht galt nicht als Zielgebiet und die Fuehrung ging mit offener Quest weiter. Gebiete ab 3/4 des besten
+-- Werts zaehlen (Bartolos Yetifellumhang: Yetis Huegelland/Alterac voll, eine Truhe im Sumpfland nur 1/10).
+H.OBJ_SHARE = .75
+-- (nur Fundorte, die auch in den Ziel-Knoten der Quest stehen: dorthin zeigt die Fuehrung – Nachstellung 09.12.2026,
+-- "Gegrillte Bussardfluegel": die Tabelle kennt Bussarde in vielen Gebieten, die Ziel-Knoten nur drei davon; mit allen
+-- galt das Oedland als Zielgebiet, die Fuehrung fand dort aber keine Stelle und stand still)
+local function ObjZonesByGoal(Q, world, goals, nodes)
+    local use = {}
+    for _, nr in ipairs(nodes or {}) do use[nr] = true end
+    local weight, best = {}, 0
+    for _, kind in ipairs({"m", "o", "i"}) do
+        for _, group in ipairs(goals[kind] or {}) do
+            local zones, n = {}, 0
+            for _, nr in ipairs(group) do if use[nr] then
+                for _, p in ipairs(Points(Q, nr, world)) do
+                    if not zones[p[4]] then zones[p[4]] = p[1] n = n + 1 end
+                end
+            end end
+            for m, c in pairs(zones) do
+                local w = weight[m] or {n = 0, cont = c}
+                w.n = w.n + 1 / n
+                weight[m] = w
+                if w.n > best then best = w.n end
+            end
+        end
+    end
+    if best <= 0 then return nil end
+    local set = {}
+    for m, w in pairs(weight) do if w.n >= best * H.OBJ_SHARE - 1e-9 then set[m] = w.cont end end
+    return set
+end
+-- Gebiete, die als Zielgebiet einer Quest gelten ({[uiMap] = Kontinent}); auch die Nachstellung prueft damit
+-- (je Quest einmal gerechnet: die Daten aendern sich nicht, die Fuehrung fragt bei jeder Neuplanung)
+local objZoneCache = setmetatable({}, {__mode = "k"})
+function H.ObjZones(Q, world, nodes, id)
+    local goals = id and Q.obj and Q.obj[id]
+    if goals then
+        local byQ = objZoneCache[Q]
+        if not byQ then byQ = {} objZoneCache[Q] = byQ end
+        local hit = byQ[id]
+        if hit == nil then hit = ObjZonesByGoal(Q, world, goals, nodes) or false byQ[id] = hit end
+        if hit then return hit end
+    end
+    local count, best = {}, 0
+    for _, nr in ipairs(nodes or {}) do
+        local seen = {}
+        for _, p in ipairs(Points(Q, nr, world)) do
+            if not seen[p[4]] then
+                seen[p[4]] = true
+                local c = count[p[4]] or {n = 0, cont = p[1]}
+                c.n = c.n + 1
+                count[p[4]] = c
+                if c.n > best then best = c.n end
+            end
+        end
+    end
+    local set = {}
+    for m, c in pairs(count) do if c.n == best then set[m] = c.cont end end
+    return set
+end
+
 -- Heimatgebiet einer Quest = Gebiet des Gebers; Stadt-Geber: Gebiet der Ziele/der Abgabe draussen, sonst das erste
 -- Nachbargebiet der Stadt in der eigenen Folge
 local homeCache = {}
@@ -510,31 +577,11 @@ function H.Decide(ctx, state, later)
         for _, nr in ipairs(nodes or {}) do for _, p in ipairs(Points(Q, nr, world)) do set[p[4]] = p[1] end end
         return set
     end
-    -- Ziele: die Gebiete, in denen die meisten Ziel-Teile liegen – nicht jedes Gebiet irgendeines Teils (Nachstellung
-    -- 06.12.2026: "Bartolos Yetifellumhang" – Yetifelle nur im Huegelland, ein Teil auch im Sumpfland – galt in beiden
-    -- Gebieten als machbar, die Fuehrung flog endlos Suedstrom <-> Menethil)
-    local function ObjZones(nodes)
-        local count, best = {}, 0
-        for _, nr in ipairs(nodes or {}) do
-            local seen = {}
-            for _, p in ipairs(Points(Q, nr, world)) do
-                if not seen[p[4]] then
-                    seen[p[4]] = true
-                    local c = count[p[4]] or {n = 0, cont = p[1]}
-                    c.n = c.n + 1
-                    count[p[4]] = c
-                    if c.n > best then best = c.n end
-                end
-            end
-        end
-        local set = {}
-        for m, c in pairs(count) do if c.n == best then set[m] = c.cont end end
-        return set
-    end
+    local function ObjZones(nodes, id) return H.ObjZones(Q, world, nodes, id) end
     local function Stat(q)
         if not q.st then
             local e = q.e
-            q.st = {obj = ObjZones(e[8]), en = ZoneSet(e[7]), hasObj = #(e[8] or {}) > 0}
+            q.st = {obj = ObjZones(e[8], q.id), en = ZoneSet(e[7]), hasObj = #(e[8] or {}) > 0}
         end
         return q.st
     end

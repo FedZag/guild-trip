@@ -1,5 +1,5 @@
 -- Guild Trip: Flugmeister fuer die Quest-Fuehrung erzeugen -> src/ONE_Leveling/FlightMasters.lua
---   lua5.1 scripts/build_flightmasters.lua ~/Projekte/quellen/shortest-path-forever
+--   lua5.1 scripts/build_flightmasters.lua ~/Projekte/quellen/shortest-path-forever [UiMap.csv]
 -- Quelle: Shortest Path Forever Data/Taxi.lua (GPL-3.0-or-later; TaxiNodes aus den Forever-Spieldaten, wago.tools)
 local spf = assert(arg[1], "Pfad zu shortest-path-forever fehlt")
 local ns = {}
@@ -9,6 +9,24 @@ local zoneByName = {}
 for line in io.lines(spf .. "/Data/Zones.lua") do
     local id, name = line:match("^%s*%[(%d+)%]%s*=.-%-%-%s*(.-)%s*$")
     if id and name ~= "" and not zoneByName[name] then zoneByName[name] = tonumber(id) end
+end
+-- Neuere SPF-Fassungen (ab Dezember 2026) haben in Zones.lua keine Namenskommentare mehr: dann die Namen aus
+-- der Spieltabelle UiMap (wago.tools, 2. Argument, Vorgabe ~/Projekte/quellen/wago/71346/UiMap.csv) fuer die
+-- Karten, die Zones.lua kennt.
+local uimap = arg[2] or (os.getenv("HOME") .. "/Projekte/quellen/wago/71346/UiMap.csv")
+local known = {}
+for line in io.lines(spf .. "/Data/Zones.lua") do
+    local id = line:match("^%s*%[(%d+)%]%s*=")
+    if id then known[tonumber(id)] = true end
+end
+local fh = io.open(uimap)
+if fh then
+    for line in fh:lines() do
+        local name, id = line:match('^"?([^",]+)"?,(%d+),')
+        id = tonumber(id)
+        if id and known[id] and not zoneByName[name] then zoneByName[name] = id end
+    end
+    fh:close()
 end
 -- Gebiete ohne Namenskommentar in Zones.lua (Karten-Nr. per Stufenbereich in Zones.lua geprueft, 20.11.2026)
 for name, zid in pairs({["Redridge"] = 1433, ["Hillsbrad"] = 1424, ["Stranglethorn"] = 1434, ["Stonetalon Mountains"] = 1442,

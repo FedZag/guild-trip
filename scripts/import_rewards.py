@@ -282,18 +282,21 @@ def L(t):
 
 os.makedirs(dest, exist_ok=True)
 qrev = git_rev(questie)
+# Build-Nummer aus dem Ordnernamen (~/Projekte/quellen/wago/<build>/ItemSparse_enUS.csv)
+_b = os.path.basename(os.path.dirname(os.path.abspath(sparse)))
+build = "1.60.1." + _b if _b.isdigit() else "?"
 with open(os.path.join(dest, "Rewards.lua"), "w", encoding="utf-8") as fh:
     fh.write("-- Guild Trip Quest-Fuehrung: Belohnungen + Aufwand – automatisch erzeugt von scripts/import_rewards.py,"
              " NICHT von Hand aendern.\n")
     fh.write("-- Quellen: QuestieDB Forever %s (GPLv3, Erlaubnis Questie/Questie#8365), cmangos classic-db e4825cf"
-             " (GPL-3.0),\n-- wago.tools ItemSparse Forever-Build 1.60.1.70938 (Spieltabelle).\n" % qrev)
+             " (GPL-3.0),\n-- wago.tools ItemSparse Forever-Build %s (Spieltabelle).\n" % (qrev, build))
     fh.write("-- Kompakt als Text (spart Speicher im Spiel, gelesen erst bei Bedarf ueber Planner.Rew/Planner.Item):\n")
     fh.write("-- r[quest] = \"kupfer|aufwand (Toetungen/Aktionen)|art (1 Gruppe/Elite, 2 Dungeon, 4 Schlachtzug, 8 PvP,"
              " 16 Gruppe empfohlen)|feste Gegenstaende (a,b)|Auswahl (a,b)\"\n")
     fh.write("-- i[gegenstand] = \"platz (InventoryType)|qualitaet|gegenstandsstufe|mindeststufe|klasse|unterklasse|"
              "taschenplaetze|verkauf (kupfer)|klassenmaske (0 = alle)|werte-arten (a,b)\"\n")
     fh.write("GuildTripLeveling = GuildTripLeveling or {}\nlocal D = GuildTripLeveling\n")
-    fh.write("D.source = %s\n" % ('"QuestieDB %s + cmangos classic-db e4825cf + ItemSparse 1.60.1.70938"' % qrev))
+    fh.write("D.source = %s\n" % ('"QuestieDB %s + cmangos classic-db e4825cf + ItemSparse %s"' % (qrev, build)))
     fh.write("D.r = {\n")
     for qid in sorted(rewards):
         m, w, k, fx, ch = rewards[qid]

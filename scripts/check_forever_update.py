@@ -9,13 +9,18 @@ werden die Talent- und Zaubertabellen beider Versionen geladen (~/Projekte/quell
   * Talente je Klasse: neu, entfernt, Hoechstrang geaendert, umbenannt
   * unsere Talentplaene (Leveln + Raid) gegen den neuen Baum (scripts/check_talent_ids.py)
   * Zaubernamen: neue/entfernte/umbenannte Zauber (Anzahl + Beispiele)
+  * Legacy-Herausforderungen (Erfolge mit „Earn 1 Legacy Point“) gegen L.IDS in ONE_Core/Legacy.lua
+  * Gegenstaende aus „Ausruestung auf deinem Weg“ (GearData.lua), deren Spielwerte sich geaendert haben
+  * Karten (UiMap): neue oder umbenannte Karten (neue Gebiete -> Navi, Sammeln, Erkunden)
+Fremde Datenquellen (QuestieDB, Shortest Path, Polestar …) prueft scripts/check_sources.py.
 Nur Bericht – angepasst wird nach Absprache mit dem Nutzer."""
-import csv, json, os, subprocess, sys, urllib.request
+import csv, json, os, re, subprocess, sys, urllib.request
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STAMP = os.path.join(HERE, "scripts", "forever_build.txt")
 CACHE = os.path.expanduser("~/Projekte/quellen/wago")
-TABLES = ["TraitDefinition", "TraitNode", "TraitNodeEntry", "TraitNodeXTraitNodeEntry", "SkillLineXTraitTree", "SpellName"]
+TABLES = ["TraitDefinition", "TraitNode", "TraitNodeEntry", "TraitNodeXTraitNodeEntry", "SkillLineXTraitTree", "SpellName",
+          "Achievement", "UiMap", "ItemSparse_enUS"]
 SKILL = {"MAGE": "237", "DRUID": "574", "HUNTER": "50", "PALADIN": "184", "PRIEST": "613", "ROGUE": "38",
          "SHAMAN": "373", "WARLOCK": "354", "WARRIOR": "26"}
 
@@ -33,7 +38,9 @@ def fetch(build):
     for t in TABLES:
         p = os.path.join(d, t + ".csv")
         if not os.path.exists(p) or os.path.getsize(p) < 100:
-            open(p, "wb").write(get(f"https://wago.tools/db2/{t}/csv?build={build}"))
+            name, _, loc = t.partition("_")
+            url = f"https://wago.tools/db2/{name}/csv?build={build}" + (f"&locale={loc}" if loc else "")
+            open(p, "wb").write(get(url))
     return d
 
 def rows(d, t): return list(csv.DictReader(open(os.path.join(d, t + ".csv"), encoding="utf-8")))
@@ -56,6 +63,48 @@ def talents(d):
         out[cls][sid] = (dd["OverrideName_lang"] or spell.get(dd["SpellID"], "?"), int(e["MaxRanks"]))
     return out, spell
 
+def legacy_ids():
+    src = open(os.path.join(HERE, "src", "ONE_Core", "Legacy.lua"), encoding="utf-8").read()
+    block = re.search(r"L\.IDS = \{([^}]*)\}", src).group(1)
+    return {int(x) for x in re.findall(r"\d+", block)}
+
+def check_legacy(dn):
+    game = {r["ID"]: r["Title_lang"] for r in rows(dn, "Achievement") if "Legacy Point" in (r.get("Reward_lang") or "")}
+    ours = legacy_ids()
+    new = sorted((int(k) for k in game if int(k) not in ours))
+    gone = sorted(i for i in ours if str(i) not in game)
+    if not new and not gone:
+        print(f"Legacy: alle {len(ours)} Herausforderungen stimmen")
+        return
+    for i in new: print(f"Legacy NEU: {game[str(i)]} ({i}) – in L.IDS hinten anhaengen (nie umsortieren)")
+    for i in gone: print(f"Legacy WEG: {i} gibt es im Spiel nicht mehr als Legacy-Punkt")
+
+def check_items(dn, do):
+    gear = open(os.path.join(HERE, "src", "ONE_Leveling", "GearData.lua"), encoding="utf-8").read()
+    ours = set(re.findall(r"^\[(\d+)\]=\"", gear, re.M))
+    a = {r["ID"]: r for r in rows(do, "ItemSparse_enUS") if r["ID"] in ours}
+    b = {r["ID"]: r for r in rows(dn, "ItemSparse_enUS") if r["ID"] in ours}
+    changed = [k for k in b if k in a and a[k] != b[k]]
+    gone = [k for k in a if k not in b]
+    if not changed and not gone:
+        print(f"Gegenstaende: keine Aenderung an den {len(ours)} Ausruestungs-Gegenstaenden")
+        return
+    print(f"Gegenstaende: {len(changed)} geaendert, {len(gone)} entfernt (von {len(ours)} in GearData.lua) – import_gear.py neu laufen lassen")
+    for k in changed[:10]:
+        diff = [c for c in b[k] if a[k].get(c) != b[k][c]]
+        print(f"  ~ {b[k].get('Display_lang', k)} ({k}): {', '.join(diff[:6])}")
+
+def check_maps(dn, do):
+    a = {r["ID"]: r["Name_lang"] for r in rows(do, "UiMap")}
+    b = {r["ID"]: r["Name_lang"] for r in rows(dn, "UiMap")}
+    new = [k for k in b if k not in a]
+    ren = [k for k in b if k in a and a[k] != b[k]]
+    if not new and not ren:
+        print("Karten: keine neuen Gebiete")
+        return
+    for k in new[:20]: print(f"Karte NEU: {b[k]} ({k}) – Navi/Sammeln/Erkunden pruefen")
+    for k in ren[:20]: print(f"Karte umbenannt: {a[k]} -> {b[k]} ({k})")
+
 def main():
     new = latest()
     old = open(STAMP).read().strip() if os.path.exists(STAMP) else None
@@ -65,6 +114,8 @@ def main():
         return
     if new == old:
         print(f"Forever ist aktuell geprueft: {new}")
+        if "--full" in sys.argv:   # trotzdem Legacy gegen die aktuelle Version pruefen
+            check_legacy(fetch(new))
         return
     print(f"NEUE Forever-Version: {new} (zuletzt geprueft: {old or 'nie'})")
     dn = fetch(new)
@@ -87,6 +138,9 @@ def main():
     renamed = [k for k in sn if k in so and sn[k] != so[k]]
     print(f"Zauber: {len(added)} neu, {len(gone)} entfernt, {len(renamed)} umbenannt")
     for k in renamed[:15]: print(f"  ~ {so[k]} -> {sn[k]} ({k})")
+    for check in (lambda: check_legacy(dn), lambda: check_items(dn, do), lambda: check_maps(dn, do)):
+        try: check()
+        except Exception as e: print(f"FEHLER bei einer Pruefung: {e}")
 
 if __name__ == "__main__":
     main()

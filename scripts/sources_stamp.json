@@ -1,0 +1,151 @@
+{
+  "_info": "Stand der fremden Datenquellen, die in Guild Trip stecken. scripts/check_sources.py vergleicht mit dem neuesten Stand. Nach einem Neuimport hier 'base' auf den genutzten Commit setzen (python3 -I scripts/check_sources.py --accept <id>).",
+  "sources": [
+    {
+      "id": "questie-quests",
+      "name": "Questdaten (QuestieDB, Forever)",
+      "repo": "Questie/QuestieDB",
+      "local": "~/Projekte/quellen/QuestieDB",
+      "base": "c889913",
+      "importance": "hoch",
+      "paths": [
+        "data/Forever/foreverQuestDB.lua",
+        "data/Forever/foreverNpcDB.lua",
+        "data/Forever/foreverItemDB.lua",
+        "src/corrections/Forever/foreverQuestFixes.lua",
+        "src/corrections/Forever/foreverNPCFixes.lua",
+        "src/corrections/Forever/foreverItemFixes.lua",
+        "l10n/Forever/lookupQuests",
+        "l10n/Forever/lookupNpcs",
+        "l10n/ExtraObjectives/ForeverObjectives.lua",
+        "support/Forever/Zones"
+      ],
+      "feeds": "Quest-Führung, Questgeber, Lehrer/Händler (Services.lua), Dungeon-Eingänge, Quest-Belohnungen, Bossnamen",
+      "update": "lua5.1 scripts/import_questiedb.lua <QuestieDB>; danach scripts/import_rewards.py, scripts/import_entrances.lua; Spiel-Nachstellung der Quest-Führung"
+    },
+    {
+      "id": "questie-gather",
+      "name": "Kräuter-/Erz-Fundstellen (QuestieDB, Forever)",
+      "repo": "Questie/QuestieDB",
+      "local": "~/Projekte/quellen/QuestieDB",
+      "base": "4486af0",
+      "importance": "mittel",
+      "paths": [
+        "data/Forever/foreverObjectDB.lua",
+        "src/corrections/Forever/foreverObjectFixes.lua",
+        "l10n/Forever/lookupObjects",
+        "support/Forever/Zones"
+      ],
+      "feeds": "Navi › Sammeln (src/ONE_Nav/GatherData.lua)",
+      "update": "lua5.1 tools/export-forever.lua --include-authored (im QuestieDB-Ordner), dann lua5.1 scripts/build_gather_data.lua <QuestieDB>"
+    },
+    {
+      "id": "spf-wege",
+      "name": "Wegenetz (Shortest Path Forever)",
+      "repo": "cjber/shortest-path-forever",
+      "local": "~/Projekte/quellen/shortest-path-forever",
+      "base": "5c55a0d7",
+      "importance": "mittel",
+      "paths": [
+        "Nav",
+        "Routing",
+        "Data/Portals.lua",
+        "Data/RoadCells.lua",
+        "Data/RoadEdges.lua",
+        "Data/Routes.lua",
+        "Data/Transports.lua",
+        "Data/Zones.lua"
+      ],
+      "feeds": "Navi-Laufwege (src/ONE_Routes/Data.lua)",
+      "update": "luajit scripts/bake_routes.lua <spf>; nur nach Vergleich alt/neu (scripts/check_routes.lua)"
+    },
+    {
+      "id": "spf-flug",
+      "name": "Flugmeister und Reisezauber (Shortest Path Forever)",
+      "repo": "cjber/shortest-path-forever",
+      "local": "~/Projekte/quellen/shortest-path-forever",
+      "base": "d96fc2e",
+      "importance": "mittel",
+      "paths": [
+        "Data/Taxi.lua",
+        "Data/Teleports.lua"
+      ],
+      "feeds": "Flugmeister, Fliegen-oder-laufen, Klassen-Teleports",
+      "update": "lua5.1 scripts/build_flightmasters.lua <spf>"
+    },
+    {
+      "id": "polestar-items",
+      "name": "Leveling-Ausrüstung (Polestar_ItemDB, forever-db)",
+      "repo": "fitzforge/polestar",
+      "base": "0648033",
+      "importance": "mittel",
+      "paths": [
+        "addon/Polestar_ItemDB/Forever.lua",
+        "addon/Polestar_ItemDB/Items.lua",
+        "forever-db/data/item.jsonl",
+        "forever-db/data/item_source.jsonl",
+        "forever-db/data/npc.jsonl",
+        "forever-db/data/ui_map.jsonl"
+      ],
+      "feeds": "Ausrüstung auf deinem Weg (src/ONE_Leveling/GearData.lua)",
+      "update": "python3 -I scripts/import_gear.py <Polestar_ItemDB> <ClassicDB.sql.gz> --fdb <forever-db/data> --keep src/ONE_Leveling/GearData.lua"
+    },
+    {
+      "id": "polestar-inns",
+      "name": "Gastwirte (forever-db)",
+      "repo": "fitzforge/polestar",
+      "base": "f8fbe4c",
+      "importance": "niedrig",
+      "paths": [
+        "forever-db/data/npc.jsonl",
+        "forever-db/data/spawn.jsonl"
+      ],
+      "feeds": "Ruhestein-Orte (src/ONE_Leveling/Inns.lua)",
+      "update": "python3 -I scripts/build_inns.py <forever-db> <FactionTemplate.csv>"
+    },
+    {
+      "id": "sundee",
+      "name": "Dungeon-Quests (Forever Dungeon Quests, Sundee)",
+      "repo": "ImSundee/forever-dungeon-quest",
+      "base": "fed422e",
+      "importance": "mittel",
+      "paths": [],
+      "feeds": "Dungeon-Quests (ONE_Dungeons)",
+      "update": "Daten von Hand übernehmen (MIT), Änderungen ansehen"
+    },
+    {
+      "id": "classic-db",
+      "name": "Classic-Beute und Zeitlimits (cmangos classic-db)",
+      "repo": "cmangos/classic-db",
+      "base": "e4825cf",
+      "importance": "niedrig",
+      "paths": [
+        "Full_DB"
+      ],
+      "feeds": "Beute der klassischen Dungeons, Dropchancen, Quest-Zeitlimits",
+      "update": "ClassicDB.sql.gz neu laden, scripts/import_bosses_classic.py, scripts/import_rewards.py"
+    },
+    {
+      "id": "pfquest",
+      "name": "Rezept-Quellen (pfQuest)",
+      "repo": "shagu/pfQuest",
+      "local": "~/Projekte/quellen/pfQuest",
+      "base": "104f356",
+      "importance": "niedrig",
+      "paths": [
+        "db"
+      ],
+      "feeds": "Rezept-Quellen (Fehlt dir, Rezept-Hinweis)",
+      "update": "lua5.1 scripts/import_pfquest.lua <pfQuest>"
+    },
+    {
+      "id": "dungeon-codex",
+      "name": "Bosse/Beute der Forever-Dungeons (Dungeon Codex)",
+      "curseforge": "https://www.curseforge.com/wow/addons/dungeon-codex/files",
+      "base": "v1.4-forever (Datei 9425492, 03.11.2026)",
+      "importance": "mittel",
+      "feeds": "Bosse & Beute: Halle der Thanen, Ruinen von Lordaeron, Ausgrabungsstätte, Dalaran",
+      "update": "neue Datei laden, Erlaubnis gilt (Baxter × DLDVLPR, 19.11.2026), Import wie BossData.lua"
+    }
+  ]
+}

@@ -440,6 +440,20 @@ function P.Spots(Q, nodes, world, ref, all)
     if all then return #list > 0 and list or nil end
     return far and list or nil
 end
+-- nur die Stellen auf der Karte der Stelle ref (Weltpunkt {c, x, y}): die naechstgelegene Stelle bestimmt die Karte
+function P.SameMap(spots, ref)
+    local map, bd
+    for _, p in ipairs(spots) do
+        if p[1] == ref[1] then
+            local d = (p[2] - ref[2]) ^ 2 + (p[3] - ref[3]) ^ 2
+            if not bd or d < bd then map, bd = p[4], d end
+        end
+    end
+    if not map then return spots end
+    local out = {}
+    for _, p in ipairs(spots) do if p[4] == map then out[#out + 1] = p end end
+    return out
+end
 -- beste Stelle: nur Stellen hoechstens maxD neben einem anderen Halt (anchors = {{Punkt, Halt}}, use(Halt) = zaehlt
 -- dieser Halt); davon die mit dem kleinsten Abstand + leichtem Zug zur Mitte. Rueckgabe: Punkt, Halt daneben, Abstand
 function P.BestSpot(spots, anchors, self, center, slice, use, maxD)
@@ -1078,6 +1092,11 @@ function P:Plan(ctx)
                 -- gleich daneben liegt (P.SPOT_NEAR); sonst bleibt sie nahe der Mitte (Nachstellung 07.12.2026: jede
                 -- Verlegung "naeher an irgendwas" brachte in Tirisfal/Loch Modan mehr Hin und Her)
                 local function Use(a) return a.kind == "obj" and a.id ~= s.id end
+                -- Stuetzpunkt-Fuehrung: nur Stellen auf derselben Karte wie die bisherige (Nachstellung 09.12.2026,
+                -- Teldrassil St 30: "A Noble Brew" (335) hat Stellen in Daemmerwald und im Sumpfland; der Stuetzpunkt
+                -- ordnete mit der Daemmerwald-Stelle, der Planer verlegte sie ins Sumpfland neben eine andere Quest –
+                -- in Daemmerwald hiess es "erst Sumpfland", in Eisenschmiede "erst Daemmerwald": endloses Hin und Her)
+                if ctx.hubs then sp = P.SameMap(sp, s.w) end
                 local p, a = P.BestSpot(sp, anchors, s, center, Slice, Use, P.SPOT_NEAR)
                 if p and a then s.w, s.nr, s.near = p, p[7] or s.nr, a.id end
             end

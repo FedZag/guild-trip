@@ -51,10 +51,14 @@ for k in pairs(r.follow) do
 end
 -- Beute-Start (Endlose Qual Teil 1, 97288) und alles danach: nicht im Fahrplan
 assert(r.blocked[97288] and not Has(r, "accept:97289") and not Has(r, "accept:97290"), "Beute-Kette gesperrt")
--- nur fuer Orcs/Untote (99156) passt zum Orc: drin; zum Tauren nicht (und 92422 danach auch nicht)
+-- Volks-Sperre: eine Quest nur fuer Orcs/Untote passt zum Tauren nicht (und die Folgequest 92422 auch nicht).
+-- 99156 gilt seit QuestieDB 50b0653 (03.12.2026) fuer alle Horde-Voelker – fuer die Pruefung hier kurz auf Orc/Untot
+local saveRace = Q.q[99156][3]
+Q.q[99156][3] = 18
 local tauren = Ctx() tauren.me.race = 32
 local rt = assert(H.Focus(tauren, fd))
 assert(not Has(rt, "accept:99156") and not Has(rt, "accept:92422"), "Volk passt nicht: Kette gesperrt")
+Q.q[99156][3] = saveRace
 -- Dungeonquests: nur annehmen (Ziel im Dungeon), keine Ziele/Abgabe
 for _, ids in ipairs(fd.quests) do
     local e = Q.q[ids[1]]

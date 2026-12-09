@@ -10,6 +10,11 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["1.0.6"] = {
+        "Quest-Führung mit frischen Questdaten (Stand 9. Dezember): fast 300 neue Quests, viele Zielorte korrigiert",
+        "Quest-Führung bleibt im Gebiet, bis dort alle passenden Quests erledigt sind – kein Hin-und-her-Fliegen mehr",
+        "Flugpunkte in der Mondlichtung, Gastwirte an der richtigen Stelle",
+    },
     ["1.0.5"] = {
         "Neuer Reiter Klassisch (Sanduhr): Legacy-Punkte, was als Nächstes kommt, Herausforderungen, Bäume – und wer aus der Gilde was schon hat",
         "Klassisch › Erkunden: welche Orte dir für „Azeroth entdecken“ noch fehlen, mit Pfeil hin",
