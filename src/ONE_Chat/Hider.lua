@@ -146,11 +146,44 @@ function Hider:Bind(on)
     end
     if not (SetOverrideBindingClick and ClearOverrideBindings) then return end
     ClearOverrideBindings(self.opener)
+    self.boundKeys = nil
     if on then
-        pcall(SetOverrideBindingClick, self.opener, false, "ENTER", "GuildTripChatOpener")
-        pcall(SetOverrideBindingClick, self.opener, false, "NUMPADENTER", "GuildTripChatOpener")
-        pcall(SetOverrideBindingClick, self.opener, false, "/", "GuildTripChatOpenerSlash")
+        local keys = Hider.ChatKeys()
+        for _, k in ipairs(keys) do pcall(SetOverrideBindingClick, self.opener, false, k[1], k[2]) end
+        self.boundKeys = Hider.KeySig(keys)
     end
+end
+
+-- Welche Tasten oeffnen den Chat? Nur genau die, die in WoW auf „Chat oeffnen“ / „Chat mit /“ liegen
+-- (09.12.2026: Nutzer hat Guild-Trip-Tasten auf den Num-Block gelegt; vorher nahm der Chat Num-Enter
+-- immer, egal was darauf lag). Ohne GetBindingKey: WoW-Standard Enter, Num-Enter und /.
+function Hider.ChatKeys()
+    if type(GetBindingKey) ~= "function" then
+        return {{"ENTER", "GuildTripChatOpener"}, {"NUMPADENTER", "GuildTripChatOpener"}, {"/", "GuildTripChatOpenerSlash"}}
+    end
+    local keys = {}
+    for _, pair in ipairs({{"OPENCHAT", "GuildTripChatOpener"}, {"OPENCHATSLASH", "GuildTripChatOpenerSlash"}}) do
+        local ok, k1, k2 = pcall(GetBindingKey, pair[1])
+        if ok then
+            for _, k in ipairs({k1, k2}) do
+                if type(k) == "string" and k ~= "" then keys[#keys + 1] = {k, pair[2]} end
+            end
+        end
+    end
+    return keys
+end
+
+function Hider.KeySig(keys)
+    local t = {}
+    for _, k in ipairs(keys) do t[#t + 1] = k[1] .. "=" .. k[2] end
+    return table.concat(t, ",")
+end
+
+-- Spieler legt „Chat oeffnen“ auf eine andere Taste: mitziehen (im Kampf erst danach)
+function Hider:BindingsChanged()
+    if self.boundKeys == nil or self.boundKeys == Hider.KeySig(Hider.ChatKeys()) then return end
+    if InCombatLockdown and InCombatLockdown() then self.wantApply = true return end
+    self:Bind(true)
 end
 
 -- ===== WoW will sein (verstecktes) Eingabefeld oeffnen (22.11.2026) =====
@@ -224,7 +257,9 @@ end
 function Hider:Initialize()
     local f = CreateFrame("Frame")
     f:RegisterEvent("PLAYER_REGEN_ENABLED")
-    f:SetScript("OnEvent", function()
+    pcall(f.RegisterEvent, f, "UPDATE_BINDINGS")
+    f:SetScript("OnEvent", function(_, event)
+        if event == "UPDATE_BINDINGS" then Hider:BindingsChanged() return end
         if Hider.wantApply then
             Hider.wantApply = nil
             Hider:Apply()

@@ -84,6 +84,36 @@ if ONE.RegisterFeature then
         tooltip = "Kommst du am Ziel an, spielt Guild Trip einen kurzen Klang – je nach Ziel verschieden: Questgeber, Abgabe, Zielgebiet oder Flugmeister/Lehrer/Händler. Probehören: /trip klang"})
     ONE:RegisterFeature("nav.corpse", {module = "nav", section = "Pfeil", order = 14, label = "Nach dem Tod: Pfeil zur Leiche",
         tooltip = "Als Geist zeigt der Pfeil zu deiner Leiche; danach geht es zum vorherigen Ziel weiter. Aus, solange Polestar läuft (eigener Pfeil)."})
+    ONE:RegisterFeature("nav.exploreChat", {module = "nav", section = "Erkunden", order = 50, label = "Neu entdeckte Orte im Chat",
+        tooltip = "Entdeckst du einen Ort für „Azeroth entdecken“, steht im Chat, wie weit du im Gebiet bist – z. B. „Erkundet: Gadgetzan – Tanaris 6/20“. Welche Orte noch fehlen, zeigt Navi › Erkunden."})
+    ONE:RegisterFeature("nav.exploreMap", {module = "nav", section = "Erkunden", order = 51, label = "Fehlende Orte auf der Weltkarte",
+        tooltip = "Zeigt auf der Karte eines Gebiets die Orte, die dir für „Azeroth entdecken“ noch fehlen (Goldring mit Stern). Klick startet das Navi.",
+        -- eigener Speicher (Standard an), damit die Karte beim Umschalten sofort neu zeichnet
+        get = function() return not (ONE.db and type(ONE.db.features) == "table" and ONE.db.features["nav.exploreMap"] == false) end,
+        set = function(on)
+            if not ONE.db then return end
+            ONE.db.features = type(ONE.db.features) == "table" and ONE.db.features or {}
+            ONE.db.features["nav.exploreMap"] = on and true or false
+            if nav.Explore then nav.Explore:RefreshMap() end
+        end})
+    ONE:RegisterFeature("nav.gatherMap", {module = "nav", section = "Sammeln", order = 55, label = "Fundstellen auf der Weltkarte",
+        tooltip = "Hast du unter Navi › Sammeln eine Sorte gewählt (z. B. Königsblut), zeigt die Karte eines Gebiets ihre Fundstellen – grün Kräuter, grau Erze. Klick startet das Navi.",
+        get = function() return not (ONE.db and type(ONE.db.features) == "table" and ONE.db.features["nav.gatherMap"] == false) end,
+        set = function(on)
+            if not ONE.db then return end
+            ONE.db.features = type(ONE.db.features) == "table" and ONE.db.features or {}
+            ONE.db.features["nav.gatherMap"] = on and true or false
+            if nav.Gather then nav.Gather:RefreshMap() end
+        end})
+    ONE:RegisterFeature("nav.gatherRound", {module = "nav", section = "Sammeln", order = 56, label = "Sammelrunde: Pfeil springt zur nächsten Fundstelle",
+        tooltip = "Startest du unter Navi › Sammeln den Pfeil zu einem Gebiet, zeigt er nach jeder Fundstelle von selbst zur nächsten im Gebiet, bis alle abgelaufen sind. Einsammeln tust du selbst.",
+        -- Standard AUS (Automatik-Regel): eigener Speicher, an nur bei true
+        get = function() return ONE.db and type(ONE.db.features) == "table" and ONE.db.features["nav.gatherRound"] == true or false end,
+        set = function(on)
+            if not ONE.db then return end
+            ONE.db.features = type(ONE.db.features) == "table" and ONE.db.features or {}
+            ONE.db.features["nav.gatherRound"] = on and true or false
+        end})
     ONE:RegisterFeature("nav.merchants", {module = "nav", section = "Händler", order = 40, label = "Händler-Verzeichnis",
         tooltip = "Merkt sich Händler, die du öffnest, und zeigt sie im Navi unter „Händler“."})
 end
@@ -123,6 +153,8 @@ ONE:RegisterModule("nav", {
         nav.Waypoints:Initialize()
         nav.Coords:Initialize()
         nav.FlightTimer:Initialize()
+        nav.Explore:Initialize()
+        if nav.Gather then nav.Gather:Initialize() end
         ONE:RegisterSlash("navi", Navi, T("Richtungspfeil zu einem Gildenmitglied"))
     end,
     -- Navi › Lehrer oeffnen (z. B. aus Berufe): filter wie Page:TrainerFilter ("profession", "p:Alchemie" …)

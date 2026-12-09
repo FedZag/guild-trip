@@ -19,7 +19,7 @@ function Layout:Actions(card,weights)
     return ONE.Geometry:Actions(card,weights)
 end
 
-local NAV_ORDER={home=1,guild=2,calendar=3,dungeons=4,groups=5,crafting=6,classes=7,quests=7.5,leveling=7.5,nav=8,options=9}
+local NAV_ORDER={home=1,guild=2,calendar=3,dungeons=4,groups=5,crafting=6,classes=7,quests=7.5,leveling=7.5,nav=8,legacy=8.5,options=9}
 -- 0.4.4 nativer Look: Blizzard-Fenster (PortraitFrameTemplate) mit eingelassener
 -- Innenflaeche und Reitern unten wie im Charakterfenster. Die Inhaltsflaeche
 -- bleibt 726x437, damit alle Seiten unveraendert hineinpassen.
@@ -30,7 +30,7 @@ UI.WINDOW=WINDOW
 -- Die Inhaltsflaeche bleibt 726x437, nur das Fenster wird breiter. Das Buch behaelt
 -- seine Masse (Buchbild ist auf 774x548 gezeichnet).
 local NATIVE_WINDOW={width=858,height=533,insetX=96,insetRight=12,insetTop=60,insetBottom=12,
-    contentX=108,contentY=72,sideX=10,sideWidth=80,navHeight=44,navGap=2}
+    contentX=108,contentY=72,sideX=10,sideWidth=80,navHeight=41,navGap=1}   -- 41/1: neun Reiter + Optionen passen (09.12.2026)
 UI.NATIVE_WINDOW=NATIVE_WINDOW
 -- Unterseiten markieren in der Leiste ihren Hauptbereich
 local VIEW_PARENT={["guild-members"]="guild",today="home",alts="home"}
@@ -39,9 +39,9 @@ local function BookActive() return false end
 -- 0.7.1: Glas-Look (Glass.lua): drei Spalten, eigene runde Bereichsknoepfe
 local function GlassActive() return ONE.Glass and ONE.Glass:Active() end
 local ICONS="Interface\\AddOns\\ONE_Core\\Textures\\Common\\TabIcons"
-local ICON_INDEX={home=0,guild=1,calendar=2,dungeons=3,groups=3,crafting=4,classes=5,quests=6,nav=7,options=8,leveling=10}
+local ICON_INDEX={home=0,guild=1,calendar=2,dungeons=3,groups=3,crafting=4,classes=5,quests=6,nav=7,options=8,leveling=10,legacy=11}
 local NAV_LABEL={home="Startseite",guild="Gilde",calendar="Kalender",today="Heute",alts="Meine Figuren",
-    dungeons=T("Dungeons"),groups=T("Gruppen"),crafting=T("Berufe"),classes=T("Klasse"),quests=T("Quests"),leveling=T("Leveln"),nav=T("Navi"),options=T("Optionen")}
+    dungeons=T("Dungeons"),groups=T("Gruppen"),crafting=T("Berufe"),classes=T("Klasse"),quests=T("Quests"),leveling=T("Leveln"),nav=T("Navi"),legacy=T("Klassisch"),options=T("Optionen")}
 
 local function Label(parent,content,font,x,y,width,roleOverride)
     local obj=parent:CreateFontString(nil,"OVERLAY",font or "GTFont_GameFontNormal")
@@ -96,7 +96,7 @@ function UI:SideButton(id,title)
     hover:SetColorTexture(1,1,1,.07)
     local icon=b:CreateTexture(nil,"ARTWORK")
     icon:SetSize(24,24)
-    icon:SetPoint("TOP",b,"TOP",0,-4)
+    icon:SetPoint("TOP",b,"TOP",0,-3)
     icon:SetTexture(ICONS)
     local idx=ICON_INDEX[id] or 9
     local col,row=idx%4,math.floor(idx/4)
@@ -182,7 +182,8 @@ function UI:AddNavButton(id,title)
     return tab
 end
 function UI:AddTab(id,title,builder)
-    if self.tabs[id] or #self.order>=9 then return false end
+    -- 10 Reiter: 9 + Klassisch (09.12.2026); Quests und Leveln sind nie beide da
+    if self.tabs[id] or #self.order>=10 then return false end
     local panel=CreateFrame("Frame",nil,self.frame)
     panel:SetPoint("TOPLEFT",WINDOW.contentX,-WINDOW.contentY)
     panel:SetSize(ONE.Geometry.tokens.contentWidth,ONE.Geometry.tokens.contentHeight)
@@ -598,12 +599,15 @@ local function BuildHome(panel)
         PlaceHero(heroH,rows>1)
         local y0=TOP+heroH+GAP
         local tileH=math.floor((BOTTOM-y0-(rows-1)*GAP)/rows)
-        local tileW=math.floor((W-(cols-1)*GAP)/cols)
         for i,def in ipairs(defs) do
             local col,row=(i-1)%cols,math.floor((i-1)/cols)
+            -- unvollstaendige letzte Reihe (5 Kacheln: 3 + 2): ihre Kacheln teilen sich die ganze Breite,
+            -- damit beide Reihen buendig abschliessen (09.12.2026, Kachel Klassisch)
+            local inRow=math.min(cols,#defs-row*cols)
+            local rowW=math.floor((W-(inRow-1)*GAP)/inRow)
             -- letzte Kachel einer Reihe nimmt den Rundungsrest, damit die rechte Kante buendig ist
-            local w=(col==cols-1) and (W-col*(tileW+GAP)) or tileW
-            local frame=ONE.Kit:Card(panel,col*(tileW+GAP),-(y0+row*(tileH+GAP)),w,tileH,def.title or def.id)
+            local w=(col==inRow-1) and (W-col*(rowW+GAP)) or rowW
+            local frame=ONE.Kit:Card(panel,col*(rowW+GAP),-(y0+row*(tileH+GAP)),w,tileH,def.title or def.id)
             local body=frame.body
             body.Action=function(_,label,handler,variant) return ONE.Kit:CardAction(frame,label,handler,variant) end
             local ok,refresh=pcall(def.build,frame,body,w)

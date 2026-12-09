@@ -155,6 +155,16 @@ classes.TrainerSpellPack = {
         ["Zorn|@46"] = 46,
         ["Zorn|@54"] = 54,
     },
+    HUNTER = {
+        ["Augen des Wildtiers|@14"] = 14,
+        ["Elementare aufspüren|@26"] = 26,
+        ["Feuerbrandfalle|@26"] = 26,
+        ["Mal des Jägers|@22"] = 22,
+        ["Raptorstoß|@24"] = 24,
+        ["Schlangenbiss|@26"] = 26,
+        ["Schnellfeuer|@26"] = 26,
+        ["Wildtier ängstigen|@14"] = 14,
+    },
     MAGE = {
         ["Arkane Explosion|@22"] = 22,
         ["Arkane Explosion|@30"] = 30,

@@ -10,6 +10,12 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["1.0.5"] = {
+        "Neuer Reiter Klassisch (Sanduhr): Legacy-Punkte, was als Nächstes kommt, Herausforderungen, Bäume – und wer aus der Gilde was schon hat",
+        "Klassisch › Erkunden: welche Orte dir für „Azeroth entdecken“ noch fehlen, mit Pfeil hin",
+        "Navi › Sammeln: wo es Kräuter und Erze gibt, farbig nach deiner Fertigkeit, Pfeil zur nächsten Fundstelle, auf Wunsch Sammelrunde",
+        "Eigene Tasten für Guild Trip, aufgeräumtes Minimap-Menü",
+    },
     ["1.0.4"] = {
         "Neue Version da? Guild Trip sagt es dir – über Gildenmitglieder, einmal im Chat und am Minimap-Knopf",
         "Fehler melden ohne Konto: /trip bug oder Rechtsklick auf den Minimap-Knopf › Fehler melden",

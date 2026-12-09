@@ -263,9 +263,16 @@ assert(S.events and S.events.scripts.OnEvent)
 S.events.scripts.OnEvent(S.events, "PLAYER_LEVEL_UP", 31)
 assert(S.levelSeen == 31 and S.Level() == 31)
 
--- 11) Minimap-Menue: Eintrag „Fertigkeiten“, Hoehe passt zur Zahl der Eintraege
+-- 11) Minimap-Menue (Nutzer 09.12.2026: nur Leitfaden, Fehler melden, Optionen): Fertigkeiten nicht mehr dort,
+-- aber ueber Taste und /trip erreichbar; Hoehe passt zur Zahl der Eintraege
 local mm = assert(io.open(root .. "/ONE_Core/MinimapButton.lua")):read("*a")
-assert(mm:find('{T("Fertigkeiten"),function()', 1, true) and mm:find("ONE.Skills:Toggle()", 1, true))
+assert(not mm:find('{T("Fertigkeiten"),function()', 1, true) and not mm:find('{T("Gilde"),function()', 1, true)
+    and not mm:find('{T("Klassisch"),function()', 1, true) and not mm:find('{T("Chat"),function()', 1, true))
+local n = 0
+for _ in mm:gmatch('\n        {T%("[^"]+"%),function%(%)') do n = n + 1 end
+assert(n == 3 and mm:find('{T("Leitfaden"),function()', 1, true), "drei Eintraege: " .. n)
+local kb = assert(io.open(root .. "/ONE_Core/Keybinds.lua")):read("*a")
+assert(kb:find('"GUILDTRIP_SKILLS"', 1, true) and kb:find("ONE.Skills:Toggle()", 1, true), "Taste fuer Fertigkeiten")
 assert(mm:find("menu:SetHeight(24+#items*47)", 1, true), "Menue-Hoehe wird aus der Zahl der Eintraege berechnet")
 -- Eintrag „Fehler melden“ (08.12.2026) oeffnet /trip bug, steht vor „Optionen“ (die bleiben zuletzt)
 local fm, op = mm:find('{T("Fehler melden"),function()', 1, true), mm:find('{T("Optionen"),function()', 1, true)

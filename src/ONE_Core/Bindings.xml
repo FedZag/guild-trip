@@ -1,0 +1,10 @@
+<Bindings>
+    <Binding name="GUILDTRIP_MAIN" header="GUILDTRIP" category="ADDONS">GuildTrip_Key("GUILDTRIP_MAIN")</Binding>
+    <Binding name="GUILDTRIP_TRACKER" category="ADDONS">GuildTrip_Key("GUILDTRIP_TRACKER")</Binding>
+    <Binding name="GUILDTRIPCHAT_TOGGLE" category="ADDONS">GuildTrip_Key("GUILDTRIPCHAT_TOGGLE")</Binding>
+    <Binding name="GUILDTRIP_MAP" category="ADDONS">GuildTrip_Key("GUILDTRIP_MAP")</Binding>
+    <Binding name="GUILDTRIP_SKILLS" category="ADDONS">GuildTrip_Key("GUILDTRIP_SKILLS")</Binding>
+    <Binding name="GUILDTRIP_LEGACY" category="ADDONS">GuildTrip_Key("GUILDTRIP_LEGACY")</Binding>
+    <Binding name="GUILDTRIPHELP_CALL" category="ADDONS">GuildTrip_Key("GUILDTRIPHELP_CALL")</Binding>
+    <Binding name="GUILDTRIP_BUG" category="ADDONS">GuildTrip_Key("GUILDTRIP_BUG")</Binding>
+</Bindings>

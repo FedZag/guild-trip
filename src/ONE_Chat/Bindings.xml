@@ -1,3 +1,4 @@
 <Bindings>
-    <Binding name="GUILDTRIPCHAT_TOGGLE" header="GUILDTRIPCHAT" category="ADDONS">GuildTripChat_Toggle()</Binding>
+    <!-- leer: alle Guild-Trip-Tasten stehen seit 1.0.5 in ONE_Core/Bindings.xml. Die Datei bleibt, weil WoW
+         nach einem Update ohne Neustart sonst "Couldn't open .../Bindings.xml" meldet (Spielbild 09.12.2026). -->
 </Bindings>

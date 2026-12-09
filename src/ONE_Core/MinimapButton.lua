@@ -105,24 +105,9 @@ function Mini:Initialize()
     menu:SetFrameStrata("DIALOG")
     menu:SetClampedToScreen(true)
     if ONE.Themes and ONE.Themes.RegisterPanel then ONE.Themes:RegisterPanel(menu) end
+    -- Nutzer 09.12.2026: nur was unbedingt ins Menue gehoert – Leitfaden, Fehler melden, Optionen.
+    -- Gilde, Gildenkarte, Chat, Fertigkeiten und Klassisch: Reiter, eigene Tasten, /trip-Befehle.
     local items={
-        {T("Gilde"),function()
-            if ONE.UI and ONE.UI.tabs.guild then ONE.UI:Navigate("guild")
-            else ONE:Print(T("Das Gildenmodul ist nicht installiert.")) end
-        end},
-        {T("Gildenkarte"),function()
-            local g=ONE.modules.guild
-            if g and g.OpenMap then g:OpenMap() else ONE:Print(T("Das Gildenmodul fehlt.")) end
-        end},
-        -- Guild-Trip-Chat (Modul ONE_Chat) oeffnen/schliessen
-        {T("Chat"),function()
-            local c=ONE.modules.chat
-            if c and c.Toggle and ONE:IsEnabled("chat") then c:Toggle() else ONE:Print(T("Das Chat-Modul ist nicht aktiv.")) end
-        end},
-        -- Fenster „Fertigkeiten“ (Skills.lua): alle Berufe und Waffen als Kacheln
-        {T("Fertigkeiten"),function()
-            if ONE.Skills and ONE.Skills.Toggle then ONE.Skills:Toggle() end
-        end},
         -- Leitfaden (Leitfaden.lua): was Guild Trip alles kann, mit „Zeig's mir“
         {T("Leitfaden"),function()
             if ONE.Leitfaden and ONE.Leitfaden.Toggle then ONE.Leitfaden:Toggle() end
@@ -155,7 +140,7 @@ function Mini:Initialize()
         GameTooltip:SetOwner(selfButton, "ANCHOR_LEFT")
         GameTooltip:SetText("Guild Trip |cffffffff" .. (ONE.version or "") .. "|r")
         GameTooltip:AddLine(T("Linksklick: Zentrale öffnen"), 0.85, 0.93, 1)
-        GameTooltip:AddLine(T("Rechtsklick: Menü (Gilde, Karte, Chat, Fertigkeiten, Leitfaden, Fehler melden, Optionen)"), 0.85, 0.93, 1)
+        GameTooltip:AddLine(T("Rechtsklick: Menü (Leitfaden, Fehler melden, Optionen)"), 0.85, 0.93, 1)
         GameTooltip:AddLine(T("Ziehen: am Minimap-Rand verschieben"), 0.7, 0.78, 0.84)
         for _, alert in pairs(self.alerts) do GameTooltip:AddLine("! " .. alert.text, 1, .82, 0, true) end
         GameTooltip:Show()

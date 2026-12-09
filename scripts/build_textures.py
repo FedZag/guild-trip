@@ -8,8 +8,11 @@ Erzeugt:
   src/ONE_Nav/Textures/QuestDone.tga             64x64, Quest-Symbol fertig/abgeben
   src/ONE_Nav/Textures/QuestAvailable.tga        64x64, Questgeber mit neuer Quest ("!")
   src/ONE_Nav/Textures/QuestAvailableSmall.tga   32x32, schlichtes "!" fuer die Minikarte
+  src/ONE_Nav/Textures/GatherHerb.tga/GatherOre.tga  64x64, Fundstelle Kraut/Erz (Navi › Sammeln, Weltkarte)
+  src/ONE_Nav/Textures/ExplorePlace.tga          64x64, noch nicht entdeckter Ort (Klassisch › Erkunden, Weltkarte)
 Logo: scripts/build_logo.py, Navi-Pfeil: scripts/build_nav_arrow.py.
-Aufruf: python3 scripts/build_textures.py
+Aufruf: python3 scripts/build_textures.py            (alle)
+        python3 scripts/build_textures.py explore    (nur ExplorePlace.tga)
 """
 import math
 import random
@@ -169,6 +172,62 @@ def quest_available_small():
     return out
 
 
+def explore_place():
+    """Erkunden (09.12.2026): Goldring mit Kompassstern auf dunklem Blaugruen – anders als die Quest-Symbole."""
+    N = 256
+    im = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+    c = N / 2
+    d = ImageDraw.Draw(im)
+    d.ellipse((c - 110, c - 110, c + 110, c + 110), fill=DARK + (255,))
+    d.ellipse((c - 100, c - 100, c + 100, c + 100), fill=GOLD + (255,))
+    d.ellipse((c - 78, c - 78, c + 78, c + 78), fill=(18, 58, 66, 255))
+    # Stern mit vier langen und vier kurzen Spitzen
+    pts = []
+    for i in range(16):
+        a = math.pi / 2 - i * math.pi / 8
+        r = 64 if i % 4 == 0 else (34 if i % 2 == 0 else 16)
+        pts.append((c + r * math.cos(a), c - r * math.sin(a)))
+    d.polygon(pts, fill=GOLD + (255,))
+    d.ellipse((c - 9, c - 9, c + 9, c + 9), fill=(18, 58, 66, 255))
+    out = ROOT / 'ONE_Nav' / 'Textures' / 'ExplorePlace.tga'
+    im.resize((64, 64), Image.LANCZOS).save(out)
+    return out
+
+
+def gather_pin(kind):
+    """Sammeln (09.12.2026): Fundstelle auf der Weltkarte – runde Marke mit dunklem Rand.
+    herb = gruenes Blatt auf hellem Gruen, ore = grauer Erzbrocken mit Goldader."""
+    N = 256
+    im = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+    c = N / 2
+    d = ImageDraw.Draw(im)
+    d.ellipse((c - 112, c - 112, c + 112, c + 112), fill=DARK + (255,))
+    if kind == 'herb':
+        d.ellipse((c - 98, c - 98, c + 98, c + 98), fill=(120, 196, 92, 255))
+        # Blatt: zwei Boegen, Mittelrippe, kleiner Stiel
+        leaf = [(c - 52, c + 46), (c - 40, c - 6), (c - 6, c - 44), (c + 50, c - 56), (c + 38, c - 2), (c + 2, c + 38)]
+        d.polygon(leaf, fill=(28, 92, 34, 255))
+        d.line((c - 52, c + 46, c + 46, c - 52), fill=(170, 226, 128, 255), width=8)
+        d.line((c - 52, c + 46, c - 70, c + 66), fill=(28, 92, 34, 255), width=12)
+        name = 'GatherHerb.tga'
+    else:
+        d.ellipse((c - 98, c - 98, c + 98, c + 98), fill=(168, 160, 150, 255))
+        rock = [(c - 62, c + 30), (c - 44, c - 34), (c + 4, c - 58), (c + 56, c - 26), (c + 64, c + 28), (c + 14, c + 60), (c - 36, c + 56)]
+        d.polygon(rock, fill=(70, 66, 62, 255))
+        d.line((c - 40, c + 20, c - 6, c - 12, c + 22, c + 4, c + 48, c - 22), fill=GOLD + (255,), width=12)
+        name = 'GatherOre.tga'
+    out = ROOT / 'ONE_Nav' / 'Textures' / name
+    im.resize((64, 64), Image.LANCZOS).save(out)
+    return out
+
+
 if __name__ == '__main__':
-    for path in (hero(), close_glyph(), member_pin(False), member_pin(True), quest_pin(False), quest_pin(True), quest_available(), quest_available_small()):
+    import sys
+    if sys.argv[1:] == ['explore']:
+        print('geschrieben:', explore_place())
+        sys.exit(0)
+    if sys.argv[1:] == ['gather']:
+        print('geschrieben:', gather_pin('herb'), gather_pin('ore'))
+        sys.exit(0)
+    for path in (explore_place(), gather_pin('herb'), gather_pin('ore'), hero(), close_glyph(), member_pin(False), member_pin(True), quest_pin(False), quest_pin(True), quest_available(), quest_available_small()):
         print('geschrieben:', path)

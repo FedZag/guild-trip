@@ -221,7 +221,6 @@ EN["Ich komme!"] = "On my way!"
 EN["Flüstern"] = EN["Flüstern"] or "Whisper"
 EN["Hilferuf: %s"] = "Help call: %s"
 EN["Hilferuf an die Gilde: /trip sos [Text], /trip sos aus"] = "Call the guild for help: /trip sos [text], /trip sos aus"
-EN["Hilferuf an die Gilde"] = "Call the guild for help"
 EN["Vor Terminen aus dem Kalender (Gilde und eigene) eine Chatzeile, auf Wunsch mit Hinweisfenster und Ton. Wann, stellst du darunter ein."] = "Before calendar events (guild and your own) a chat line, optionally with a notice window and sound. Set the timing below."
 
 -- Gildenchronik und „Während du weg warst“ (Chronicle.lua)

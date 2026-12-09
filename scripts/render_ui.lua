@@ -751,6 +751,7 @@ for _, id in ipairs(wanted) do
       if ns.Page then ns.Page.view = sub end
       id = mod
   end
+  if mod == "legacy" and ONE.Legacy then ONE.Legacy.view = sub id = "legacy" end   -- legacy:trees
   if id == "gear" and namespaces.ONE_Leveling and namespaces.ONE_Leveling.Guide then
       namespaces.ONE_Leveling.Guide:DB().view = "gear"
       id = "leveling"

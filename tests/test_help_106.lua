@@ -95,5 +95,5 @@ ONE.FeatureOn = function(_, id) return id ~= "guild.help" end
 H:Receive("ONEHELP1", "H|1411|5000|2500|19|x", "GUILD", "Bob")
 assert(not H.frame.shown)
 -- 10) Taste
-assert(type(_G.GuildTripHelp_Call) == "function" and _G.BINDING_NAME_GUILDTRIPHELP_CALL == "Hilferuf an die Gilde")
+assert(type(_G.GuildTripHelp_Call) == "function", "Taste (ONE_Core/Keybinds.lua) ruft das auf")
 print("OK test_help_106")

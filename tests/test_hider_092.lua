@@ -97,4 +97,35 @@ UIParent.CreateTexture = function() return Region("Texture") end
 local jp = Region("Frame") jp.CreateTexture = UIParent.CreateTexture
 local b = H:JumpButton(jp)
 assert(b.scripts.OnClick, "Knopf klickbar")
+-- Tasten nur dort, wo in WoW „Chat oeffnen“ liegt (09.12.2026: Nutzer hat Guild-Trip-Tasten auf dem Num-Block;
+-- vorher nahm der Chat Num-Enter immer)
+InCombatLockdown = function() return false end
+local wow = {OPENCHAT = {"ENTER"}, OPENCHATSLASH = {"/"}}
+GetBindingKey = function(cmd) local t = wow[cmd] or {} return t[1], t[2] end
+Chat:Settings().hideBlizzard = true
+H:Apply()
+assert(binds.ENTER == "GuildTripChatOpener" and binds["/"] == "GuildTripChatOpenerSlash", "Chat-Tasten")
+assert(binds.NUMPADENTER == nil, "Num-Enter gehoert dem Spieler (z. B. Guild-Trip-Taste)")
+-- Standard-WoW mit Num-Enter als zweiter Chat-Taste: wird mitgenommen
+wow.OPENCHAT = {"ENTER", "NUMPADENTER"}
+H:BindingsChanged()
+assert(binds.NUMPADENTER == "GuildTripChatOpener", "zweite Chat-Taste")
+-- Spieler legt „Chat oeffnen“ auf eine andere Taste: Enter wieder frei, die neue Taste oeffnet den Chat
+wow.OPENCHAT = {"CTRL-ENTER"}
+H:BindingsChanged()
+assert(binds.ENTER == nil and binds.NUMPADENTER == nil and binds["CTRL-ENTER"] == "GuildTripChatOpener", "mitgezogen")
+-- im Kampf: erst danach
+wow.OPENCHAT = {"ENTER"}
+InCombatLockdown = function() return true end
+H.wantApply = nil
+H:BindingsChanged()
+assert(H.wantApply and binds["CTRL-ENTER"], "im Kampf nichts umlegen")
+InCombatLockdown = function() return false end
+-- WoW-Chat zurueck: keine Tasten, Aenderungen der Belegung loesen nichts aus
+Chat:Settings().hideBlizzard = false
+H:Apply()
+assert(next(binds) == nil)
+H:BindingsChanged()
+assert(next(binds) == nil, "ohne Ersatz-Chat keine Tasten")
+GetBindingKey = nil
 print("OK test_hider_092")

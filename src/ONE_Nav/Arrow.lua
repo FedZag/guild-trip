@@ -354,7 +354,8 @@ function Arrow:StartPoint(label, mapID, x, y, opts)
         patrol = area and true or nil
     end
     self.probe = {name = label or T("Ziel"), mapID = mapID, x = x, y = y, service = opts and opts.service, corpse = opts and opts.corpse,
-        area = area, patrol = patrol, arrive = opts and opts.arrive, prefix = opts and opts.prefix}
+        area = area, patrol = patrol, arrive = opts and opts.arrive, prefix = opts and opts.prefix,
+        onArrive = opts and opts.onArrive}   -- Sammelrunde (Gather.lua): angekommen -> naechste Fundstelle
     self.arrivedAt, self.leftAfterArrival = nil, nil
     self:SetDelegated(self:Delegate(mapID, x, y, self.probe.name))
     self.target = self.probe.name
@@ -486,6 +487,16 @@ end
 function Arrow:CheckArrival(advice, distance)
     local now = Clock()
     if advice and advice.kind == "arrived" then
+        -- eigenes Weiter (Sammelrunde): ohne Chatzeile, das naechste Ziel setzt der Aufrufer
+        local onArrive = not self.arrivedAt and self.probe and self.probe.onArrive
+        if onArrive then
+            self.arrivedAt = now
+            if ONE.Sound and ONE.Sound.PlayAlert and not (ONE.FeatureOn and not ONE:FeatureOn("nav.arriveSound")) then
+                pcall(ONE.Sound.PlayAlert, ONE.Sound, "arriveArea")
+            end
+            pcall(onArrive)
+            return
+        end
         if not self.arrivedAt then
             self.arrivedAt = now
             if self.probe and not self.probe.corpse then

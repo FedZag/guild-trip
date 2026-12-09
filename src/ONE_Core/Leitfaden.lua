@@ -16,17 +16,21 @@ L.CHAPTERS = {
     {title = "Start", items = {
         {"Die Startseite zeigt die Termine des Tages, deine Gilde, Dungeons und den Navi-Pfeil auf einen Blick.", {tab = "home"}},
         {"Meine Figuren: Stufe, Gold, Erholt-EP und Ort aller deiner Figuren – der Gegenstands-Tooltip zeigt, wie viele davon sie in Tasche und Bank haben.", {slash = "figuren"}},
+        {"Klassisch (Legacy): wie viele Legacy-Punkte du hast, welche Herausforderung dir als Nächstes einen bringt und deine drei Bäume – nur zum Nachsehen.", {tab = "legacy"}},
+        {"Klassisch › Erkunden: welche Orte dir für „Azeroth entdecken“ noch fehlen (bringt einen Legacy-Punkt) – je Gebiet, Kontinent oder als Übersicht, mit Navi zum nächsten Ort.", {tab = "legacy-explore"}},
+        {"Alle Tasten von Guild Trip (Zentrale, Quest-Kasten, Chat, Gildenkarte, Fertigkeiten, Klassisch, Hilferuf, Fehler melden) legst du unter Esc › Optionen › Tastaturbelegung › AddOns › Guild Trip fest."},
     }},
     {title = "Kalender & Gilde", items = {
         {"Kalender mit WoW-Events, Gildenterminen und Raid-Resets. „Termin erstellen“ plant Dungeon, Raid oder Treffen mit Anmeldung, Rollen und Erinnerung.", {tab = "calendar"}},
         {"Mitgliederliste mit Suche: wer online ist und wo. Wer seinen Standort teilt, erscheint auf deiner Weltkarte.", {tab = "guild"}},
         {"Gildenchronik: Stufen, Dungeons und Berufe deiner Gilde als Zeitleiste. Beim Einloggen zeigt „Während du weg warst“, was passiert ist.", {slash = "chronik"}},
         {"WoW-Forever-Arsenal: Rechtsklick auf einen Namen › „Im Arsenal ansehen“ zeigt den Link zur Webseite der Figur zum Kopieren; „Im Arsenal“ bei den Mitgliedern den deiner Gilde, /trip arsenal deinen eigenen.", {slash = "arsenal"}},
-        {"In Not? /trip sos ruft Gildenmitglieder auf deinem Kontinent zu dir – eine eigene Taste gibt es unter Tastenbelegung › AddOns."},
+        {"In Not? /trip sos ruft Gildenmitglieder auf deinem Kontinent zu dir – eine eigene Taste gibt es unter Tastaturbelegung › AddOns › Guild Trip."},
     }},
     {title = "Navi", items = {
         {"Der Navi-Pfeil folgt echten Laufwegen zu Gildenmitgliedern, Lehrern, Händlern, Flugmeistern und Dungeon-Eingängen und sagt, ob Fliegen Zeit spart.", {tab = "nav"}},
         {"Alle Lehrer der Welt mit Suchfeld (Beruf, Waffe, Ort) – auch Waffenmeister, Reiten und Portale.", {tab = "nav-trainers"}},
+        {"Sammeln: wo es Kräuter und Erze gibt – Sorte wählen, Gebiete mit Zahl der Fundstellen, Pfeil zur nächsten; auf Wunsch als Sammelrunde und mit Fundstellen auf der Weltkarte. Einsammeln tust du selbst.", {tab = "nav-gather"}},
         {"Aussehen des Pfeils, Wegpunkte auf Minimap und Karte und Koordinaten stellst du unter Optionen › Navi ein.", {opt = "nav"}},
     }},
     {title = "Leveln", items = {

@@ -4,7 +4,33 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
-## 1.0.4 (gebaut 08.12.2026, Release-Typ: release)
+## 1.0.5 (gebaut 09.12.2026, Release-Typ: release)
+
+```
+## 1.0.5
+
+**English**
+- New: Legacy › Explore shows which places you're still missing for the "Explore Azeroth" achievement (all 43 zones, earns a Legacy Point) – for this zone, this continent or as an overview of all zones, with the Navi arrow to each place. Discovering a place prints your zone progress in chat; a zone's world map shows the missing places as a gold ring with a star – click starts the Navi (switches: Options › Navi › Explore).
+- New: Navi › Gathering shows where to find herbs and ore (about 26,000 spots from QuestieDB, Forever version): pick herbs or ore and a sort – without your own choice Guild Trip takes the best sort your profession can already gather. One row per zone with the number of spots and the distance to the nearest; the green arrow leads there. Optional gathering round (after each spot the arrow points to the next) and spots of your chosen sort on the world map (switches: Options › Navi › Gathering). You always gather yourself.
+- Gathering helps level your profession: sorts are coloured like in the game (orange = sure skill-up, yellow = usually, green = rarely, grey = none, red = skill too low). Without your own choice Guild Trip suggests the sort with a sure skill-up and the most spots ("Suggestion for skill-ups").
+- Legacy for the guild: a "Guild" column shows how many guild members with Guild Trip already completed a challenge, the tooltip names who has it and who doesn't – handy for finding companions for dungeons and raids. Only which challenges are done is sent; switch: Options › Sharing › "Share Legacy progress".
+- Minimap button: the right-click menu is tidied up and only shows Guide, Report a bug and Options. Guild, guild map, chat, skills and Legacy are in the main window, on their own keys or via /trip.
+- New tab "Legacy" (hourglass in the sidebar; also /trip legacy, own key, home page tile): your earned Legacy Points and what this character has spent, the three challenges you're closest to (from your characters' levels, profession skill, dungeons and exploring), all 65 challenges by group, the places still missing for "Explore Azeroth", and your three trees with ranks – view only, Guild Trip never spends points. A chat line when you earn a point or have one unspent (switch in Options › General).
+- New key bindings: Esc › Options › Key Bindings › AddOns › Guild Trip now has keys for the main window, quest box on/off, chat, guild map, skills, call for help and report a bug – all under one heading. Guild Trip sets no keys itself; keys you already set for chat and call for help are kept.
+- Fix: with the Guild Trip chat replacing the WoW chat, Guild Trip only takes the keys that open the chat in WoW (Enter, / or whatever you set there) – keys like Num Enter stay yours.
+
+**Deutsch**
+- Neu: Klassisch › Erkunden zeigt, welche Orte dir für den Erfolg „Azeroth entdecken“ noch fehlen (alle 43 Gebiete, bringt einen Legacy-Punkt) – für dieses Gebiet, diesen Kontinent oder als Übersicht aller Gebiete, mit dem Navi-Pfeil zu jedem Ort. Entdeckst du einen Ort, steht dein Stand im Gebiet im Chat; auf der Weltkarte eines Gebiets stehen die fehlenden Orte als Goldring mit Stern – Klick startet das Navi (Schalter: Optionen › Navi › Erkunden).
+- Neu: Navi › Sammeln zeigt, wo es Kräuter und Erze gibt (rund 26.000 Fundstellen aus QuestieDB, Forever-Fassung): Kräuter oder Erze und eine Sorte wählen – ohne eigene Wahl nimmt Guild Trip die beste Sorte, die dein Beruf schon schafft. Je Gebiet eine Zeile mit Zahl der Fundstellen und Entfernung zur nächsten, der grüne Pfeil führt hin. Auf Wunsch Sammelrunde (nach jeder Fundstelle zeigt der Pfeil zur nächsten) und Fundstellen der gewählten Sorte auf der Weltkarte (Schalter: Optionen › Navi › Sammeln). Einsammeln tust du immer selbst.
+- Sammeln hilft beim Leveln des Berufs: Sorten sind wie im Spiel gefärbt (orange = sicherer Punkt, gelb = meist, grün = selten, grau = keiner, rot = Fertigkeit zu niedrig). Ohne eigene Wahl schlägt Guild Trip die Sorte mit sicherem Punkt und den meisten Fundstellen vor („Vorschlag zum Punkten“).
+- Klassisch für die Gilde: Spalte „Gilde“ zeigt, wie viele Gildenmitglieder mit Guild Trip eine Herausforderung schon geschafft haben, der Tooltip nennt, wer sie hat und wer noch nicht – praktisch, um Mitstreiter für Dungeons und Schlachtzüge zu finden. Gesendet wird nur, welche erledigt sind; Schalter: Optionen › Teilen › „Klassisch-Fortschritt teilen“.
+- Minimap-Knopf: das Rechtsklick-Menü ist aufgeräumt und zeigt nur noch Leitfaden, Fehler melden und Optionen. Gilde, Gildenkarte, Chat, Fertigkeiten und Klassisch erreichst du über die Zentrale, die eigenen Tasten oder /trip.
+- Neuer Reiter „Klassisch“ (Sanduhr in der Symbolleiste; auch /trip klassisch, eigene Taste, Kachel auf der Startseite): deine verdienten Legacy-Punkte und was diese Figur ausgegeben hat, die drei Herausforderungen, denen du am nächsten bist (aus Stufen deiner Figuren, Berufen, Dungeons und Erkunden), alle 65 Herausforderungen nach Gruppen, die für „Azeroth entdecken“ noch fehlenden Orte und deine drei Bäume mit Rängen – nur zum Nachsehen, Guild Trip gibt nie Punkte aus. Eine Chatzeile, wenn du einen Punkt verdienst oder einen frei hast (Schalter in Optionen › Allgemein).
+- Neue Tastenbelegungen: Unter Esc › Optionen › Tastaturbelegung › AddOns › Guild Trip gibt es jetzt Tasten für die Zentrale, Quest-Kasten ein/aus, Chat, Gildenkarte, Fertigkeiten, Hilferuf und Fehler melden – alle unter einer Überschrift. Guild Trip legt selbst keine Taste fest; schon vergebene Tasten für Chat und Hilferuf bleiben erhalten.
+- Behoben: Ersetzt der Guild-Trip-Chat den WoW-Chat, übernimmt Guild Trip nur noch die Tasten, die in WoW den Chat öffnen (Enter, / oder was du dort eingestellt hast) – Tasten wie Num-Enter bleiben deine.
+```
+
+## 1.0.4 (hochgeladen 08.12.2026, Datei 10126255, Release-Typ: release)
 
 ```
 ## 1.0.4

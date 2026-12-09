@@ -233,6 +233,6 @@ do
     UI.SetSetting("launcher", false)
     L:Update()
     assert(not b.shown, "abgeschaltet")
-    assert(type(GuildTripChat_Toggle) == "function" and BINDING_NAME_GUILDTRIPCHAT_TOGGLE)
+    assert(type(GuildTripChat_Toggle) == "function", "Taste (ONE_Core/Keybinds.lua) ruft das auf")
 end
 print("OK test_chatui_090")

@@ -217,7 +217,5 @@ function Help:Initialize()
     end
 end
 
--- Tastenbelegung (Bindings.xml)
-_G.BINDING_HEADER_GUILDTRIPHELP = "Guild Trip"
-_G.BINDING_NAME_GUILDTRIPHELP_CALL = T("Hilferuf an die Gilde")
+-- Taste: ONE_Core/Bindings.xml (Keybinds.lua) ruft das auf
 function _G.GuildTripHelp_Call() Help:Call("") end

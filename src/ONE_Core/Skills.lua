@@ -16,7 +16,7 @@
 --   * graue Kacheln: Waffen, die die Klasse lernen kann, aber noch nicht kann (nur mit ONE_Classes)
 -- Klick: Beruf -> Berufe › Fehlt dir (ONE_Crafting), Waffe -> Klasse › Bewaffnung, graue Waffe -> Navi zum
 -- Waffenmeister (ONE_Classes/ONE_Nav). Fehlt ein Modul, passiert beim Klick nichts.
--- Oeffnen: /trip skills (/trip fertigkeiten) und Minimap-Rechtsklick › Fertigkeiten. ESC schliesst.
+-- Oeffnen: /trip skills (/trip fertigkeiten), eigene Taste, Leitfaden (bis 09.12.2026 auch Minimap-Menue). ESC schliesst.
 -- Wahlweise als Randleiste (Symbole + Tooltip, frei verschiebbar, Standard links) – siehe „Randleiste“ unten.
 -- Werte koennen im Kampf „geheim“ sein: dann bleibt der letzte Stand stehen, nach dem Kampf wird neu gelesen.
 -- Nur Spiel-Funktionen lesen (GetNumSkillLines/GetSkillLineInfo) – keine Blizzard-Fenster anfassen.

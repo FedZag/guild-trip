@@ -120,6 +120,8 @@ local function Distance(tc, tx, ty)
     return d, Travel.FormatDistance(d)
 end
 
+Page.Distance = Distance          -- auch fuer Klassisch › Erkunden (Explore:Items)
+
 local function SortByDistance(items)
     table.sort(items, function(a, b)
         if (a.first and 1 or 0) ~= (b.first and 1 or 0) then return a.first end
@@ -167,6 +169,10 @@ function Page:Targets(view)
             items[#items + 1] = {name = m.name, info = M.CatText(m.cats, 3), dist = dist, distText = text, merchant = m,
                 go = function() nav.Arrow:StartPoint(m.name, m.mapID, m.x, m.y, {service = true, prefix = "Zu %s"}) end}
         end
+    elseif view == "gather" then
+        -- Sammeln (Gather.lua): eine Zeile je Gebiet der gewaehlten Sorte
+        local Gt = nav.Gather
+        if Gt and Gt.Available() then return Gt:Zones((Gt:Selected())) end
     elseif view == "flights" then
         local nodes, known = nav.Flights:Nodes(), nav.Flights:Known()
         for id, node in pairs(nodes) do
@@ -181,6 +187,7 @@ function Page:Targets(view)
     end
     return SortByDistance(items)
 end
+Page.SortByDistance = SortByDistance
 
 -- Textfarbe aus der Farbrolle (text/soft/accent) – fuer Listenzellen, die je Zeile neu befuellt werden
 local function RoleColor(fs, role)
@@ -197,6 +204,7 @@ local EMPTY = {
         "Positionen erscheinen, wenn Mitglieder mit Guild Trip „Position teilen“ einschalten (Optionen › Teilen)."},
     trainers = {"Keine Lehrer bekannt.", "Das Lehrer-Verzeichnis kommt aus dem Modul Berufe. Oben rechts lässt sich wählen, welche Lehrer gezeigt werden."},
     merchants = {"Noch keine Händler bekannt.", "Guild Trip merkt sich jeden Händler, den du öffnest – mit Ort und Angebot. Mit „Händler-Funde teilen“ (Optionen › Teilen) füllt die Gilde das Verzeichnis gemeinsam."},
+    gather = {"Keine Fundstellen bekannt.", "Für diese Sorte haben die Daten keine Fundstellen. Oben rechts eine andere wählen."},
     flights = {"Noch keine Flugpunkte gemerkt.", "Öffne einmal eine Flugkarte beim Flugmeister, dann kennt Guild Trip deine Flugpunkte."},
 }
 
@@ -246,9 +254,10 @@ function Page:Build(panel)
     Tab("trainers", 126, 110)
     Tab("flights", 242, 120)
     Tab("merchants", 368, 100)
+    Tab("gather", 474, 100)
     -- 0.6.8: mit Symbolleiste stehen die Zielarten oben in der Kopfzeile – ihr Platz wird nicht freigehalten
     local headerViews = ONE.UI.SetViews and ONE.UI:SetViews("nav", {}) or false
-    if headerViews then ONE.UI:RetireButtons(tabs.guild, tabs.trainers, tabs.flights, tabs.merchants) end
+    if headerViews then ONE.UI:RetireButtons(tabs.guild, tabs.trainers, tabs.flights, tabs.merchants, tabs.gather) end
     local toolY = headerViews and rowY or (rowY - TB - GAP)
     Page.toolY = toolY
 
@@ -291,6 +300,19 @@ function Page:Build(panel)
         onChange = function() ONE.UI:Refresh() end})
     -- Haendler: links in der Werkzeugzeile, wie viele zum gewaehlten Angebot passen
     local toolInfo = Kit:Text(panel, "", "small", "soft", 0, toolY - 6, dropX - GAP, "line")
+    -- Sammeln: rechts Sorte, davor die Art (Kraeuter/Erze), links Stand und eigene Fertigkeit
+    local kindW = 120
+    local gatherNode = Kit:Dropdown(panel, {point = "TOPLEFT", x = dropX, y = toolY, width = L.dropW,
+        options = function() return nav.Gather and nav.Gather:NodeOptions() or {} end,
+        get = function() return nav.Gather and nav.Gather:OptionValue() end,
+        set = function(v) if nav.Gather then nav.Gather:SetOption(v) end end,
+        onChange = function() ONE.UI:Refresh() end})
+    local gatherKind = Kit:Dropdown(panel, {point = "TOPLEFT", x = dropX - GAP - kindW, y = toolY, width = kindW,
+        options = function() return nav.Gather and nav.Gather.KindOptions() or {} end,
+        get = function() return nav.Gather and nav.Gather:Kind() end,
+        set = function(v) if nav.Gather then nav.Gather:SetKind(v) end end,
+        onChange = function() ONE.UI:Refresh() end})
+    local gatherInfo = Kit:Text(panel, "", "small", "soft", 0, toolY - 6, dropX - 2 * GAP - kindW, "line")
 
     -- Liste in voller Hoehe: eine fuer Ansichten ohne, eine fuer Ansichten mit Werkzeugzeile
     local NAMEW, DISTW, GOW = 200, 110, 36
@@ -338,6 +360,15 @@ function Page:Build(panel)
             else
                 GameTooltip:AddLine(T("Position ungefähr – wird bestätigt, sobald jemand aus der Gilde den Lehrer anspricht."), 1, .67, .2, true)
             end
+        end
+        if it.gather then
+            local roundOn = nav.Gather:RoundOn()
+            GameTooltip:AddLine(T("Grüner Pfeil: zur nächsten Fundstelle in diesem Gebiet"), .4, 1, .6, true)
+            GameTooltip:AddLine(roundOn and T("Sammelrunde an: danach weiter zur nächsten (Optionen › Navi › Sammeln).")
+                or T("Sammelrunde aus: nur zu dieser einen (an unter Optionen › Navi › Sammeln)."), .8, .8, .8, true)
+            GameTooltip:AddLine(T("Fundstellen sind Orte, an denen es wachsen bzw. vorkommen kann – nicht immer ist gerade etwas da."), .7, .7, .7, true)
+            GameTooltip:Show()
+            return
         end
         GameTooltip:AddLine(T("Grüner Pfeil: Navi dorthin"), .4, 1, .6)
         if it.member then GameTooltip:AddLine(T("Klick: Navi, Flüstern, Einladen …"), .8, .8, .8) end
@@ -393,6 +424,10 @@ function Page:Build(panel)
         tabs.trainers:SetText(T("Lehrer"))
         tabs.flights:SetText(T("Flugmeister"))
         tabs.merchants:SetText(T("Händler"))
+        tabs.gather:SetText(T("Sammeln"))
+        local gatherOn = nav.Gather and nav.Gather.Available()
+        if gatherOn then tabs.gather:Show() else tabs.gather:Hide() if self.view == "gather" then self.view = "guild" end end
+        if self.view == "explore" then self.view = "guild" end   -- Erkunden steht seit 09.12.2026 in Klassisch
         local merchantsOn = not ONE.FeatureOn or ONE:FeatureOn("nav.merchants")
         if merchantsOn then tabs.merchants:Show() else tabs.merchants:Hide() if self.view == "merchants" then self.view = "guild" end end
         if headerViews then
@@ -400,6 +435,7 @@ function Page:Build(panel)
             local items = {{key = "guild", label = T("Gilde (%d)", counts.guild), onClick = Go},
                 {key = "trainers", label = "Lehrer", onClick = Go}, {key = "flights", label = "Flugmeister", onClick = Go}}
             if merchantsOn then items[#items + 1] = {key = "merchants", label = "Händler", onClick = Go} end
+            if gatherOn then items[#items + 1] = {key = "gather", label = "Sammeln", onClick = Go} end
             ONE.UI:SetViews("nav", items, self.view)
         end
         for id, b in pairs(tabs) do
@@ -408,7 +444,10 @@ function Page:Build(panel)
         end
         -- Werkzeugzeile nur bei Lehrern und Haendlern
         local view = self.view
-        local withTools = view == "trainers" or view == "merchants"
+        local withTools = view == "trainers" or view == "merchants" or view == "gather"
+        for _, d in ipairs({gatherNode, gatherKind}) do
+            if d.frame then if view == "gather" then d.frame:Show() d:Refresh() else d.frame:Hide() end end
+        end
         if trainerFilter.frame then
             if view == "trainers" then trainerFilter.frame:Show() trainerFilter:Refresh() else trainerFilter.frame:Hide() end
         end
@@ -421,12 +460,36 @@ function Page:Build(panel)
         local other = withTools and lists.plain or lists.tools
         other.box:Hide()
         list.box:Show()
+        -- Spaltenkoepfe: bei Sammeln Gebiet/Fundstellen statt Ziel/Wo
+        for _, l in ipairs({lists.plain, lists.tools}) do
+            if l.headers.name then l.headers.name:SetText(view == "gather" and T("GEBIET") or T("ZIEL")) end
+            if l.headers.info then l.headers.info:SetText(view == "gather" and T("FUNDSTELLEN") or T("WO")) end
+        end
         list:SetItems(items)
         Page.activeList = list
         if view == "merchants" then
             toolInfo:SetText(T("Gefunden: %d", #items)) toolInfo:Show()
         else
             toolInfo:Hide()
+        end
+        if view == "gather" then
+            local Gt = nav.Gather
+            local node, chosen = Gt:Selected()
+            local n = node and Gt.Count(node) or 0
+            local skill = Gt.Skill(Gt:Kind())
+            local prof = Gt:Kind() == "ore" and T("Bergbau") or T("Kräuterkunde")
+            local c = Gt.Color(node, skill)
+            local parts = {}
+            if node then
+                local name = c and ("|cff" .. Gt.COLORS[c] .. Gt.Name(node) .. "|r") or Gt.Name(node)
+                parts[1] = chosen and T("%s: %d Fundstellen in %d Gebieten", name, n, #items) or T("Vorschlag zum Punkten: %s", name)
+            end
+            if c then parts[#parts + 1] = T(Gt.COLOR_TEXT[c]) end
+            parts[#parts + 1] = skill and T("dein %s: %d", prof, skill) or T("%s nicht gelernt", prof)
+            gatherInfo:SetText(table.concat(parts, "  ·  "))
+            gatherInfo:Show()
+        else
+            gatherInfo:Hide()
         end
         if #items == 0 then
             local e = EMPTY[view]
@@ -495,5 +558,6 @@ function Page:Register()
         opt({id = "navReset", section = "Pfeil", order = 13, kind = "button", label = "Pfeil über die Figur setzen",
             onClick = function() nav.Arrow:Create() nav.Arrow:ResetPosition() end})
     end
+    if ONE.UI.AddAlias then ONE.UI:AddAlias("nav-gather", "nav", function() Page.view = "gather" end) end
     return ONE.UI:AddTab("nav", T("Navi"), function(panel) return self:Build(panel) end)
 end

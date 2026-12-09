@@ -91,7 +91,5 @@ function Launcher:Update()
     if n > 0 then b.badgeBg:Show() b.badge:Show() else b.badgeBg:Hide() b.badge:Hide() end
 end
 
--- Taste (Bindings.xml ruft das auf)
-_G.BINDING_HEADER_GUILDTRIPCHAT = "Guild Trip"
-_G.BINDING_NAME_GUILDTRIPCHAT_TOGGLE = T("Guild-Trip-Chat öffnen/schließen")
+-- Taste: ONE_Core/Bindings.xml (Keybinds.lua) ruft das auf
 function _G.GuildTripChat_Toggle() UI:Toggle() Launcher:Update() end

@@ -18,6 +18,7 @@ S.CHECKS = {
         "IsQuestCompletable", "GetNumAvailableQuests", "SelectAvailableQuest", "SelectActiveQuest"}},
     {"Begleitquests", {"SetRaidTarget", "GetRaidTargetIndex", "UnitGUID", "C_QuestLog.GetQuestTagInfo"}},
     {"Navi", {"C_Map.GetBestMapForUnit", "C_Map.GetPlayerMapPosition", "C_Map.GetMapInfo", "C_Map.GetWorldPosFromMapPos"}},
+    {"Erkunden", {"GetAchievementNumCriteria", "GetAchievementCriteriaInfo"}},
     {"Gilde", {"GetGuildRosterInfo", "GetNumGuildMembers", "IsInGuild", "C_GuildInfo.GuildRoster|GuildRoster"}},
     {"Addon-Nachrichten", {"C_ChatInfo.SendAddonMessage", "C_ChatInfo.RegisterAddonMessagePrefix"}},
     {"Chat", {"ChatFrame_AddMessageEventFilter|ChatFrameUtil.AddMessageEventFilter"}},

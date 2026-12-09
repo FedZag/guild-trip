@@ -4,7 +4,7 @@ local function T(text, ...) if ONE.T then return ONE.T(text, ...) end if select(
 
 -- Andere AddOns haben eigene Namespace-Tabellen. Die Bruecke ist nur das Core-API.
 _G.ProjectONE = ONE
-ONE.version = "1.0.4"
+ONE.version = "1.0.5"
 ONE.modules = {}
 ONE.moduleOrder = {}
 ONE.slashCommands = {}
@@ -170,6 +170,7 @@ function ONE:Initialize()
     if self.Alts then self.Alts:Initialize() end
     if self.Skills then self.Skills:Initialize() end
     if self.Leitfaden then self.Leitfaden:Initialize() end
+    if self.Legacy then self.Legacy:Initialize() end
     if self.Armory then pcall(self.Armory.Initialize, self.Armory) end
     if self.Graphics then self.Graphics:Initialize() end
     -- alle eigenen Fenster durch Ziehen an Kanten/Ecken vergroesserbar (sobald es sie gibt)

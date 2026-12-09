@@ -31,4 +31,9 @@ ONE:RegisterModule("leveling", {
     OwnsQuestTab = function() return not ONE.IsEnabled or ONE:IsEnabled("leveling") end,
     Replan = function() return lev.Guide:Replan() end,
     OpenSettings = function() lev.Settings:Open() end,
+    -- Taste „Quest-Kasten ein/aus“ (ONE_Core/Keybinds.lua): gleiche Einstellung wie Optionen › Kasten anzeigen
+    ToggleTracker = function()
+        local S = lev.Settings
+        S:Set("tracker", not S.Value({key = "tracker", default = true}))
+    end,
 })

@@ -426,7 +426,7 @@ def worn_tab(preview=None):
     rng = old
 
 
-TAB_ICONS = ['home', 'guild', 'calendar', 'dungeons', 'crafting', 'classes', 'quests', 'nav', 'options', 'book', 'leveling']
+TAB_ICONS = ['home', 'guild', 'calendar', 'dungeons', 'crafting', 'classes', 'quests', 'nav', 'options', 'book', 'leveling', 'legacy']
 
 
 def tab_icons(preview=None):
@@ -471,6 +471,10 @@ def tab_icons(preview=None):
             E(-14, -14, 14, 14); E(-4, -4, 4, 4, fill=True)
         elif name == 'leveling':   # Leveln: zwei Winkel nach oben unter einem Balken (Stufenaufstieg)
             L(-14, -21, 14, -21); L(-17, 2, 0, -14, 17, 2); L(-17, 19, 0, 3, 17, 19)
+        elif name == 'legacy':     # Klassisch (Legacy): Sanduhr – Vermaechtnis ueber alle Figuren (09.12.2026)
+            L(-15, -22, 15, -22); L(-15, 22, 15, 22)
+            P(-12, -22, 12, -22, 2, 0, 12, 22, -12, 22, -2, 0)
+            P(-6, 16, 6, 16, 0, 6, fill=True)
         else:   # book
             R(-18, -14, 0, 16); R(0, -14, 18, 16); L(0, -14, 0, 16)
     for i, name in enumerate(TAB_ICONS):
@@ -490,7 +494,7 @@ def tab_icons(preview=None):
         cell.alpha_composite(shadow)
         cell.alpha_composite(gold)
         sheet.alpha_composite(cell, ((i % 4) * C, (i // 4) * C))
-    out = ROOT / 'TabIcons.tga'
+    out = ROOT.parent / 'Common' / 'TabIcons.tga'     # seit dem Ende des Buch-Looks liegt das Blatt in Common
     sheet.resize((256, 256), Image.LANCZOS).save(out, compression='tga_rle')
     print('geschrieben:', out)
     if preview:
@@ -647,6 +651,9 @@ if __name__ == '__main__':
     p = sys.argv[1] if len(sys.argv) > 1 else None
     if p == '--wear':        # nur das Abrieb-Bild neu erzeugen
         wear(sys.argv[2] if len(sys.argv) > 2 else None)
+        sys.exit(0)
+    if p == '--icons':       # nur die Goldsymbole der Symbolleiste (Textures/Common/TabIcons.tga)
+        tab_icons(sys.argv[2] if len(sys.argv) > 2 else None)
         sys.exit(0)
     if p == '--tabs':        # nur Buch (Einrisse), Lederreiter und Symbole neu erzeugen
         q = sys.argv[2] if len(sys.argv) > 2 else None

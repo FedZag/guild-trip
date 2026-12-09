@@ -11,6 +11,15 @@ crafting.TrainerPack = {
         x = 0.493,
         y = 0.182,
     },
+    ["Alodan der Hoffnungsvolle"] = {
+        area = "Thunder Bluff",
+        faction = "Horde",
+        kind = "class",
+        map = 1456,
+        what = "Paladinlehrer",
+        x = 0.254,
+        y = 0.147,
+    },
     ["Anastasia Hartwell"] = {
         area = "Undercity",
         faction = "Horde",
@@ -25,9 +34,9 @@ crafting.TrainerPack = {
         faction = "Horde",
         kind = "weapon",
         map = 1456,
-        weapons = {staff = true},
+        weapons = {gun = true, mace1 = true, staff = true},
         what = "Waffenmeister",
-        x = 0.412,
+        x = 0.41,
         y = 0.623,
     },
     ["Apotheker Renferrel"] = {
@@ -154,6 +163,15 @@ crafting.TrainerPack = {
         x = 0.559,
         y = 0.37,
     },
+    ["Christoph Walker"] = {
+        area = "Undercity",
+        faction = "Horde",
+        kind = "class",
+        map = 1458,
+        what = "Kriegerlehrer",
+        x = 0.471,
+        y = 0.154,
+    },
     ["Clyde Kellen"] = {area = "Tirisfal", kind = "other", map = 1420, what = "Angler", x = 0.671, y = 0.511},
     ["Dan Golthas"] = {
         area = "Undercity",
@@ -171,7 +189,7 @@ crafting.TrainerPack = {
         map = 1454,
         what = "Magielehrerin",
         x = 0.385,
-        y = 0.861,
+        y = 0.86,
     },
     ["Doktor Herbert Halsey"] = {
         area = "Undercity",
@@ -269,6 +287,14 @@ crafting.TrainerPack = {
         x = 0.76,
         y = 0.735,
     },
+    ["Garan Sunstrider"] = {
+        area = "Mulgore",
+        kind = "profession",
+        map = 1412,
+        what = "Lehrlingskräuterkunde",
+        x = 0.442,
+        y = 0.779,
+    },
     ["Garen Largo"] = {
         area = "Undercity",
         faction = "Horde",
@@ -293,7 +319,7 @@ crafting.TrainerPack = {
         map = 1454,
         what = "Verzauberkunstexperte",
         x = 0.538,
-        y = 0.385,
+        y = 0.384,
     },
     Gorg = {area = "Flusslande", kind = "other", map = 2548, what = "Koch", x = 0.586, y = 0.445},
     ["Graham Van Talen"] = {
@@ -437,14 +463,23 @@ crafting.TrainerPack = {
         x = 0.52,
         y = 0.437,
     },
+    ["Kardris Dreamseeker"] = {
+        area = "Orgrimmar",
+        faction = "Horde",
+        kind = "class",
+        map = 1454,
+        what = "Schamanenlehrerin",
+        x = 0.388,
+        y = 0.365,
+    },
     Karolek = {
         area = "Orgrimmar",
         faction = "Horde",
         kind = "other",
         map = 1454,
         what = "Lederverarbeitungsexperte",
-        x = 0.629,
-        y = 0.444,
+        x = 0.628,
+        y = 0.445,
     },
     ["Kary Thunderhorn"] = {
         area = "Thunder Bluff",
@@ -483,6 +518,15 @@ crafting.TrainerPack = {
         x = 0.511,
         y = 0.425,
     },
+    ["Komin Winterhoof"] = {
+        area = "Thunder Bluff",
+        faction = "Horde",
+        kind = "profession",
+        map = 1456,
+        what = "Lehrlingskräuterkunde",
+        x = 0.5,
+        y = 0.399,
+    },
     Kragg = {
         area = "Schlingendorntal",
         kind = "class",
@@ -516,6 +560,7 @@ crafting.TrainerPack = {
         x = 0.745,
         y = 0.43,
     },
+    ["Lanka Farshot"] = {area = "Mulgore", kind = "class", map = 1412, what = "Jägerlehrer", x = 0.439, y = 0.764},
     ["Lau'Tiki"] = {
         area = "Durotar",
         faction = "Horde",
@@ -562,6 +607,15 @@ crafting.TrainerPack = {
         what = "Magielehrerin",
         x = 0.425,
         y = 0.69,
+    },
+    Mak = {
+        area = "Thunder Bluff",
+        faction = "Horde",
+        kind = "other",
+        map = 1456,
+        what = "Lederverarbeitungsgeselle",
+        x = 0.423,
+        y = 0.434,
     },
     Makaru = {
         area = "Orgrimmar",
@@ -642,6 +696,7 @@ crafting.TrainerPack = {
         x = 0.406,
         y = 0.681,
     },
+    ["Nyalah Brightfire"] = {area = "Die Insel Zephras", kind = "other", map = 2521, what = "Köchin", x = 0.607, y = 0.727},
     ["Ormak Grimshot"] = {
         area = "Orgrimmar",
         faction = "Horde",
@@ -669,6 +724,15 @@ crafting.TrainerPack = {
         x = 0.567,
         y = 0.737,
     },
+    ["Pand Stonebinder"] = {
+        area = "Thunder Bluff",
+        faction = "Horde",
+        kind = "class",
+        map = 1456,
+        what = "Lehrer für Erste Hilfe",
+        x = 0.294,
+        y = 0.213,
+    },
     Pephredo = {
         area = "Orgrimmar",
         faction = "Horde",
@@ -686,6 +750,7 @@ crafting.TrainerPack = {
         x = 0.511,
         y = 0.281,
     },
+    ["Pyall Silentstride"] = {area = "Mulgore", kind = "other", map = 1412, what = "Koch", x = 0.45, y = 0.617},
     Qeeju = {area = "Ashenvale", kind = "other", map = 1440, what = "Stallmeister", x = 0.733, y = 0.61},
     ["Rand Rhobart"] = {
         area = "Tirisfal",
@@ -704,6 +769,7 @@ crafting.TrainerPack = {
         x = 0.542,
         y = 0.42,
     },
+    ["Reban Freerunner"] = {area = "Mulgore", kind = "other", map = 1412, what = "Tierausbilder", x = 0.468, y = 0.597},
     ["Rhiannon Davis"] = {
         area = "Undercity",
         faction = "Horde",
@@ -855,6 +921,15 @@ crafting.TrainerPack = {
         x = 0.442,
         y = 0.456,
     },
+    ["Thrag Stonehoof"] = {
+        area = "Thunder Bluff",
+        faction = "Horde",
+        kind = "profession",
+        map = 1456,
+        what = "Schmiedekunstlehrling",
+        x = 0.396,
+        y = 0.567,
+    },
     Thund = {
         area = "Orgrimmar",
         faction = "Horde",
@@ -947,6 +1022,7 @@ crafting.TrainerPack = {
         x = 0.587,
         y = 0.868,
     },
+    ["Uthan Stillwater"] = {area = "Mulgore", kind = "other", map = 1412, what = "Angler", x = 0.442, y = 0.638},
     ["Uthel'nay"] = {
         area = "Orgrimmar",
         faction = "Horde",
@@ -955,6 +1031,14 @@ crafting.TrainerPack = {
         what = "Magielehrer",
         x = 0.39,
         y = 0.863,
+    },
+    ["Vartha Rockmane"] = {
+        area = "Mulgore",
+        kind = "class",
+        map = 1412,
+        what = "Bergbaulehrerin in Ausbildung",
+        x = 0.444,
+        y = 0.784,
     },
     ["Vater Lankester"] = {
         area = "Undercity",
@@ -973,6 +1057,15 @@ crafting.TrainerPack = {
         x = 0.601,
         y = 0.525,
     },
+    Vhan = {
+        area = "Thunder Bluff",
+        faction = "Horde",
+        kind = "profession",
+        map = 1456,
+        what = "Lehrlingsschneiderei",
+        x = 0.439,
+        y = 0.443,
+    },
     ["Victor Ward"] = {
         area = "Undercity",
         faction = "Horde",
@@ -981,6 +1074,14 @@ crafting.TrainerPack = {
         what = "Schneidergeselle",
         x = 0.705,
         y = 0.302,
+    },
+    ["Vira Younghoof"] = {
+        area = "Mulgore",
+        kind = "class",
+        map = 1412,
+        what = "Lehrerin für Erste Hilfe",
+        x = 0.46,
+        y = 0.639,
     },
     Waldor = {
         area = "Die Höhlen des Wehklagens",
@@ -1009,6 +1110,15 @@ crafting.TrainerPack = {
         x = 0.666,
         y = 0.15,
     },
+    ["Xon'cha"] = {
+        area = "Orgrimmar",
+        faction = "Horde",
+        kind = "other",
+        map = 1454,
+        what = "Stallmeister",
+        x = 0.7,
+        y = 0.152,
+    },
     ["Xor'juul"] = {
         area = "Orgrimmar",
         faction = "Horde",
@@ -1018,6 +1128,7 @@ crafting.TrainerPack = {
         x = 0.671,
         y = 0.202,
     },
+    ["Yaw Sharpmane"] = {area = "Mulgore", kind = "class", map = 1412, what = "Jägerlehrer", x = 0.469, y = 0.597},
     Yelmak = {
         area = "Orgrimmar",
         faction = "Horde",
@@ -1025,7 +1136,7 @@ crafting.TrainerPack = {
         map = 1454,
         what = "Alchimieexperte",
         x = 0.567,
-        y = 0.334,
+        y = 0.333,
     },
     Zamja = {
         area = "Orgrimmar",
