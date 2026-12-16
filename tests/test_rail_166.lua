@@ -170,6 +170,21 @@ assert(wb.rise == wbRise and wb.sticky, "steht still, waehrend die anderen steig
 wb.scripts.OnEnter(wb)
 assert(not wb.sticky and (Chat.unread[wb.view] or 0) == 0, "Maus drueber: gelesen, steigt auf")
 R:DropBubble(wb)
+-- Spielbild 10.12.2026: zwei Fluester-Blasen derselben Person zugleich gelesen -> lagen uebereinander
+local saved = {}
+for _, b in ipairs(R.bubbles) do saved[#saved + 1] = b end
+local w1 = R:AddBubble({kind = "whisper", author = "Twilight", text = "ja", time = clock}, "w:Twilight", false)
+local w2 = R:AddBubble({kind = "whisper", author = "Twilight", text = "welcher denn =?", time = clock}, "w:Twilight", false)
+assert(w1.sticky and w2.sticky)
+local function Y(b) return b.points[#b.points][5] end
+assert(Y(w1) ~= Y(w2), "stehend uebereinander gestapelt, nicht deckungsgleich")
+Chat.unread["w:Twilight"] = nil
+R:Tick(.016)
+assert(not w1.sticky and not w2.sticky, "beide gelesen: steigen")
+local lo, hi = math.min(Y(w1), Y(w2)), math.max(Y(w1), Y(w2))
+local lower = Y(w1) < Y(w2) and w1 or w2
+assert(hi - lo >= lower:GetHeight(), "nach dem Loslassen nicht uebereinander: " .. lo .. " / " .. hi)
+R:DropBubble(w1) R:DropBubble(w2)
 assert(R.bubbles[#R.bubbles].text.text:find("Zeile 5", 1, true), "neueste zuletzt")
 -- unten die neueste, darueber die aelteren; oben blasser
 local low, high = R.bubbles[#R.bubbles], R.bubbles[1]

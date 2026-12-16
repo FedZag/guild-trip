@@ -176,6 +176,38 @@ r = H.Decide(c, {zone = 1411})
 assert(r.grindTo == 11 and r.ahead == 2 and Rank(r, "obj:103") and next(r.gates), "kleine Luecke (1500 EP): kurz hauen bis 11")
 assert(r.waiting and not r.waiting[103], "103 ist im Plan")
 
+-- 7c) Endspurt (Nutzer 13.12.2026 „Ja, einbauen“; Allianz um 59: Kasten war leer): nirgends etwas, auch nicht +3,
+-- und kurzes Hauen reicht nicht -> ganze Stufen hauen, im spaetesten Gebiet der Folge, in dem am fruehesten
+-- wieder etwas geht (Brachland und Steinkrallen ab 13: Steinkrallen, das hoehere); erst dorthin reisen
+-- (Blick hoechstens H.AHEAD_MAX Stufen voraus – so weit reicht die Questliste; bei 59 also alles bis 60)
+quests[401] = Q(13, 13, 21, 21, {31})
+quests[402] = Q(13, 13, 41, 41, {42})
+r = H.Decide(Ctx(10, 1411, .1, .1, Only({401, 402})), {zone = 1411})
+assert(r.zone == 1442 and r.endGrind and r.grindTo == 13 and Rank(r, "accept:402") and next(r.gates),
+    "Endspurt: Steinkrallen, hauen bis 13 (ist " .. tostring(r.zone) .. "/" .. tostring(r.grindTo) .. ")")
+-- gibt es kurz darueber (+3) noch etwas, bleibt es beim alten Weg (kein Endspurt)
+quests[403] = Q(13, 10, 1, 1, {11})
+r = H.Decide(Ctx(10, 1411, .1, .1, Only({401, 402, 403})), {zone = 1411})
+assert(r.zone == 1411 and not r.endGrind and r.ahead == 3, "mit Quest bis +3 kein Endspurt")
+-- Stufe 60: nie
+r = H.Decide(Ctx(60, 1411, .1, .1, Only({})), {zone = 1411})
+assert(not r.endGrind and not r.grindTo, "auf Stufe 60 kein Endspurt")
+quests[401], quests[402], quests[403] = nil, nil, nil
+-- Planer: Endspurt-Hauen liegt im Zielgebiet (Pfeil dorthin), nicht da, wo man steht
+do
+    local c7 = Ctx(10, 1411, .1, .1, Only({402}))
+    quests[402] = Q(13, 13, 41, 41, {42})
+    local hr = H.Decide(c7, {zone = 1411})
+    c7.route, c7.flow, c7.hubs = true, true, true
+    c7.follow, c7.followLoops, c7.routeGates, c7.endGrind = hr.follow, hr.loops, hr.gates, hr.endGrind
+    c7.grindMax = 3000
+    local plan = P:Plan(c7)
+    local g
+    for _, s in ipairs(plan and plan.steps or {}) do if s.kind == "grind" then g = s break end end
+    assert(g and g.final and g.lvl == 13 and g.mapID == 1442 and g.world, "Hau-Schritt im Zielgebiet (Steinkrallen) mit Ort")
+    quests[402] = nil
+end
+
 -- 7b) Botengang mit Abgabe in der Stadt, letzter Stuetzpunkt auf einem anderen Kontinent (Spielnachstellung Zwerg,
 -- Hinterland -> Sturmwind, 26.11.2026: Fuehrung stand still): Abgabe trotzdem planen
 quests[204] = Q(43, 38, 21, 51, {})

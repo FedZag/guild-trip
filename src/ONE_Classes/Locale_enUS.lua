@@ -679,7 +679,9 @@ EN["Prüfen, warum „Buffen in der Nähe“ niemanden zeigt"] = "Check why \"Bu
 EN["Für Buffs bedanken (Emote)"] = "Thank players for buffs (emote)"
 EN["Bufft dich ein anderer Spieler, antwortet Guild Trip mit einem WoW-Emote an ihn – z. B. „Grimmbart dankt Lunara.“, „verbeugt sich“, „jubelt“ oder „winkt“. Das sehen alle in der Nähe. Höchstens einmal je Spieler in 15 Minuten, nicht für deine Gruppe, nicht im Kampf."] = "When another player buffs you, Guild Trip answers with a WoW emote at them – e.g. \"Grimmbart thanks Lunara.\", bows, cheers or waves. Everyone nearby sees it. At most once per player in 15 minutes, not for your group, not in combat."
 -- Raid-Skillungen (19.11.2026)
-EN["Raid-Skillung vorläufig – Stand vor der Raid-Öffnung am 9.12."] = "Raid build provisional – as of before raids open on 9 Dec."
+EN["Raid-Skillung"] = "Raid build"
+EN["Raid-Skillung (Schutz/Tank)"] = "Raid build (Protection/tank)"
+EN["Raid-Skillung (Bär und Katze)"] = "Raid build (bear and cat)"
 EN["Arkan: Waffenverzauberung „Offenbarung“ (etwa 3–4 Gold) – trifft ein Zauber nicht kritisch, trifft der nächste sicher kritisch; laut Spielerberichten hält das über den ganzen Blizzard."] = "Arcane: weapon enchant “Revelation” (about 3–4 gold) – when a spell fails to crit, the next one is a sure crit; players report it lasts the whole Blizzard."
 EN["Arkan: Intelligenz vor Zauberschaden – Arkaner Zorn wird mit jedem Punkt Mana stärker."] = "Arcane: Intellect before spell damage – Arcane Wrath grows stronger with every point of mana."
 EN["Erste Hilfe lernen: Magier können sich nicht heilen, Verbände sparen Pausen."] = "Learn First Aid: mages cannot heal themselves, bandages save downtime."

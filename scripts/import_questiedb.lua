@@ -223,6 +223,20 @@ local TRIGGER = 9000000
 -- Questarten (zoneOrSort < 0) der Feiertage und Weltereignisse (Classic QuestSort)
 local HOLIDAY = {[-22] = true, [-41] = true, [-364] = true, [-365] = true, [-366] = true, [-368] = true, [-369] = true,
     [-370] = true, [-374] = true, [-375] = true, [-376] = true, [-1001] = true, [-1002] = true, [-1003] = true, [-1005] = true}
+-- Stoff-Spenden der Hauptstaedte ("A Donation of Wool/Silk/Mageweave/Runecloth", "Additional Runecloth"):
+-- wiederholbare Ruf-Abgaben (Stufe 60, ab 12), einziges Ziel Stoff abgeben – keine Quests zum Leveln. Die
+-- Simulation schickte sonst um Stufe 59 zum Stoffsammeln (13.12.2026: 958 min in einem Schritt). Kein
+-- Questie-Kennzeichen dafuer, daher: nur Stoff als Ziel UND Questart = Hauptstadt.
+local CLOTH = {[2592] = true, [4306] = true, [4338] = true, [14047] = true}
+local CAPITAL = {[1519] = true, [1537] = true, [1657] = true, [1497] = true, [1637] = true, [1638] = true}
+local function ClothDonation(d)
+    local o = d[10]
+    if not CAPITAL[d[17] or 0] or type(o) ~= "table" or o[1] or o[2] or o[5] or type(o[3]) ~= "table" or not o[3][1] then
+        return false
+    end
+    for _, it in ipairs(o[3]) do if not CLOTH[it[1]] then return false end end
+    return true
+end
 for _, id in ipairs(ids) do
     local d = quests[id]
     local starts = Unique(Starters(d[2]))
@@ -238,7 +252,7 @@ for _, id in ipairs(ids) do
     -- Feiertage/Weltereignisse (an der Questart erkannt) und Quests ohne Geber (nur Gegenstand) auslassen.
     -- NICHT specialFlags 2: das heisst bei Questie "wird durch ein Ereignis abgeschlossen" (Begleit- und
     -- Erkundungsquests wie 155 "Die Bruderschaft der Defias") – bis 17.11.2026 fielen so 188 normale Quests weg.
-    if HOLIDAY[d[17] or 0] or (#starts == 0 and not startItem) then
+    if HOLIDAY[d[17] or 0] or (#starts == 0 and not startItem) or ClothDonation(d) then
         skipped = skipped + 1
     else
         local givers = {}

@@ -25,6 +25,7 @@ local function Slice() local f = H.Slice if f then f() end end
 H.AHEAD = 2          -- Quests erledigen bis so viele Stufen ueber der eigenen (Nutzer 26.11.: erst "1 reicht", nach
                      -- der Messung (+1 macht die vielen Gebietswechsel) am selben Tag: "stell auf 2 stufen um"; gelb im Spiel)
 H.AHEAD_MAX = 3      -- Notfall (nirgends etwas, Hauen waere zu lang): schrittweise bis hierhin
+H.MAX_LEVEL = 60     -- Hoechststufe (Endspurt-Hauen nur darunter)
 H.GRIND_XP = 3000    -- hoechstens so viele EP Monster hauen ("ein paar tausend EP sind ok, aber nicht ganze Stufen")
 H.GRIND_SHARE = .4   -- ... und hoechstens dieser Teil der aktuellen Stufe
 H.HUB_R = 200        -- Questgeber so nah beieinander (yd, Kette) bilden einen Stuetzpunkt
@@ -646,24 +647,26 @@ function H.Decide(ctx, state, later)
         if not q.pre then return nil end
         return math.max(Need(q.e[1], a), Need((q.e[2] or 0) + a, a))
     end
-    local zone, ahead, lvUse, grindTo
+    local zone, ahead, lvUse, grindTo, endGrind
     local cur = state.zone
     if not cur then
         -- Anfang: das Gebiet, in dem man steht (wenn es in der Folge vorkommt), sonst das erste der Folge
         if here and inOrder[here[4]] then cur = here[4] end
     end
     -- im angefangenen Gebiet bleiben, solange dort etwas passt (auch nur eine Quest)
-    if cur and inOrder[cur] and #Work(cur, L, H.AHEAD) > 0 then zone, ahead = cur, H.AHEAD end
+    -- why: welcher Zweig das Gebiet gewaehlt hat (Fehlersuche, steht im Ergebnis und in emptyDiag)
+    local why
+    if cur and inOrder[cur] and #Work(cur, L, H.AHEAD) > 0 then zone, ahead, why = cur, H.AHEAD, "bleiben" end
     for a = H.AHEAD, H.AHEAD_MAX do Slice()
         if zone then break end
-        if a > H.AHEAD and cur and inOrder[cur] and #Work(cur, L, a) > 0 then zone, ahead = cur, a break end
+        if a > H.AHEAD and cur and inOrder[cur] and #Work(cur, L, a) > 0 then zone, ahead, why = cur, a, "bleiben+" break end
         -- sonst das erste Gebiet der Folge mit mindestens H.ZONE_MIN passenden Quests (schon verlassen: H.REVISIT_MIN)
         -- (das Gebiet, aus dem man gerade hierher kam, nur wenn sonst nichts passt: kein A -> B -> A -> B)
         local left = state.left or {}
         for pass = 1, 2 do
             for _, z in ipairs(order) do
                 if z ~= cur and (pass == 2 or z ~= state.from) and #Work(z, L, a) >= (left[z] and H.REVISIT_MIN or H.ZONE_MIN) then
-                    zone, ahead = z, a
+                    zone, ahead, why = z, a, "folge"
                     break
                 end
             end
@@ -695,7 +698,7 @@ function H.Decide(ctx, state, later)
                 local need = bz == cur and 1 or H.ZONE_MIN
                 while #Work(bz, lv, a) < need and P.XPTo(L, me.xp or 0, me.xpMax, 0, lv + 1) <= grindMax do lv = lv + 1 end
                 if #Work(bz, lv, a) >= need and P.XPTo(L, me.xp or 0, me.xpMax, 0, lv) <= grindMax then
-                    zone, ahead, lvUse, grindTo = bz, a, lv, lv
+                    zone, ahead, lvUse, grindTo, why = bz, a, lv, lv, "hauen"
                     break
                 end
             end
@@ -707,11 +710,27 @@ function H.Decide(ctx, state, later)
         local bestN = 0
         for _, z in ipairs(order) do Slice()
             local n = #Work(z, L, H.AHEAD_MAX)
-            if n > bestN then zone, ahead, bestN = z, H.AHEAD_MAX, n end
+            if n > bestN then zone, ahead, bestN, why = z, H.AHEAD_MAX, n, "ausweg" end
         end
     end
+    if not zone and L < H.MAX_LEVEL and (me.xpMax or 0) > 0 then
+        -- Endspurt (Nutzer 13.12.2026 „Ja, einbauen“): nirgends eine passende Quest, auch nicht +3 Stufen und nicht
+        -- mit kurzem Hauen (Allianz um 59: der Kasten war leer, vorher schickte er zum Stoff-Spenden). Nur dann
+        -- ausnahmsweise ganze Stufen hauen – im Gebiet der Folge, in dem am fruehesten wieder etwas geht.
+        -- (Q2 reicht nur H.AHEAD_MAX Stufen voraus – bei 59 also alles bis 60; groessere Luecken bleiben wie bisher)
+        -- (von hinten: bei gleicher Stufe das spaetere, hoehere Gebiet der Folge – dort passen die Gegner)
+        local bestLv
+        for i = #order, 1, -1 do Slice()
+            local z = order[i]
+            for lv = L + 1, H.MAX_LEVEL do
+                if bestLv and lv >= bestLv then break end
+                if #Work(z, lv, H.AHEAD) > 0 then bestLv, zone = lv, z break end
+            end
+        end
+        if bestLv then ahead, lvUse, grindTo, endGrind, why = H.AHEAD, bestLv, bestLv, true, "endspurt" end
+    end
     lvUse = lvUse or L
-    local res = {zone = zone, ahead = ahead or H.AHEAD, follow = {}, loops = {}, gates = {}, waiting = {}, keys = {}, level = L}
+    local res = {why = why, zone = zone, ahead = ahead or H.AHEAD, follow = {}, loops = {}, gates = {}, waiting = {}, keys = {}, level = L}
     if not zone then
         state.zone = cur
         res.zone = cur
@@ -1127,6 +1146,8 @@ function H.Decide(ctx, state, later)
     if grindTo and path[1] then
         for _, st0 in ipairs(path) do res.gates[st0.key] = grindTo end
         res.grindTo = grindTo
+        -- Endspurt: erst ins Gebiet reisen, dort hauen (nicht da, wo man gerade steht)
+        res.endGrind = endGrind
     end
     -- Quests im Log, die warten (zu hoch, anderes Gebiet): kein "Nicht im Plan"
     for _, q in ipairs(Q2) do

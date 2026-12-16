@@ -101,7 +101,7 @@ do
             sum = sum + step[2]
         end
         assert(sum == 51, r[1] .. " " .. r[2] .. ": " .. sum .. " Punkte")
-        assert(b.talentsNote and b.talentsNote:find("vorläufig"), r[1] .. " " .. r[2] .. ": als vorlaeufig gekennzeichnet")
+        assert(b.talentsNote and b.talentsNote:find("^Raid%-Skillung") and not b.talentsNote:find("vorläufig"), r[1] .. " " .. r[2] .. ": Raid-Hinweis (seit 16.12.2026 nicht mehr vorlaeufig)")
         assert(solo.talents ~= b.talents and not solo.talentsNote, "Leveln behaelt seinen Plan")
     end
 end

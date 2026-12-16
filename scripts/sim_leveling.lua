@@ -338,7 +338,7 @@ local function Run(sc)
             stats.hub.dSum, stats.hub.dN = (stats.hub.dSum or 0) + dd, (stats.hub.dN or 0) + 1
             if hubRes then
                 ctx.route, ctx.flow, ctx.hubs = true, true, true
-                ctx.follow, ctx.followLoops, ctx.routeGates = hubRes.follow, hubRes.loops, hubRes.gates
+                ctx.follow, ctx.followLoops, ctx.routeGates, ctx.endGrind = hubRes.follow, hubRes.loops, hubRes.gates, hubRes.endGrind
                 ctx.objAhead, ctx.hubCenter, ctx.spotAt = hubRes.ahead, hubRes.hubCenter, hubRes.spotAt
                 ctx.grindMax = math.min(HUB.GRIND_XP, (me.xpMax or 0) * HUB.GRIND_SHARE)
                 ctx.override = sc.override   -- (Spieltest: von dir abgewaehlte Quests)
@@ -350,7 +350,7 @@ local function Run(sc)
                         if (why == "zone" or why == "turnin") and log[id] then log[id] = nil n = n + 1 end
                     end
                     stats.hub.abandon = (stats.hub.abandon or 0) + n
-                    if n > 0 then hubRes = HUB.Decide(ctx, hubState, nil) ctx.follow, ctx.followLoops, ctx.routeGates, ctx.objAhead = hubRes.follow, hubRes.loops, hubRes.gates, hubRes.ahead end
+                    if n > 0 then hubRes = HUB.Decide(ctx, hubState, nil) ctx.endGrind = hubRes.endGrind ctx.follow, ctx.followLoops, ctx.routeGates, ctx.objAhead = hubRes.follow, hubRes.loops, hubRes.gates, hubRes.ahead end
                 end
                 local dbgA, dbgB = (os.getenv("HUB_DBG") or ""):match("^(%d+)%-?(%d*)$")
                 if dbgA and stepNo >= tonumber(dbgA) and stepNo <= tonumber(dbgB ~= "" and dbgB or dbgA) then
@@ -431,7 +431,12 @@ local function Run(sc)
                 Line(("      !! GEBIET VERLASSEN: %s hat noch %d passende Quests (z. B. %d), St %d"):format(ZoneName(from), #open, open[1], me.level))
             end
             local cur = V[#V]
-            if cur and cur.q == 0 then
+            -- (im Notfall – nirgends genug passende Quests, man arbeitet die Reste im Log ab, oft Ketten ueber
+            -- mehrere Gebiete wie Un'Goro <-> Tanaris um Stufe 59 – ist ein Besuch nur fuer ein Ziel kein Fehler)
+            if cur and cur.q == 0 and cur.em then
+                stats.hub.emptyEm = (stats.hub.emptyEm or 0) + 1
+                Line("      (Besuch ohne Abgabe im Notfall: " .. ZoneName(from) .. ")")
+            elseif cur and cur.q == 0 then
                 stats.hub.empty = stats.hub.empty + 1
                 Line("      !! BESUCH OHNE QUEST: " .. ZoneName(from))
             end
@@ -439,12 +444,16 @@ local function Run(sc)
         for _, v in ipairs(V) do if v.zone == to then stats.hub.back = stats.hub.back + 1 break end end
         -- A B A B: zweimal hin und her zwischen denselben Gebieten
         local n = #V
-        if n >= 3 and V[n - 2].zone == from and V[n - 1].zone == to and V[n].zone == from then
+        if n >= 3 and V[n - 2].zone == from and V[n - 1].zone == to and V[n].zone == from
+            and not (V[n - 2].em and V[n - 1].em and V[n].em) then
             stats.hub.pingpong = stats.hub.pingpong + 1
             Line(("      !! HIN UND HER: %s <-> %s"):format(ZoneName(from), ZoneName(to)))
         end
-        V[#V + 1] = {zone = to, level = me.level, q = 0, t = t}
-        Line(("      == GEBIET: %s (St %d)"):format(ZoneName(to), me.level))
+        -- em: Gebiet nur als letzter Ausweg/Endspurt gewaehlt (nirgends genug passende Quests) – dort arbeitet man
+        -- Reste ab (oft Ketten ueber mehrere Gebiete); einmal dort, gilt "bleiben" mit normaler Stufe
+        local why = hubRes and hubRes.why
+        V[#V + 1] = {zone = to, level = me.level, q = 0, t = t, em = (why == "ausweg" or why == "endspurt") or nil}
+        Line(("      == GEBIET: %s (St %d, %s)"):format(ZoneName(to), me.level, tostring(hubRes and hubRes.why)))
     end
     local einzel
     -- Dungeon-Lauf (Nutzer 23.11.2026: "Dungeon-Quests einbauen"): sind Quests fuer einen Dungeon im Log und passt die
@@ -699,7 +708,7 @@ local function Run(sc)
         else
             -- Ziel des Schritts
             local tw
-            if st.kind == "grind" then tw = from
+            if st.kind == "grind" then tw = st.final and st.world and {st.world[1], st.world[2], st.world[3]} or from
             elseif st.area then
                 local bd
                 for _, a in ipairs(st.area) do if a[1] == from[1] and (not bd or Dist(a, from) < bd) then tw, bd = a, Dist(a, from) end end
@@ -776,7 +785,19 @@ local function Run(sc)
                 elseif a.kind == "obj" then
                     local o = plan.info[a.id]
                     local work = o and o.work or 0
-                    t = t + work * P.KILL_SEC / 60
+                    local objMin = work * P.KILL_SEC / 60
+                    t = t + objMin
+                    -- Ein einzelnes Questziel, das ueber eine Stunde Arbeit kostet, ist kein Leveln mehr (13.12.2026:
+                    -- Stoff-Spenden kosteten 958 min in EINEM Schritt, "zu lang" zaehlte nur das Hauen) – harter Fehler.
+                    stats.objMax = math.max(stats.objMax or 0, objMin)
+                    -- NUR HINWEIS, kein harter Fehler: die Stuetzpunkt-Fuehrung nimmt bewusst ALLE Quests eines Gebiets
+                    -- (kein Speed-Leveling, Nutzer 24.11.2026); der Aufwand ist nur geschaetzt (Fundraten).
+                    if objMin > (P.OBJ_MAX or 60) then
+                        local worth = o and ((#(o.value or {}) > 0) or o.classValue)
+                        if not worth then stats.objLong = (stats.objLong or 0) + 1 end
+                        Line(("      !! ZIEL: q%d kostet %.0f min am Stueck (St %d)%s"):format(a.id, objMin, me.level,
+                            worth and " – mit Wert (Belohnung/Klasse), erlaubt" or " – OHNE Wert"))
+                    end
                     AddXP(work * (o and o.mobXP or 0))
                     log[a.id] = "done"
                 elseif a.kind == "turnin" then
@@ -805,12 +826,14 @@ local function Run(sc)
             end
             if HUB and hubRes and (hubRes.ahead or HUB.AHEAD) > HUB.AHEAD then
                 stats.hub.emergency = stats.hub.emergency + 1
+                local Vn = stats.hub.visits[#stats.hub.visits]
+                if Vn then Vn.em = true end
                 stats.hub.emLv = stats.hub.emLv or {}
                 stats.hub.emLv[me.level] = (stats.hub.emLv[me.level] or 0) + 1
             end
             if HUB and st.kind == "grind" then
                 stats.hub.grindXP = stats.hub.grindXP + (st.xp or 0)
-                if (st.xp or 0) > HUB.GRIND_XP + 1 then
+                if (st.xp or 0) > HUB.GRIND_XP + 1 and not st.final then
                     stats.hub.grindLong = stats.hub.grindLong + 1
                     Line(("      !! HAUEN ZU LANG: %d EP"):format(st.xp or 0))
                 end
@@ -1253,6 +1276,17 @@ if os.getenv("SIM_DIAG") then
     end
     SCEN = {sc}
 end
+-- 16.12.2026: unbekannte Lage nicht still als "0 Fehler" melden
+do
+    local hit = want == "alle"
+    for _, sc in ipairs(SCEN) do if want == sc.key or sc.key:find(want, 1, true) then hit = true end end
+    if not hit then
+        local keys = {}
+        for _, sc in ipairs(SCEN) do keys[#keys + 1] = sc.key end
+        io.stderr:write("Unbekannte Lage: " .. tostring(want) .. "\nBekannt: " .. table.concat(keys, ", ") .. "\n")
+        os.exit(2)
+    end
+end
 local total = {returns = 0, pingpong = 0, reorder = 0}
 local t0 = os.clock()
 for _, sc in ipairs(SCEN) do
@@ -1268,8 +1302,8 @@ for _, sc in ipairs(SCEN) do
         if HUB then
             local h, seq = s.hub, {}
             for _, v in ipairs(h.visits) do seq[#seq + 1] = ("%s@%d(%d)"):format(ZoneName(v.zone), v.level, v.q) end
-            print(("  STUETZPUNKT: verlassen %d  zu hoch %d  Notfall %d  Hin-und-her %d  ohne Quest %d  Rückkehr %d  Hauen %d EP (zu lang %d)  ausserhalb %d  abgebrochen %d  Leerlauf %d min  Stuetzpunkt-Rechnung Ø %d ms max %d ms | %s")
-                :format(h.leave, h.high, h.emergency, h.pingpong, h.empty, h.back, h.grindXP, h.grindLong, h.offZone, h.abandon or 0, s.idle or 0,
+            print(("  STUETZPUNKT: verlassen %d  zu hoch %d  Notfall %d  Hin-und-her %d  ohne Quest %d  Rückkehr %d  Hauen %d EP (zu lang %d)  Ziel ueber 60 min %d (max %.0f)  ausserhalb %d  abgebrochen %d  Leerlauf %d min  Stuetzpunkt-Rechnung Ø %d ms max %d ms | %s")
+                :format(h.leave, h.high, h.emergency, h.pingpong, h.empty, h.back, h.grindXP, h.grindLong, s.objLong or 0, s.objMax or 0, h.offZone, h.abandon or 0, s.idle or 0,
                     (h.dSum or 0) / math.max(1, h.dN or 1) * 1000, (h.dMax or 0) * 1000, table.concat(seq, " > ")))
             local em = {}
             for lv = 1, 60 do if (h.emLv or {})[lv] then em[#em + 1] = lv .. ":" .. h.emLv[lv] end end

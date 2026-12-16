@@ -75,7 +75,7 @@ for name in toc:gmatch("\n([%w_]+%.lua)") do assert(loadfile(root .. "/ONE_Dunge
 local M = d.Model
 local B, BD = d.Bosses, d.BossData
 
--- 1) Daten: genau die vier Forever-Dungeons aus Dungeon Codex, mit Herkunft
+-- 1) Daten: genau die neun Forever-Dungeons aus Dungeon Codex (seit v2.0.0, 14.12.2026), mit Herkunft
 assert(BD and BD.source.name == "Dungeon Codex" and BD.source.version and BD.source.license:find("GPL-3.0-or-later", 1, true))
 local catalog = {}
 for _, e in ipairs(d.Catalog) do catalog[e.key] = e end
@@ -86,21 +86,24 @@ for key, list in pairs(BD) do
         assert(catalog[key], "Schluessel nicht im Katalog: " .. key)
         assert(#list > 0)
         for _, b in ipairs(list) do
-            assert(type(b.npc) == "number" and type(b.name) == "string" and #b.items > 0, "Boss unvollstaendig")
+            -- Beute darf fehlen (Codex kennt sie noch nicht, z. B. Mana Wraith) – Anzeige zeigt dann "keine"
+            assert(type(b.npc) == "number" and type(b.name) == "string" and type(b.items) == "table", "Boss unvollstaendig")
             for _, id in ipairs(b.items) do assert(type(id) == "number" and id > 0) end
         end
     end
 end
-assert(keys == 4 and B:For("thanes") and B:For("ruins") and B:For("excavation") and B:For("dalaran"))
-assert(#B:For("dalaran") == 8 and #B:For("ruins") == 7)
-assert(B:For("drowned") == nil and B:For("source") == nil and B:For(nil) == nil)
--- klassische Dungeons aus classic-db, jeder Katalog-Dungeon ausser den 5 neuen hat Bosse
+assert(keys == 9 and B:For("thanes") and B:For("ruins") and B:For("excavation") and B:For("dalaran"))
+assert(#B:For("dalaran") == 9 and #B:For("ruins") == 7)
+for _, k in ipairs({"drowned", "krol", "alcaz", "blackmaw", "shaper"}) do assert(B:For(k) and #B:For(k) >= 5, "neuer Dungeon ohne Bosse: " .. k) end
+-- bekannte deutsche Namen bleiben erhalten, seltene Gegner stehen am Ende
+assert(B:For("ruins")[1].de == "Welkzahn" and B:For("ruins")[#B:For("ruins")].rare)
+assert(B:For("source") == nil and B:For(nil) == nil)
+-- klassische Dungeons aus classic-db, jeder Katalog-Dungeon hat Bosse
 local CD = d.BossDataClassic
 assert(CD and CD.source.license == "GPL-3.0")
 for _, e in ipairs(d.Catalog) do
     local list, from = B:For(e.key)
-    local new = ({drowned = 1, krol = 1, alcaz = 1, blackmaw = 1, shaper = 1})[e.key]
-    if new then assert(not list, "noch keine Daten: " .. e.key) else assert(list, "Bosse fehlen: " .. e.key) end
+    assert(list, "Bosse fehlen: " .. e.key)
     if list and not BD[e.key] then assert(from == "BossDataClassic" and CD[e.key]) end
 end
 local vc = B:For("dm")[#B:For("dm")]
@@ -154,9 +157,13 @@ local function Select(key)
 end
 local viewBtn = P.bossTab
 assert(viewBtn and P.questTab, "Reiter fehlen")
+-- seit Codex v2 haben alle Dungeons Bossdaten: Fall "ohne Daten" mit voruebergehend entfernten Daten pruefen
+local savedDrowned = BD.drowned
+BD.drowned = nil
 assert(Select("drowned"))
 assert(not viewBtn.shown, "ohne Bossdaten kein Reiter Bosse & Beute")
 P:ShowGrid()
+BD.drowned = savedDrowned
 assert(Select("dalaran"))
 assert(viewBtn.shown, "Dalaran hat Bosse")
 viewBtn.scripts.OnClick(viewBtn, "LeftButton")
@@ -170,7 +177,9 @@ assert(#lootRows >= 6 and #bossRows >= 8, "volle Hoehe: genug Zeilen")
 assert(not lootRows[4].shown, "Atrexis hat 3 Teile")
 -- anderen Boss waehlen
 bossRows[8].scripts.OnClick(bossRows[8], "LeftButton")
-assert(lootRows[4].shown and lootRows[4].item.id == 273103, "Schemen des Erzmagiers: 4 Teile")
+local shade = B:For("dalaran")[8]
+assert(shade.de == "Schemen des Erzmagiers" and #shade.items == 5)
+assert(lootRows[5].shown and lootRows[5].item.id == shade.items[5] and not lootRows[6].shown, "Schemen des Erzmagiers: 5 Teile")
 -- Tooltip zeigt den echten Gegenstand
 local tipLink
 GameTooltip = setmetatable({SetHyperlink = function(_, l) tipLink = l end}, {__index = function() return function() end end})
@@ -189,7 +198,9 @@ assert(qrow.parent and qrow.parent.shown == false, "Questliste in der Bossansich
 -- Reiter "Quests" zurueck
 P.questTab.scripts.OnClick(P.questTab, "LeftButton")
 assert(P.state.view == "quests" and qrow.parent.shown and not bossRows[1].parent.shown)
--- anderer Dungeon ohne Bossdaten: Quests
+-- anderer Dungeon ohne Bossdaten: Quests (ab hier bis zum Ende ohne Codex-Daten fuer drowned,
+-- damit auch "selbst gesammelte Bosse ohne mitgelieferte Daten" geprueft bleibt)
+BD.drowned = nil
 viewBtn.scripts.OnClick(viewBtn, "LeftButton")
 P:ShowGrid()
 assert(Select("drowned"))
@@ -384,4 +395,6 @@ assert(C.prep.head.text:find("Heiler", 1, true), tostring(C.prep.head.text))
 assert(C.levels.note.text:find("schwer ab 15", 1, true) and C.levels.note.text:find("leicht ab 24", 1, true))
 d.Entrances.Get = keepGet
 ONE.ns = nil
-print("OK: Bosse und Beute (4 Forever-Dungeons Dungeon Codex, Classic aus classic-db), Namen, Gegenstaende, Umschalter, Nennung")
+BD.drowned = savedDrowned
+assert(#B:For("drowned") >= 5)
+print("OK: Bosse und Beute (9 Forever-Dungeons Dungeon Codex, Classic aus classic-db), Namen, Gegenstaende, Umschalter, Nennung")

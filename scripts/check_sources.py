@@ -53,6 +53,9 @@ def newer_commits(src):
             sha = c["sha"]
             if sha.startswith(base) or sha in seen:
                 continue
+            # Gleiche Commit-Zeit (Rebase/Merge): schon im Stand enthalten, wenn base ihn bereits hat
+            if gh(f"repos/{repo}/compare/{base}...{sha}")["status"] in ("behind", "identical"):
+                continue
             seen[sha] = (sha[:7], c["commit"]["committer"]["date"][:10], c["commit"]["message"].split("\n")[0][:90])
     return sorted(seen.values(), key=lambda x: x[1], reverse=True)
 

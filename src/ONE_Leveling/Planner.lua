@@ -1547,7 +1547,11 @@ function P:Plan(ctx)
                     if gate and not gatesDone[gate] and gate > PlanLevel() and (me.xpMax or 0) > 0 then
                         gatesDone[gate] = true
                         local gneed = P.XPTo(L, me.xp or 0, me.xpMax, xpSum, gate)
-                        if gneed > 0 then Commit({kind = "grind", lvl = gate, xp = gneed, work = gneed / GrindRate(PlanLevel()), w = pos, opt = true, planned = true}, 0, nil) end
+                        if gneed > 0 and ctx.endGrind and lo.w then
+                            -- Endspurt (Hubs: nirgends mehr eine Quest): erst zum Ziel-Gebiet reisen, dort hauen
+                            local walk, via = Reach(pos, lo.w, minutes, hs)
+                            Commit({kind = "grind", lvl = gate, xp = gneed, work = gneed / GrindRate(PlanLevel()), w = lo.w, opt = true, planned = true, final = true}, walk, via)
+                        elseif gneed > 0 then Commit({kind = "grind", lvl = gate, xp = gneed, work = gneed / GrindRate(PlanLevel()), w = pos, opt = true, planned = true}, 0, nil) end
                         hubFloor = gate
                     end
                     if not lo or Ready(lo) then break end
@@ -2380,9 +2384,11 @@ function P:Plan(ctx)
             local w = s.w or {}
             steps[#steps + 1] = {kind = s.kind, group = s.group, name = s.name, lvl = s.lvl, n = s.n, xp = s.xp, work = s.work, inn = s.inn,
                 fpID = s.kind == "fp" and s.id or nil,
-                fromXP = s.fromXP, toXP = s.toXP, maxXP = s.maxXP, hub = s.hub,
-                world = s.kind ~= "grind" and w[1] and {w[1], w[2], w[3]} or nil,
-                mapID = w[4] or (s.kind == "grind" and me.mapID or nil), x = s.kind ~= "grind" and w[5] or nil, y = s.kind ~= "grind" and w[6] or nil,
+                fromXP = s.fromXP, toXP = s.toXP, maxXP = s.maxXP, hub = s.hub, final = s.final,
+                -- (Endspurt-Hauen hat einen Ort im Zielgebiet: Pfeil dorthin; sonst haut man, wo man steht)
+                world = (s.kind ~= "grind" or s.final) and w[1] and {w[1], w[2], w[3]} or nil,
+                mapID = w[4] or (s.kind == "grind" and me.mapID or nil), x = (s.kind ~= "grind" or s.final) and w[5] or nil,
+                y = (s.kind ~= "grind" or s.final) and w[6] or nil,
                 walk = s.walk, actions = {}, stopKey = P.StopKey(s), cost = 0, gain = 0}
         elseif last and s.nr and last.nr == s.nr and s.kind ~= "obj" and last.kind ~= "obj" and s.kind ~= "dungeon" then
             last.actions[#last.actions + 1] = {kind = s.kind, id = s.id}

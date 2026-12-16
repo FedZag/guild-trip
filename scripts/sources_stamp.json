@@ -6,7 +6,7 @@
       "name": "Questdaten (QuestieDB, Forever)",
       "repo": "Questie/QuestieDB",
       "local": "~/Projekte/quellen/QuestieDB",
-      "base": "5f7377e",
+      "base": "766b8de",
       "importance": "hoch",
       "paths": [
         "data/Forever/foreverQuestDB.lua",
@@ -28,7 +28,7 @@
       "name": "Kräuter-/Erz-Fundstellen (QuestieDB, Forever)",
       "repo": "Questie/QuestieDB",
       "local": "~/Projekte/quellen/QuestieDB",
-      "base": "4486af0",
+      "base": "766b8de",
       "importance": "mittel",
       "paths": [
         "data/Forever/foreverObjectDB.lua",
@@ -44,7 +44,7 @@
       "name": "Wegenetz (Shortest Path Forever)",
       "repo": "cjber/shortest-path-forever",
       "local": "~/Projekte/quellen/shortest-path-forever",
-      "base": "5c55a0d7",
+      "base": "8ca3dce",
       "importance": "mittel",
       "paths": [
         "Nav",
@@ -64,7 +64,7 @@
       "name": "Flugmeister und Reisezauber (Shortest Path Forever)",
       "repo": "cjber/shortest-path-forever",
       "local": "~/Projekte/quellen/shortest-path-forever",
-      "base": "d96fc2e",
+      "base": "957a6837",
       "importance": "mittel",
       "paths": [
         "Data/Taxi.lua",
@@ -77,7 +77,7 @@
       "id": "polestar-items",
       "name": "Leveling-Ausrüstung (Polestar_ItemDB, forever-db)",
       "repo": "fitzforge/polestar",
-      "base": "ca47a79",
+      "base": "d178df7",
       "importance": "mittel",
       "paths": [
         "addon/Polestar_ItemDB/Forever.lua",
@@ -142,10 +142,10 @@
       "id": "dungeon-codex",
       "name": "Bosse/Beute der Forever-Dungeons (Dungeon Codex)",
       "curseforge": "https://www.curseforge.com/wow/addons/dungeon-codex/files",
-      "base": "v1.4-forever (Datei 9425492, 03.11.2026)",
+      "base": "v2.0.0-forever (Datei 9950252, 01.12.2026)",
       "importance": "mittel",
-      "feeds": "Bosse & Beute: Halle der Thanen, Ruinen von Lordaeron, Ausgrabungsstätte, Dalaran",
-      "update": "neue Datei laden, Erlaubnis gilt (Baxter × DLDVLPR, 19.11.2026), Import wie BossData.lua"
+      "feeds": "Bosse & Beute aller 9 Forever-Dungeons",
+      "update": "neue Datei laden, Erlaubnis gilt (Baxter × DLDVLPR, 19.11.2026, v2 bestätigt 14.12.2026), lua5.1 scripts/import_codex.lua <DungeonCodex> <alte BossData.lua>"
     }
   ]
 }

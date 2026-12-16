@@ -204,7 +204,7 @@ function Tr:Create()
     if ONE.WindowLook and ONE.WindowLook.Attach then
         ONE.WindowLook:Attach(f, gear, {def = Tr.LOOK, frameClick = true, title = "Quest-Führung", category = "leveling",
             settings = {"lev.trackerBare", "lev.replaceBlizzard", "lev.autoNavi", "lev.autoQuest", "lev.autoQuestAll", "lev.escortMark",
-                "lev.recFirst", "lev.journal", "lev.tracker"}, menu = function()
+                "lev.dungeonView", "lev.dungeonPopup", "lev.recFirst", "lev.journal", "lev.tracker"}, menu = function()
             return {
                 {text = "Quest-Seite öffnen", func = function() if ONE.UI then ONE.UI:Show() ONE.UI:OpenLink("leveling") end end},
                 {text = "Einstellungen der Quest-Führung", func = function() lev.Settings:Toggle() end},
@@ -502,6 +502,12 @@ function Tr.PlayerMap()
     return ok and m or nil
 end
 function Tr:Rows(plan, budget)
+    -- im Dungeon nur dessen Quests (Inside.lua, Nutzer 13.12.2026); die Fuehrung macht nach dem Verlassen weiter
+    if lev.Inside then
+        local ok, inside = pcall(lev.Inside.Rows, lev.Inside, Tr)
+        if ok and inside then Tr.inside = true return inside, 0 end
+    end
+    Tr.inside = nil
     local db = G:DB()
     local rows = {}
     local s1 = plan.steps[1]
@@ -1648,6 +1654,7 @@ function Tr:Hit(i, r, st, y, W)
         b:SetScript("OnClick", function(self, button)
             if button == "RightButton" then
                 if self.menu then self.menu(self) return end
+                if self.noSkip then return end
                 -- Quest(s) dieser Zeile abwaehlen (mit Rueckfrage); ohne Quest: Quest-Seite wie am Rand
                 local ids = Tr.QuestIDs(self.nav)
                 if #ids > 0 then G:AskSkip(ids) elseif ONE.UI then ONE.UI:Show() ONE.UI:OpenLink("leveling") end
@@ -1666,13 +1673,13 @@ function Tr:Hit(i, r, st, y, W)
             if Tr.AddQuestText(GameTooltip, self.qids) > 0 then GameTooltip:AddLine(" ") end
             if self.nav then GameTooltip:AddLine(T("Klick: Navi dorthin"), .6, .6, .6) end
             if #Tr.QuestIDs(self.nav) > 0 then GameTooltip:AddLine(T("Umschalt+Klick: Quest in den Chat"), .6, .6, .6) end
-            if #Tr.QuestIDs(self.nav) > 0 then GameTooltip:AddLine(T("Rechtsklick: Quest abwählen"), .6, .6, .6) end
+            if #Tr.QuestIDs(self.nav) > 0 and not self.noSkip then GameTooltip:AddLine(T("Rechtsklick: Quest abwählen"), .6, .6, .6) end
             GameTooltip:Show()
         end)
         b:SetScript("OnLeave", function() Tr:Frame(false) if GameTooltip then GameTooltip:Hide() end end)
         self.hits[i] = b
     end
-    b.nav, b.tip, b.click, b.menu = r.nav, r.tip, r.click, r.menu
+    b.nav, b.tip, b.click, b.menu, b.noSkip = r.nav, r.tip, r.click, r.menu, r.noSkip
     b.qids = Tr.TextQuests(r)
     if ONE.Fit then
         b.__fitTexts = {fs, right}
@@ -1806,14 +1813,17 @@ end
 function Tr:Update(plan, resizing)
     local f = self:Create()
     self:ApplyReplace()
-    if not self:Enabled() or not plan then
+    -- im Dungeon auch ohne Plan (Inside.lua)
+    local inside = lev.Inside and lev.Inside.Detect and lev.Inside.Detect() ~= nil
+    if not self:Enabled() or not (plan or inside) then
         self.step = nil
         f:Hide()
         self:PlaceItems({})
         return
     end
+    plan = plan or {steps = {}}
     self.step, self.stepPlan = plan.steps[1], plan
-    if not resizing then pcall(self.CheckDetour, self, plan) end
+    if not resizing and not inside then pcall(self.CheckDetour, self, plan) end
     local W = (f.GetWidth and f:GetWidth()) or G:DB().trackerWidth or Tr.WIDTH
     -- gezogene Hoehe = so viel Platz darf der Kasten nehmen; gezeichnet wird er so hoch wie sein Inhalt
     -- (Spieltest 08.12.2026: alles klebte oben, darunter ein leeres Stueck). Beim Ziehen zaehlt die Zieh-Hoehe.
@@ -1824,6 +1834,8 @@ function Tr:Update(plan, resizing)
     if f.head.SetWidth then f.head:SetWidth(math.max(40, W - 110)) end
     if ONE.Fit and not f.head.__fitLine then ONE.Fit:Line(f.head, false) end
     local rows = self:Rows(plan, H - 24 - Tr.TOP_PAD - 10)
+    -- Dungeon-Ansicht: kein Schritt der Fuehrung (Pfeil, Entfernung, WoW-Markierung ruhen)
+    if Tr.inside then self.step = nil end
     -- schmaler Kasten: Ort und Entfernung in eine Zeile
     if W < Tr.NARROW then
         for i, r in ipairs(rows) do
@@ -1901,7 +1913,7 @@ function Tr:Update(plan, resizing)
     self:Distance()
     self:StrokeAll()
     self:PlaceItems(items)
-    self:SyncWowTrack(plan)
+    if not Tr.inside then self:SyncWowTrack(plan) end
 end
 
 -- ===== WoW-Questliste ersetzen =====
@@ -2021,7 +2033,7 @@ function Tr:Initialize()
     -- WoW meldet QUEST_LOG_UPDATE oft mehrmals hintereinander (jeder Questgegner): einmal je Schwung neu aufbauen
     -- (Leistung, 28.11.2026)
     local pending = false
-    local function Run() pending = false if G.plan then Tr:Update(G.plan) end end
+    local function Run() pending = false if G.plan or Tr.inside then Tr:Update(G.plan) end end
     ev:SetScript("OnEvent", function(_, event)
         if event == "SUPER_TRACKING_CHANGED" then return Tr:OnSuperTrack() end
         if (event == "PLAYER_REGEN_ENABLED" and Tr.wantReplace) or event == "PLAYER_ENTERING_WORLD" then Tr.wantReplace = nil Tr:ApplyReplace() end

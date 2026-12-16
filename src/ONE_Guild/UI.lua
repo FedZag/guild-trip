@@ -788,6 +788,8 @@ function UI:BuildGuild(panel)
         local views={{key="guild",label="Übersicht"},{key="guild-members",label="Mitglieder"}}
         -- Gildenchronik (Chronicle.lua) als dritte Ansicht
         if guild.Chronicle and guild.Chronicle.BuildView then views[#views+1]={key="guild-chronicle",label="Chronik"} end
+        -- Bankrechte (BankRights.lua): alle Raenge und Faecher als eine Tabelle
+        if guild.BankRights then views[#views+1]={key="guild-bank",label="Bankrechte"} end
         ONE.UI:SetViews("guild",views,"guild")
         for _,it in ipairs(ONE.UI.viewSets.guild.items) do
             it.onClick=function(key)
@@ -1372,6 +1374,10 @@ function UI:RegisterTabs()
         if ONE.UI.VIEW_PARENT then ONE.UI.VIEW_PARENT["guild-chronicle"] = "guild" end
         ONE.UI:RegisterView("guild-chronicle", function(panel) return guild.Chronicle:BuildView(panel) end)
         if ONE.UI.AddFeed then ONE.UI:AddFeed("chronicle", function() return guild.Chronicle:FeedItems() end) end
+    end
+    if guild.BankRights then
+        if ONE.UI.VIEW_PARENT then ONE.UI.VIEW_PARENT["guild-bank"] = "guild" end
+        ONE.UI:RegisterView("guild-bank", function(panel) return guild.BankRights:BuildView(panel) end)
     end
     if ONE.UI.AddSetting then
         ONE.UI:AddSetting({id = "reminderTimes", category = "reminders", section = "Gildentermine", kind = "custom", order = 11, searchText = {"Erinnerungszeiten", "Minuten vorher"},

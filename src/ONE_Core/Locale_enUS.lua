@@ -1094,3 +1094,10 @@ EN["Grafik für deinen Rechner: Fenster mit Countdown beim Messen; Rückfragen v
 EN["Für Wiederbelebung bedanken (Emote)"] = "Thank for resurrection (emote)"
 EN["Belebt dich jemand wieder, bedankt sich Guild Trip mit „/danke“ bei ihm – egal ob du selbst annimmst oder automatisch (Optionen › Allgemein). Auch in deiner Gruppe; im Kampf erst danach. Das sehen alle in der Nähe."] = "When someone resurrects you, Guild Trip thanks them with /thank – whether you accept yourself or automatically (Options › General). Also in your group; in combat only afterwards. Everyone nearby sees it."
 EN["Wer dich wiederbelebt, bekommt automatisch ein /danke (Optionen › Klasse, auch ohne automatisches Annehmen)"] = "Whoever resurrects you automatically gets a /thank (Options › Class, also without auto-accept)"
+
+-- 1.0.8: Neuigkeiten
+EN["Quest-Führung mit Questdaten vom 15. Dezember; keine Stoff-Spenden mehr, um Stufe 59 ohne passende Quest geht es zum Monster hauen"] = "Quest guide with quest data from 15 December; no more cloth donations, and around level 59 with no fitting quest left it sends you to grind"
+EN["Navi-Pfeil: neues Wegenetz vom 12. Dezember – etwas kürzere Wege, bessere Laufwege in Städten"] = "Guide arrow: new path network from 12 December – slightly shorter routes, better paths in cities"
+EN["Neue Seite Gilde › Bankrechte: alle Ränge und Fächer der Gildenbank in einer Tabelle (/trip bankrechte)"] = "New page Guild › Bank rights: all ranks and guild bank tabs in one table (/trip bankrights)"
+EN["Dungeons › Bosse & Beute jetzt für alle neun Forever-Dungeons; Ausrüstung auf deinem Weg kennt ihre Beute"] = "Dungeons › Bosses & loot now for all nine Forever dungeons; Gear on your way knows their loot"
+EN["Raid-Skillungen aller Klassen nach der Raid-Öffnung geprüft und angepasst"] = "Raid builds for all classes checked and updated now that the raid is open"

@@ -207,16 +207,16 @@ Data.classes.PRIEST.build[2].talents = {
 Data.classes.PRIEST.build[2].situations = Data.classes.PRIEST.build[2].situations or {}
 Data.classes.PRIEST.build[2].situations.raid = Data.classes.PRIEST.build[2].situations.raid or {}
 Data.classes.PRIEST.build[2].situations.raid.talents = {{14908, 3}, {14889, 5}, {18530, 5}, {14892, 3}, {1328569, 1}, {14912, 3}, {20711, 1}, {14901, 5}, {1317006, 2}, {14898, 3}, {401859, 1}, {1225132, 5}, {18551, 5}, {14521, 3}, {14751, 1}, {14520, 3}, {14913, 2}}
-Data.classes.PRIEST.build[2].situations.raid.talentsNote = "Raid-Skillung vorläufig – Stand vor der Raid-Öffnung am 9.12."
+Data.classes.PRIEST.build[2].situations.raid.talentsNote = "Raid-Skillung"
 
 -- 06.12.2026 nach Wowhead: Disziplin 31/20/0, Schatten 15/3/33 (Heilig 17/34/0 oben)
 for spec, plan in pairs({[1] = {{1225132, 5}, {18551, 5}, {14520, 3}, {14751, 1}, {14748, 3}, {14521, 3}, {402000, 1}, {402174, 1}, {425280, 5}, {431622, 3}, {10060, 1}, {14908, 3}, {14889, 5}, {18530, 5}, {27811, 1}, {14892, 3}, {14912, 3}}, -- Disziplin 31/20/0
-    [3] = {{15260, 5}, {15275, 2}, {17322, 2}, {15273, 4}, {15407, 1}, {1225139, 2}, {15257, 3}, {15286, 1}, {1326159, 5}, {1309950, 2}, {15259, 5}, {15473, 1}, {1225132, 5}, {14523, 3}, {18551, 4}, {14521, 3}, {14913, 3}}}) do -- Schatten
+    [3] = {{15260, 5}, {15275, 2}, {17322, 2}, {15273, 4}, {15407, 1}, {1225139, 2}, {15257, 3}, {15286, 1}, {1326159, 5}, {15487, 1}, {1309950, 2}, {15259, 5}, {15473, 1}, {1225132, 5}, {14523, 3}, {18551, 2}, {14521, 3}, {14751, 1}, {14913, 3}}}) do -- Schatten 17/0/34 (Wowhead 09.12.: Stille + Innerer Fokus statt 2 Pkt. Mentale Staerke)
     local b = Data.classes.PRIEST.build[spec]
     b.situations = b.situations or {}
     b.situations.raid = b.situations.raid or {}
     b.situations.raid.talents = plan
-    b.situations.raid.talentsNote = "Raid-Skillung vorläufig – Stand vor der Raid-Öffnung am 9.12."
+    b.situations.raid.talentsNote = "Raid-Skillung"
 end
 
 -- Situationen (Leveln allein, Dungeon, Raid)

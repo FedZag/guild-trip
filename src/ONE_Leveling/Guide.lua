@@ -720,6 +720,7 @@ function G:Replan(follow)
             ctx.route, ctx.flow, ctx.hubs = true, true, true
             ctx.tempo = P.ROUTE_TEMPO
             ctx.follow, ctx.followLoops, ctx.routeGates = hubRes.follow, hubRes.loops, hubRes.gates
+            ctx.endGrind = hubRes.endGrind
             ctx.objAhead, ctx.hubCenter, ctx.spotAt = hubRes.ahead, hubRes.hubCenter, hubRes.spotAt
             ctx.grindMax = math.min(H.GRIND_XP, (ctx.me.xpMax or 0) * H.GRIND_SHARE)
             -- Fokus: nur dessen Quests, kein Monster hauen (zu hohe Vorquests bleiben drin, im Kasten markiert)

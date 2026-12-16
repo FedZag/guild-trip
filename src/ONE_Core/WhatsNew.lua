@@ -10,6 +10,13 @@ ONE.WhatsNew = WhatsNew
 
 -- Neuigkeiten je Version (kurz, fuer Spieler). Neue Versionen oben ergaenzen.
 WhatsNew.notes = {
+    ["1.0.8"] = {
+        "Quest-Führung mit Questdaten vom 15. Dezember; keine Stoff-Spenden mehr, um Stufe 59 ohne passende Quest geht es zum Monster hauen",
+        "Navi-Pfeil: neues Wegenetz vom 12. Dezember – etwas kürzere Wege, bessere Laufwege in Städten",
+        "Neue Seite Gilde › Bankrechte: alle Ränge und Fächer der Gildenbank in einer Tabelle (/trip bankrechte)",
+        "Dungeons › Bosse & Beute jetzt für alle neun Forever-Dungeons; Ausrüstung auf deinem Weg kennt ihre Beute",
+        "Raid-Skillungen aller Klassen nach der Raid-Öffnung geprüft und angepasst",
+    },
     ["1.0.7"] = {
         "Etwas geht nicht? /trip bug sagt sofort, ob Guild Trip beteiligt war – oder welches andere Addon",
         "Keine roten Fehlerfenster mehr aus Guild Trip: eine ruhige Zeile im Chat, Einzelheiten in /trip bug",

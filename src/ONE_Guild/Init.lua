@@ -46,6 +46,7 @@ ONE:RegisterModule("guild", {
         guild.Reminders:Initialize()
         guild.Help:Initialize()
         if guild.Chronicle then guild.Chronicle:Initialize() end
+        if guild.BankRights then guild.BankRights:Initialize() end
         -- 0.7.1: Auftragsbrett entfernt – gespeicherte Auftraege aus 0.7.0 wegraeumen
         if type(ONE.db.guild) == "table" then ONE.db.guild.board = nil end
         -- Namens-Menue: "Navi zu …", wenn die Person ihre Position teilt

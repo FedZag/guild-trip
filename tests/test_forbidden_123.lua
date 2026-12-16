@@ -8,6 +8,9 @@ local banned = {
     {"CombatLogGetCurrentEventInfo", "Kampflog lesen"},
     {"DoEmote", "DoEmote (auch als Rueckfall) – nur C_ChatInfo.PerformEmote ist erlaubt"},
     {"PerformEmote(\"", "Emote ohne Ziel-Namen geht an das aktuelle Ziel"},
+    -- 13.12.2026 Spieltest „ONE_Guild wurde geblockt“: seit Patch 7.3 nur aus Blizzard-Code (nur mitlesen per hooksecurefunc)
+    {"GuildControlSetRank(", "GuildControlSetRank aufrufen (gesperrt) – nur per hooksecurefunc mitlesen"},
+    {"\"GuildControlSetRank\"),", "GuildControlSetRank per Call aufrufen (gesperrt)"},
 }
 -- Chat senden geht nur mit Tastendruck/Klick. Diese Stellen sind geprueft (alle hinter einem Knopf
 -- oder der Eingabe im Guild-Trip-Chat); jede neue Stelle muss hier bewusst eingetragen werden.

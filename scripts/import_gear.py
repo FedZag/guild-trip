@@ -69,15 +69,27 @@ def lua_str(s):
 
 
 # ===== 1 + 2: Polestar_ItemDB =====
+# Zwei Formate: bis 10.12.2026 [id]="eintrag"; seit 11.12.2026 (Polestar "LuaChunks") je Zeile "id<TAB>eintrag"
+# in [[ ... ]]-Bloecken unter DB.RegisterChunks / DB.RegisterLevelingChunks
 def read_entries(text):
-    return {int(a): b for a, b in re.findall(r'\[(\d+)\]="([^"]*)"', text)}
+    out = {int(a): b for a, b in re.findall(r'\[(\d+)\]="([^"]*)"', text)}
+    out.update({int(a): b.rstrip("\r") for a, b in re.findall(r'^(\d+)\t([^\n]*)$', text, re.M)})
+    return out
+
+
+def find_first(text, *keys):
+    for k in keys:
+        i = text.find(k)
+        if i >= 0:
+            return i
+    raise ValueError("keiner von %s gefunden" % (keys,))
 
 
 items_lua = open(os.path.join(itemdb, "Items.lua"), encoding="utf-8").read()
-era = read_entries(items_lua[items_lua.index("DB.Register("):])
+era = read_entries(items_lua[find_first(items_lua, "DB.RegisterChunks(", "DB.Register("):])
 fl = open(os.path.join(itemdb, "Forever.lua"), encoding="utf-8").read()
-lev_start = fl.index("DB.RegisterLeveling(")
-forever_stats = read_entries(fl[fl.index("DB.Register("):lev_start])
+lev_start = find_first(fl, "DB.RegisterLevelingChunks(", "DB.RegisterLeveling(")
+forever_stats = read_entries(fl[find_first(fl, "DB.RegisterChunks(", "DB.Register("):lev_start])
 lev = fl[lev_start:]
 professions = re.search(r'professions = \{([^}]*)\}', lev).group(1)
 professions = re.findall(r'"([^"]*)"', professions)

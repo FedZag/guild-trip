@@ -972,14 +972,7 @@ function R:AddBubble(entry, view, static)
         end
     else
         -- aeltere weiter nach oben schieben, damit die neue unten Platz hat
-        local need = b.sticky and 0 or (b:GetHeight() or 40) + 6
-        for i = #self.bubbles - 1, 1, -1 do
-            local o = self.bubbles[i]
-            if not o.static and not o.sticky then
-                if (o.rise or 0) < need then o.rise = need end
-                need = o.rise + (o:GetHeight() or 40) + 6
-            end
-        end
+        self:PushUp(b)
         local n = 0
         for i = #self.bubbles, 1, -1 do
             local o = self.bubbles[i]
@@ -1041,11 +1034,27 @@ function R:PaintBubble(b, entry)
     b.sheen:SetHeight(math.max(6, math.floor((b:GetHeight() or 40) * .45)))
     b.sheen:SetVertexColor(1, 1, 1, out and .06 or .04)
 end
--- stehende Fluester-Blase loslassen: steigt ab ihrer Stelle wie die anderen auf
+-- Aufsteigende Blasen ueber der neuesten (letzten) b nach oben schieben, damit nichts uebereinander liegt
+function R:PushUp(b)
+    local need = b.sticky and 0 or (b:GetHeight() or 40) + 6
+    for i = #self.bubbles - 1, 1, -1 do
+        local o = self.bubbles[i]
+        if not o.static and not o.sticky then
+            if (o.rise or 0) < need then o.rise = need end
+            need = o.rise + (o:GetHeight() or 40) + 6
+        end
+    end
+end
+-- stehende Fluester-Blase loslassen: steigt von unten wie eine neue auf. Spielbild 10.12.2026: zwei Fluester-
+-- Blasen derselben Person wurden zugleich gelesen und lagen beide auf Hoehe 0 uebereinander -> ans Ende der
+-- Liste (gilt als neueste) und die anderen darueber schieben.
 function R.Release(b)
     if not b.sticky then return end
     b.sticky = false
     b.rise = 0
+    for i, x in ipairs(R.bubbles) do if x == b then table.remove(R.bubbles, i) break end end
+    table.insert(R.bubbles, b)
+    R:PushUp(b)
     R:LayoutBubbles()
 end
 function R:DropBubble(b)
@@ -1522,9 +1531,12 @@ function R:Tick(elapsed)
         for _, b in ipairs(self.bubbles) do if not b.static and not b.sticky and Over(b) then hold = true end end
         if not hold then
             local step = R.RiseSpeed() * math.min(elapsed, .1)
+            -- gelesene Fluester-Blasen erst loslassen (verschiebt die Liste), dann alle steigen lassen
+            local done = {}
+            for _, b in ipairs(self.bubbles) do if b.sticky and (Chat.unread[b.view] or 0) == 0 then done[#done + 1] = b end end
+            for _, b in ipairs(done) do R.Release(b) end
             for i = #self.bubbles, 1, -1 do
                 local b = self.bubbles[i]
-                if b and b.sticky and (Chat.unread[b.view] or 0) == 0 then R.Release(b) end
                 if b and not b.static and not b.sticky then
                     b.rise = (b.rise or 0) + step
                     if R.RiseAlpha(b.rise, b:GetHeight()) <= 0 then self:DropBubble(b) end

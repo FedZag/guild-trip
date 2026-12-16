@@ -29,6 +29,11 @@ S.SECTIONS = {
         -- Begleitquests (Escort.lua, Nutzer 08.12.2026)
         {key = "escortMark", label = "Begleiter bei Begleitquests markieren", default = true,
             tip = "Läuft eine Begleitquest, bekommt der Begleiter einen Stern über den Kopf, sobald du ihn anklickst, mit der Maus darüberfährst oder seine Namensplakette siehst. Nur wenn er noch kein Zeichen hat; im Schlachtzug nur als Leiter oder Assistent."},
+        -- im Dungeon (Inside.lua, Nutzer 13.12.2026)
+        {key = "dungeonView", label = "Im Dungeon dessen Quests im Kasten zeigen", default = true,
+            tip = "Im Dungeon zeigt der Kasten nur die Quests dieses Dungeons aus deinem Questlog, mit Fortschritt und Abgabe. Beim Verlassen macht die Quest-Führung von selbst weiter."},
+        {key = "dungeonPopup", label = "Beim Betreten melden, welche Dungeon-Quests fehlen", default = true,
+            tip = "Betrittst du einen Dungeon und fehlen dir Quests dafür (Vorquest offen oder nicht angenommen), erscheint einmal eine Meldung mit der Liste. Nur Quests, die du schon machen kannst und die nicht grau sind."},
     }},
     {title = "Reisetagebuch", options = {
         {key = "journal", label = "Reisetagebuch führen", default = true,

@@ -669,6 +669,29 @@ local function Json(v, ind)
     return "null"
 end
 
+-- Beispieldaten Bankrechte (Gilde › Bankrechte): 5 Ränge, 4 Fächer, als Gildenmeister gelesen
+do
+    local B = namespaces.ONE_Guild and namespaces.ONE_Guild.BankRights
+    local key = B and B:GuildKey()
+    if key then
+        local function P(v, d, n) return {v = v, d = d, n = n} end
+        B:Store()[key] = {t = 1765650000, tAll = 1765650000,
+            tabs = {{name = "Allgemein"}, {name = "Berufe & Stoffe"}, {name = "Raid-Vorrat"}, {name = "Offiziere"}},
+            ranks = {
+                {name = "Gildenmeister", order = 1, leader = true},
+                {name = "Offizier", order = 2, repair = true, withdraw = true},
+                {name = "Raider", order = 3, repair = true, withdraw = false},
+                {name = "Mitglied", order = 4, repair = false, withdraw = false},
+                {name = "Rekrut", order = 5, repair = false, withdraw = false},
+            },
+            -- mitgelesen aus Blizzards Gildenverwaltung; „Rekrut“ dort noch nicht gewählt -> „?“
+            seen = {
+                [2] = {name = "Offizier", gold = 500, tabs = {P(true, true, -1), P(true, true, 20), P(true, true, 10), P(true, true, 5)}},
+                [3] = {name = "Raider", gold = 50, tabs = {P(true, true, 3), P(true, true, 2), P(true, false, 2), P(false, false, 0)}},
+                [4] = {name = "Mitglied", gold = 0, tabs = {P(true, true, 2), P(true, true, 1), P(true, false, 0), P(false, false, 0)}},
+            }}
+    end
+end
 local pages = {}
 local wanted = {}
 if only then for p in only:gmatch("[^,]+") do wanted[#wanted+1] = p end end

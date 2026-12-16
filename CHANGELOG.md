@@ -4,7 +4,31 @@ Regel von CurseForge: **Englisch zuerst**, Deutsch darunter. Je Datei den passen
 
 ---
 
-## 1.0.7 (gebaut 09.12.2026, noch nicht hochgeladen)
+## 1.0.8 (in Arbeit, noch nicht hochgeladen)
+
+```
+## 1.0.8
+
+**English**
+- Data update: quest data from QuestieDB (Forever) as of 15 December – warlock quest levels, quest chains, quest item sources and the objectives of "The State of the Mines" corrected, reputation rewards updated, "Wisdom of the Guardians" with objectives, Dalaran crater quests now listed under Alterac; herb and ore spots refreshed.
+- Guide arrow: path network rebuilt from Shortest Path Forever (12 December) – slightly shorter routes and better paths in cities.
+- Quest guide: no longer sends you to the capital-city cloth donations (repeatable reputation turn-ins). If no fitting quest is left anywhere (Alliance around level 59), it now sends you to a high-level zone to grind to the next level instead of showing an empty box.
+- Guild: new page Guild › Bank rights (or /trip bankrights) – all ranks and all guild bank tabs in one table: who may see, deposit and take out how many stacks per day, plus gold per day and repairs. The guild master sees every rank (after opening the guild bank once), everyone else sees their own rank. Read only – changes stay in the Blizzard guild window.
+- Dungeons: "Bosses & loot" now also for the five newest Forever dungeons (The Drowned City, Krol'dok Stronghold, Alcaz Prison, Blackmaw Hold, The Shaper's Terrace), plus updated loot for the other four – from Dungeon Codex 2.0.0 by Baxter × DLDVLPR, with his permission.
+- Gear on your way: item data updated from Polestar 0.5.0 (14 December) – now also knows the loot of the five newest Forever dungeons.
+- Classes: raid builds for all 27 specs checked again now that the raid is open – no longer marked "provisional". Updated: Arms warrior (Unbridled Wrath for boss fights), Shadow priest (Silence and Inner Focus), Enhancement shaman (Tidal Focus) and Restoration druid (deep Restoration with Nature's Focus, as Wild Growth got much stronger).
+
+**Deutsch**
+- Daten-Update: Questdaten aus QuestieDB (Forever) vom 15. Dezember – Stufen der Hexenmeister-Quests, Questketten, Fundorte von Quest-Gegenständen und die Ziele von „The State of the Mines“ korrigiert, Ruf-Belohnungen aktualisiert, „Wisdom of the Guardians“ mit Zielen, Quests am Dalaran-Krater jetzt unter Alterac; Kräuter- und Erz-Fundstellen aufgefrischt.
+- Navi-Pfeil: Wegenetz neu aus Shortest Path Forever (12. Dezember) – etwas kürzere Wege und bessere Laufwege in Städten.
+- Quest-Führung: schickt nicht mehr zu den Stoff-Spenden in den Hauptstädten (wiederholbare Ruf-Abgaben). Gibt es nirgends mehr eine passende Quest (Allianz um Stufe 59), geht es zum Monster hauen bis zur nächsten Stufe in ein hohes Gebiet, statt dass der Kasten leer bleibt.
+- Gilde: neue Seite Gilde › Bankrechte (oder /trip bankrechte) – alle Ränge und alle Fächer der Gildenbank in einer Tabelle: wer sehen, einlagern und wie viele Stapel pro Tag herausnehmen darf, dazu Gold pro Tag und Reparieren. Der Gildenmeister sieht alle Ränge (nachdem er die Gildenbank einmal geöffnet hat), alle anderen ihren eigenen Rang. Nur zum Ansehen – geändert wird weiter im Blizzard-Gildenfenster.
+- Dungeons: „Bosse & Beute“ jetzt auch für die fünf neuesten Forever-Dungeons (Versunkene Stadt, Feste Krol'dok, Gefängnis von Alcaz, Schwarzschlundfeste, Terrasse des Formers), dazu aktualisierte Beute bei den anderen vier – aus Dungeon Codex 2.0.0 von Baxter × DLDVLPR, mit seiner Erlaubnis.
+- Ausrüstung auf deinem Weg: Gegenstandsdaten aus Polestar 0.5.0 (14. Dezember) – kennt jetzt auch die Beute der fünf neuesten Forever-Dungeons.
+- Klassen: Raid-Skillungen aller 27 Ausrichtungen nach der Raid-Öffnung neu geprüft – nicht mehr „vorläufig“. Angepasst: Waffen-Krieger (Ungezügelter Zorn für Bosskämpfe), Schatten-Priester (Stille und Innerer Fokus), Verstärkungs-Schamane (Gezeitenfokus) und Wiederherstellungs-Druide (tief in Wiederherstellung mit Naturfokus, weil Wildwuchs deutlich stärker wurde).
+```
+
+## 1.0.7 (hochgeladen 09.12.2026, Datei 10164840, Release-Typ: release)
 
 ```
 ## 1.0.7
